@@ -14,32 +14,55 @@ const TATICAS = [
   { id: 'garrafao', nome: 'Jogo no garrafão', estilo: 'G', vence: 'corrida', dica: 'Para quem tem pivôs fortes' },
   { id: 'defesa', nome: 'Defesa forte', estilo: 'D', vence: 'tres', dica: 'Para quem marca bem' },
 ];
+// Formações: onde cada um fica em quadra. Também pedem um estilo e levam vantagem
+// sobre uma formação do outro lado (ataque contra defesa).
+// "tres" muda quantas bolas de três o time arrisca; "rebote" é o rebote no ataque.
+const ATAQUES = [
+  { id: 'dois-dentro', nome: '3-2', estilo: null, vence: 'zona131', tres: 0, rebote: 0.03, dica: 'Três no perímetro e dois perto da cesta' },
+  { id: 'abertos', nome: '5 abertos', estilo: 'T', vence: 'zona23', tres: 0.13, rebote: -0.07, dica: 'Todos fora do garrafão, para chutar de três' },
+  { id: 'tres-dentro', nome: '3 no garrafão', estilo: 'G', vence: 'individual', tres: -0.11, rebote: 0.12, dica: 'Os mais altos perto da cesta, atrás do rebote' },
+  { id: 'small', nome: 'Small ball', estilo: 'V', vence: 'zona23', tres: 0.05, rebote: -0.04, dica: 'Time leve em triângulo, com troca de passes' },
+];
+// "dois" e "tres" mudam o acerto do adversário; "roubo" é a bola roubada.
+const DEFESAS = [
+  { id: 'individual', nome: 'Individual', estilo: 'D', vence: 'abertos', dois: 1, tres: 1, roubo: 0, dica: 'Homem a homem: cada um marca o seu' },
+  { id: 'zona23', nome: 'Zona 2-3', estilo: 'G', vence: 'tres-dentro', dois: 0.96, tres: 1.09, roubo: -0.03, dica: 'Fecha o garrafão, mas sofre com chute de fora' },
+  { id: 'zona131', nome: 'Zona 1-3-1', estilo: 'V', vence: 'small', dois: 0.98, tres: 1.05, roubo: 0.1, dica: 'Pressiona e rouba bolas, mas abre os cantos' },
+];
+const achar = (lista, id) => lista.find((x) => x.id === id) || lista[0];
+
 const tatica = (id) => TATICAS.find((t) => t.id === id);
 
 const PONTO_POR_ESTILO = 1; // quanto cada jogador que combina soma na força do time
 const EQUILIBRADA_VALE = 2; // como se dois jogadores combinassem
 const VANTAGEM = 2; // tática que vence a do adversário
+const FORMACAO_POR_ESTILO = 0.5; // a formação pesa metade da tática
+const VANTAGEM_FORMACAO = 1.5;
 
 // Quem joga perto da cesta pega mais rebotes e dá mais tocos.
 const ALTURA = { ALA: 1.4, ALA_PIV: 2.2, PIV: 3 };
 
-const TEMPO_TATICA_MS = 25000;
+const TEMPO_TATICA_MS = 40000;
 const LANCE_MS = 1400;
 const LANCES_POR_QUARTO = 6;
 const POSSES_POR_LANCE = 3;
 const PAUSA_QUARTO_MS = 1800;
 const PAUSA_RODADA_MS = 6000;
 
-function combinam(quinteto, id) {
-  const { estilo } = tatica(id);
+const combinam = (quinteto, id) => comEstilo(quinteto, tatica(id).estilo);
+function comEstilo(quinteto, estilo) {
   return estilo ? Object.values(quinteto).filter((j) => j && j.estilos.includes(estilo)).length : EQUILIBRADA_VALE;
 }
 
 function forca(time, rival) {
   const notas = Object.values(time.quinteto).map((j) => j.nota);
   const media = notas.reduce((s, n) => s + n, 0) / notas.length;
+  const ataque = achar(ATAQUES, time.ataque), defesa = achar(DEFESAS, time.defesa);
   return media + combinam(time.quinteto, time.tatica) * PONTO_POR_ESTILO
-    + (tatica(time.tatica).vence === rival.tatica ? VANTAGEM : 0);
+    + (tatica(time.tatica).vence === rival.tatica ? VANTAGEM : 0)
+    + (comEstilo(time.quinteto, ataque.estilo) + comEstilo(time.quinteto, defesa.estilo)) * FORMACAO_POR_ESTILO
+    + (ataque.vence === achar(DEFESAS, rival.defesa).id ? VANTAGEM_FORMACAO : 0)
+    + (defesa.vence === achar(ATAQUES, rival.ataque).id ? VANTAGEM_FORMACAO : 0);
 }
 
 const FORMATOS = [
@@ -192,8 +215,9 @@ class Campeonato {
   }
 
   posse(jogo, placar, time, rival, diferenca) {
-    const deTres = this.sorte() < (time.tatica === 'tres' ? 0.5 : 0.25);
-    const chance = (deTres ? 0.36 : 0.54) * (1 + 0.02 * diferenca);
+    const ataque = achar(ATAQUES, time.ataque), defesa = achar(DEFESAS, rival.defesa);
+    const deTres = this.sorte() < (time.tatica === 'tres' ? 0.5 : 0.25) + ataque.tres;
+    const chance = (deTres ? 0.36 * defesa.tres : 0.54 * defesa.dois) * (1 + 0.02 * diferenca);
     const pontos = this.sorte() < chance ? (deTres ? 3 : 2) : 0;
     jogo[placar] += pontos;
     const nome = this.cestinha(time, deTres);
@@ -210,16 +234,17 @@ class Campeonato {
     }
     // Sem cesta: roubo de bola, ou arremesso errado com toco e rebote.
     const como = this.sorte();
-    if (como < 0.16) {
+    const roubos = 0.16 + defesa.roubo;
+    if (como < roubos) {
       jogada.roubo = this.sortearQuem(rival, { D: 3, V: 1.6 });
       this.anotar(jogo, rival, jogada.roubo, 'rou');
       return jogada;
     }
-    if (como < 0.27) {
+    if (como < roubos + 0.11) {
       jogada.toco = this.sortearQuem(rival, { D: 2, G: 2 }, ALTURA);
       this.anotar(jogo, rival, jogada.toco, 'toc');
     }
-    const dono = this.sorte() < 0.76 ? rival : time;
+    const dono = this.sorte() < 0.76 - ataque.rebote ? rival : time;
     this.anotar(jogo, dono, this.sortearQuem(dono, { G: 2 }, ALTURA), 'reb');
     return jogada;
   }
@@ -255,9 +280,19 @@ class Campeonato {
   pensarRobos() {
     for (const { a, b } of this.jogos) {
       for (const [eu, rival] of [[this.time(a), this.time(b)], [this.time(b), this.time(a)]]) {
-        if (eu.auto && (this.quarto === 1 || this.sorte() < 0.4)) eu.tatica = this.melhorTatica(eu, this.quarto > 1 ? rival : null);
+        if (eu.auto && (this.quarto === 1 || this.sorte() < 0.4)) this.armarRobo(eu, this.quarto > 1 ? rival : null);
       }
     }
+  }
+
+  armarRobo(time, rival) {
+    time.tatica = this.melhorTatica(time, rival);
+    const melhor = (lista, contra) => {
+      const vale = (f) => comEstilo(time.quinteto, f.estilo) * FORMACAO_POR_ESTILO + (rival && f.vence === contra ? VANTAGEM_FORMACAO : 0);
+      return lista.slice().sort((x, y) => vale(y) - vale(x))[0].id;
+    };
+    time.ataque = melhor(ATAQUES, rival?.defesa);
+    time.defesa = melhor(DEFESAS, rival?.ataque);
   }
 
   melhorTatica(time, rival) {
@@ -280,6 +315,6 @@ class Campeonato {
 }
 
 module.exports = {
-  Campeonato, FORMATOS, ESTILOS, TATICAS, tatica, combinam, forca,
+  Campeonato, FORMATOS, ESTILOS, TATICAS, ATAQUES, DEFESAS, tatica, combinam, forca,
   TEMPO_TATICA_MS, LANCE_MS, PAUSA_QUARTO_MS, PAUSA_RODADA_MS,
 };

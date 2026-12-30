@@ -6,7 +6,7 @@ const { POSICOES, MODOS } = require('./jogadores.js');
 const MOEDAS_INICIAIS = 100;
 const MISTERIOSOS = 3;
 const {
-  Campeonato, TATICAS, TEMPO_TATICA_MS, LANCE_MS, PAUSA_QUARTO_MS, PAUSA_RODADA_MS,
+  Campeonato, TATICAS, ATAQUES, DEFESAS, TEMPO_TATICA_MS, LANCE_MS, PAUSA_QUARTO_MS, PAUSA_RODADA_MS,
 } = require('./campeonato.js');
 
 const PAUSA_VENDA_MS = 3500;
@@ -72,6 +72,8 @@ class Partida {
       robo: !!p.bot,
       auto: p.auto ?? !!p.bot, // bot de verdade: também troca a tática sozinho
       tatica: p.tatica || 'equilibrada',
+      ataque: p.ataque || ATAQUES[0].id,
+      defesa: p.defesa || DEFESAS[0].id,
       pronto: false,
       gasto: p.gasto || 1,
       moedas: MOEDAS_INICIAIS,
@@ -452,7 +454,7 @@ class Partida {
 
   iniciarCampeonato(agora) {
     this.campeonato = new Campeonato(this.times, this.sorte, this.formato);
-    for (const t of this.times) if (t.auto) t.tatica = this.campeonato.melhorTatica(t);
+    for (const t of this.times) if (t.auto) this.campeonato.armarRobo(t);
     this.fase = 'tatica';
     this.marcarPrazo(agora, TEMPO_TATICA_MS);
   }
@@ -462,6 +464,14 @@ class Partida {
     if (this.fase === 'fim') return 'O campeonato já acabou.';
     if (!TATICAS.some((t) => t.id === tatica)) return 'Tática inválida.';
     this.time(id).tatica = tatica;
+    return null;
+  }
+
+  mudarFormacao(id, { ataque, defesa }) {
+    if (this.fase === 'fim') return 'O campeonato já acabou.';
+    const time = this.time(id);
+    if (ataque) time.ataque = ataque;
+    if (defesa) time.defesa = defesa;
     return null;
   }
 
@@ -631,7 +641,8 @@ class Partida {
         mudancas: (this.fase === 'leilao' && this.encaixe(t, this.lote.jogador) || [])
           .filter((m) => m.de).map((m) => ({ nome: t.quinteto[m.de].nome, para: m.para })),
         // A tática dos outros só aparece quando os jogos começam.
-        tatica: ['jogo', 'intervalo', 'fim'].includes(this.fase) ? t.tatica : null,
+        ...(['jogo', 'intervalo', 'fim'].includes(this.fase)
+          ? { tatica: t.tatica, ataque: t.ataque, defesa: t.defesa } : { tatica: null, ataque: null, defesa: null }),
         pronto: t.pronto,
         trocas: this.fase === 'trocas' ? this.trocas.lotes.map((l) => ({
           pode: this.podeTrocar(t, l), maximo: this.maximoTroca(t, l), saidas: l.fechado ? [] : this.podemSair(t, l),

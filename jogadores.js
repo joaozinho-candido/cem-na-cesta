@@ -1,7 +1,9 @@
 'use strict';
 // Lista de jogadores do "Cem na Cesta".
 // Para mudar alguém, edite a linha: 'Nome | time ou época | nota'.
-// As notas (70 a 99) são só a opinião do jogo e valem dentro de cada modo.
+// As notas (70 a 99) valem dentro de cada modo. No modo NBA são as do NBA 2K27: o top 100
+// oficial de lançamento e, para quem ficou fora dele, as de sites de notas (nov. e dez. de 2026).
+// No NBB e no Lendas são só a opinião do jogo.
 // Times conferidos em 30/12/2026.
 
 const POSICOES = [
@@ -17,100 +19,100 @@ const LISTAS = {
     nome: 'NBA',
     descricao: 'Só quem joga na temporada atual',
     ARM: `
-      Luka Dončić | Lakers | 95
-      Shai Gilgeous-Alexander | Thunder | 95
-      Stephen Curry | Warriors | 94
+      Shai Gilgeous-Alexander | Thunder | 97
+      Luka Dončić | Lakers | 96
+      Jalen Brunson | Knicks | 96
       Cade Cunningham | Pistons | 94
-      Jalen Brunson | Knicks | 93
-      Tyrese Maxey | 76ers | 93
-      Jamal Murray | Nuggets | 91
+      Stephen Curry | Warriors | 93
+      Tyrese Maxey | 76ers | 92
       Tyrese Haliburton | Pacers | 90
-      James Harden | Cavaliers | 88
-      Ja Morant | Trail Blazers | 87
-      LaMelo Ball | Timberwolves | 87
-      De'Aaron Fox | Spurs | 87
-      Trae Young | Wizards | 86
-      Kyrie Irving | Mavericks | 85
-      Damian Lillard | Trail Blazers | 84
-      Immanuel Quickley | Raptors | 83
-      Davion Mitchell | Heat | 75
-      Scotty Pippen Jr. | Grizzlies | 74`,
+      Jamal Murray | Nuggets | 89
+      James Harden | Cavaliers | 87
+      Trae Young | Wizards | 87
+      Kyrie Irving | Mavericks | 87
+      LaMelo Ball | Timberwolves | 86
+      Damian Lillard | Trail Blazers | 86
+      Ja Morant | Trail Blazers | 84
+      De'Aaron Fox | Spurs | 84
+      Immanuel Quickley | Raptors | 82
+      Davion Mitchell | Heat | 79
+      Scotty Pippen Jr. | Grizzlies | 76`,
     ALA_ARM: `
-      Anthony Edwards | Timberwolves | 94
-      Donovan Mitchell | Cavaliers | 94
-      Devin Booker | Suns | 92
-      Austin Reaves | Lakers | 90
-      Stephon Castle | Spurs | 86
-      Desmond Bane | Magic | 85
-      Kon Knueppel | Hornets | 85
-      Dylan Harper | Spurs | 84
-      Derrick White | Celtics | 84
-      Jalen Suggs | Magic | 84
+      Anthony Edwards | Timberwolves | 95
+      Donovan Mitchell | Cavaliers | 93
+      Devin Booker | Suns | 91
+      Austin Reaves | Lakers | 88
+      Stephon Castle | Spurs | 87
+      Dylan Harper | Spurs | 85
+      Tyler Herro | Bucks | 85
+      Desmond Bane | Magic | 84
+      Kon Knueppel | Hornets | 84
       Keyonte George | Jazz | 84
-      Tyler Herro | Bucks | 83
+      Norman Powell | Bulls | 84
+      Derrick White | Celtics | 83
       VJ Edgecombe | 76ers | 83
-      Norman Powell | Bulls | 82
-      Jalen Green | Pelicans | 81
-      Cason Wallace | Thunder | 79
-      Brandin Podziemski | Warriors | 77
-      Max Christie | Mavericks | 74`,
+      Cason Wallace | Thunder | 81
+      Brandin Podziemski | Warriors | 81
+      Jalen Suggs | Magic | 79
+      Jalen Green | Pelicans | 78
+      Max Christie | Mavericks | 75`,
     ALA: `
-      Kevin Durant | Rockets | 92
+      Kevin Durant | Rockets | 93
+      Kawhi Leonard | Raptors | 93
       Jaylen Brown | 76ers | 91
-      Jalen Williams | Thunder | 91
-      Cooper Flagg | Mavericks | 91
-      Kawhi Leonard | Raptors | 89
-      LeBron James | 76ers | 93
+      LeBron James | 76ers | 91
       Deni Avdija | Trail Blazers | 88
-      Franz Wagner | Magic | 87
-      OG Anunoby | Knicks | 86
+      OG Anunoby | Knicks | 88
+      Cooper Flagg | Mavericks | 87
+      Jalen Williams | Thunder | 85
+      Franz Wagner | Magic | 85
       Trey Murphy III | Nets | 85
-      Brandon Miller | Hornets | 84
-      AJ Dybantsa | Wizards | 84
-      Brandon Ingram | Clippers | 83
-      Michael Porter Jr. | Pelicans | 83
-      Jaden McDaniels | Timberwolves | 82
-      RJ Barrett | Raptors | 81
-      Cameron Johnson | Nuggets | 76
-      Max Strus | Clippers | 74`,
+      Brandon Miller | Hornets | 85
+      Michael Porter Jr. | Pelicans | 85
+      Jaden McDaniels | Timberwolves | 85
+      Brandon Ingram | Clippers | 84
+      RJ Barrett | Raptors | 82
+      AJ Dybantsa | Wizards | 79
+      Cameron Johnson | Nuggets | 79
+      Max Strus | Clippers | 79`,
     ALA_PIV: `
-      Giannis Antetokounmpo | Heat | 94
-      Jayson Tatum | Celtics | 94
-      Scottie Barnes | Raptors | 91
-      Paolo Banchero | Magic | 90
-      Jalen Johnson | Hawks | 90
-      Chet Holmgren | Thunder | 90
-      Evan Mobley | Cavaliers | 89
+      Giannis Antetokounmpo | Heat | 96
+      Jayson Tatum | Celtics | 93
+      Scottie Barnes | Raptors | 88
+      Paolo Banchero | Magic | 87
+      Jalen Johnson | Hawks | 87
+      Evan Mobley | Cavaliers | 87
       Pascal Siakam | Pacers | 87
-      Lauri Markkanen | Jazz | 87
-      Jaren Jackson Jr. | Jazz | 85
-      Julius Randle | Nets | 85
-      Zion Williamson | Pelicans | 84
-      Aaron Gordon | Clippers | 82
-      Naz Reid | Hornets | 80
-      Jabari Smith Jr. | Rockets | 80
-      Miles Bridges | Suns | 79
-      Kyle Kuzma | Bucks | 75
-      Tobias Harris | Spurs | 75`,
+      Chet Holmgren | Thunder | 86
+      Lauri Markkanen | Jazz | 86
+      Jaren Jackson Jr. | Jazz | 86
+      Zion Williamson | Pelicans | 85
+      Julius Randle | Nets | 83
+      Aaron Gordon | Clippers | 83
+      Naz Reid | Hornets | 82
+      Jabari Smith Jr. | Rockets | 81
+      Miles Bridges | Suns | 81
+      Tobias Harris | Spurs | 81
+      Kyle Kuzma | Bucks | 79`,
     PIV: `
-      Victor Wembanyama | Spurs | 95
-      Nikola Jokić | Nuggets | 95
-      Joel Embiid | 76ers | 94
-      Alperen Şengün | Rockets | 91
-      Karl-Anthony Towns | Knicks | 90
-      Bam Adebayo | Heat | 88
-      Jalen Duren | Pistons | 88
-      Anthony Davis | Warriors | 87
-      Domantas Sabonis | Kings | 84
+      Victor Wembanyama | Spurs | 97
+      Nikola Jokić | Nuggets | 97
+      Karl-Anthony Towns | Knicks | 93
+      Joel Embiid | 76ers | 91
+      Anthony Davis | Warriors | 90
+      Alperen Şengün | Rockets | 87
+      Bam Adebayo | Heat | 87
+      Jalen Duren | Pistons | 85
+      Domantas Sabonis | Kings | 85
+      Jarrett Allen | Cavaliers | 85
       Rudy Gobert | Timberwolves | 84
+      Ivica Zubac | Pacers | 84
       Alex Sarr | Wizards | 83
-      Ivica Zubac | Pacers | 83
-      Jarrett Allen | Cavaliers | 83
-      Walker Kessler | Lakers | 82
       Isaiah Hartenstein | Thunder | 82
-      Donovan Clingan | Trail Blazers | 80
+      Donovan Clingan | Trail Blazers | 82
+      Walker Kessler | Lakers | 81
       Zach Edey | Grizzlies | 80
-      Brook Lopez | Clippers | 73`,
+      Brook Lopez | Clippers | 79`,
   },
 
   nbb: {

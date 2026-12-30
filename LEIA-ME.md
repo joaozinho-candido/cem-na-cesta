@@ -65,6 +65,10 @@ alguém de lugar, o jogo faz a mudança sozinho.
   Eles estão em `LISTA_ESTILOS`, no `jogadores.js`, e também são opinião do jogo.
 - Cada pessoa escolhe a tática na sala e pode trocar depois do leilão e durante os
   jogos. Quanto mais jogadores combinam, mais forte o time. Cada tática vence outra.
+- Além do estilo de jogo, cada pessoa escolhe uma formação no ataque (3 abertos e 2 dentro,
+  5 abertos, três no garrafão, small ball) e uma na defesa (individual, zona 2-3, zona 1-3-1).
+  Elas mudam a força, o jeito de jogar e o lugar dos bonecos na quadra. Os números estão em
+  `ATAQUES` e `DEFESAS`, no `campeonato.js`.
 - O dono escolhe o formato: pontos corridos (ida e volta), pontos corridos com
   mata-mata (passam quatro) ou só mata-mata. A final é sempre melhor de 7.
 - Com duas pessoas, o campeonato é direto a final melhor de 7.
@@ -96,7 +100,9 @@ arquivo `jogadores.js`.
 
 ## Sobre as listas
 
-As notas são **opinião do jogo**. Os times foram conferidos em 30/12/2026 e
+No modo NBA, as notas são as do **NBA 2K27**: o
+[top 100 oficial](https://nba.2k.com/2k27/top-100-ratings/) e, para quem ficou fora dele, as
+de sites de notas. No NBB e no Lendas, são **opinião do jogo**. Os times foram conferidos em 30/12/2026 e
 mudam com as trocas: para atualizar, edite a linha do jogador em
 `jogadores.js`, no formato `Nome | time | nota`. Mantenha de 12 a 18 por posição.
 
