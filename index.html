@@ -234,10 +234,10 @@ button.vaga { font-family: inherit; color: inherit; background: #fff; padding: 0
 .lideres { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .lider { border: 2px solid var(--borda); border-radius: 12px; padding: 10px; min-width: 0; }
 .lider h3 { font: 800 21px/1.05 var(--t); margin-bottom: 8px; }
-.lider .primeiro { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 2px 8px; line-height: 1.15; margin-bottom: 6px; }
-.lider .primeiro .retrato { width: 44px; height: 52px; border-radius: 6px; }
+.lider .primeiro { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 2px 6px; line-height: 1.15; margin-bottom: 6px; }
+.lider .primeiro .retrato { width: 40px; height: 52px; border-radius: 6px; }
 .lider .primeiro span { min-width: 0; overflow-wrap: break-word; }
-.lider .primeiro b { font: 800 17px/1.05 var(--t); display: block; }
+.lider .primeiro b { font: 800 16px/1.05 var(--t); display: block; }
 .lider .primeiro strong { grid-column: 1 / -1; font-size: 40px; color: var(--ferrugem); }
 .lider small { color: var(--apagado); font-size: 13px; }
 .lider p:not(.dica) { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--borda); padding: 5px 0; font-size: 14px; line-height: 1.2; }
@@ -687,8 +687,8 @@ function quadroCamisa(veste, iniciais) {
 const SETAS = '<svg class="troca" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h12l-3-3M19 15H7l3 3" fill="none" stroke="#1d130d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 // ---- Bonequinhos ----
-// Estatuetas prontas em bonecos/. O corpo vem em camadas brancas (camisa, calção e
-// gola) que são pintadas aqui com as cores do time.
+// Estatuetas prontas em bonecos/. O uniforme vem branco e uma máscara diz onde vai
+// cada cor: vermelho é camisa, preto calção e tênis, verde detalhe e azul filete.
 let BONECOS = {};
 fetch('/bonecos.json').then((r) => r.json()).then((b) => { BONECOS = b; loteNaTela = ''; if (estado) desenhar(); }).catch(() => {});
 const L_BONECO = 320, A_BONECO = 480;
@@ -709,18 +709,39 @@ function tela(l = L_BONECO, a = A_BONECO) {
   c.width = l; c.height = a;
   return [c, c.getContext('2d')];
 }
-function pintarPano(sombra, pintar) {
+// Separa a máscara em quatro recortes, um para cada cor.
+const recortes = new Map();
+function recortar(arquivo, mascara) {
+  if (recortes.has(arquivo)) return recortes.get(arquivo);
+  const [, x] = tela();
+  x.drawImage(mascara, 0, 0);
+  const { data } = x.getImageData(0, 0, L_BONECO, A_BONECO);
+  const partes = {};
+  for (const [parte, canal] of [['camisa', 0], ['detalhe', 1], ['filete', 2], ['calcao', -1]]) {
+    const [c, y] = tela();
+    const novo = y.createImageData(L_BONECO, A_BONECO);
+    for (let i = 0; i < data.length; i += 4) {
+      const parteDela = canal < 0 ? Math.max(0, 255 - data[i] - data[i + 1] - data[i + 2]) : data[i + canal];
+      novo.data[i + 3] = parteDela * data[i + 3] / 255;
+    }
+    y.putImageData(novo, 0, 0);
+    partes[parte] = c;
+  }
+  recortes.set(arquivo, partes);
+  return partes;
+}
+function pintarPano(recorte, pintar) {
   const [c, x] = tela();
-  pintar(x);
-  x.globalCompositeOperation = 'multiply';
-  x.drawImage(sombra, 0, 0);
-  x.globalCompositeOperation = 'destination-in';
-  x.drawImage(sombra, 0, 0);
+  x.drawImage(recorte, 0, 0);
+  x.globalCompositeOperation = 'source-in';
+  const [d, y] = tela();
+  pintar(y);
+  x.drawImage(d, 0, 0);
   return c;
 }
-function estampa(x, veste, espelho) {
+function estampa(x, veste, espelho, deLado) {
   const [a, b, n] = veste.cores;
-  const X = 110, Y = 178, L = 108, A = 146; // onde fica a camisa na imagem
+  const X = deLado ? 131 : 127, Y = 184, L = 80, A = 104; // onde fica a camisa na imagem
   x.fillStyle = a; x.fillRect(0, 0, L_BONECO, A_BONECO);
   x.fillStyle = b;
   if (veste.desenho === 'listras') for (let i = 0; i < 4; i++) x.fillRect(X + L * (0.08 + i * 0.24), Y, L * 0.12, A);
@@ -729,10 +750,11 @@ function estampa(x, veste, espelho) {
   if (veste.desenho === 'diagonal') { x.beginPath(); x.moveTo(X, Y); x.lineTo(X + L * 0.26, Y); x.lineTo(X + L, Y + A * 0.8); x.lineTo(X + L, Y + A); x.lineTo(X + L * 0.88, Y + A); x.lineTo(X, Y + A * 0.2); x.fill(); }
   if (!veste.sigla) return;
   x.save();
-  x.translate(171, 232);
-  if (espelho) x.scale(-1, 1);
+  // No corpo virado de lado, as letras ficam mais estreitas.
+  x.translate(deLado ? 178 : 174.5, 250);
+  x.scale((espelho ? -1 : 1) * (deLado ? 0.62 : 1), 1);
   const letras = veste.sigla.slice(0, 4);
-  x.font = `800 ${letras.length > 3 ? 27 : 34}px "Barlow Condensed", "Arial Narrow", Arial, sans-serif`;
+  x.font = `800 ${letras.length > 3 ? 30 : 38}px "Barlow Condensed", "Arial Narrow", Arial, sans-serif`;
   x.textAlign = 'center';
   x.lineWidth = 6; x.lineJoin = 'round';
   x.strokeStyle = veste.desenho === 'lisa' ? a : (n === a || n === b ? '#1d130d' : a);
@@ -742,24 +764,29 @@ function estampa(x, veste, espelho) {
 }
 const montados = new Map();
 // Devolve uma promessa com o boneco pronto. Espelho: olhando para a esquerda.
-function montar(nome, veste, pose = 'parado', espelho = false) {
+function montar(nome, veste, pose = 'drible', espelho = false) {
   const chave = [nome, veste.desenho, veste.cores, veste.sigla, pose, espelho].join('|');
   if (!montados.has(chave)) {
     if (montados.size > 400) montados.clear();
-    const [tom, cabeca] = BONECOS[nome] || [0, 'sem-pintura'];
-    const partes = ['short', 'camisa', 'gola', String(tom)].map((c) => imagem(`corpo-${pose}-${c}`));
-    montados.set(chave, Promise.all([...partes, imagem(cabeca)]).then((imgs) => {
+    const [corpo, cabeca] = BONECOS[nome] || ['0', 'sem-pintura'];
+    const deLado = pose !== 'drible' && pose !== 'festa';
+    const mascara = `corpo-${pose}-mascara${corpo.slice(1)}`;
+    montados.set(chave, Promise.all([`corpo-${pose}-${corpo}`, mascara, cabeca + (deLado ? '-lado' : '')].map(imagem)).then((imgs) => {
       if (imgs.includes(null)) { montados.delete(chave); return null; }
-      const [short, camisa, gola, pele, rosto] = imgs;
+      const [base, mapa, rosto] = imgs;
+      const partes = recortar(mascara, mapa);
       const [a, b, n] = veste.cores;
+      const detalhe = b === a ? n : b;
+      const cheio = (cor) => (y) => { y.fillStyle = cor; y.fillRect(0, 0, L_BONECO, A_BONECO); };
       const [c, x] = tela();
       if (espelho) { x.translate(L_BONECO, 0); x.scale(-1, 1); }
-      const camadas = [
-        pintarPano(short, (y) => { y.fillStyle = veste.desenho === 'lisa' ? a : b; y.fillRect(0, 0, L_BONECO, A_BONECO); }),
-        pintarPano(camisa, (y) => estampa(y, veste, espelho)),
-        pintarPano(gola, (y) => { y.fillStyle = b === a ? n : b; y.fillRect(0, 0, L_BONECO, A_BONECO); }), pele];
-      // Duas passadas fecham as emendas entre as camadas.
-      for (const camada of [...camadas, ...camadas]) x.drawImage(camada, 0, 0);
+      x.drawImage(base, 0, 0);
+      x.globalCompositeOperation = 'multiply';
+      x.drawImage(pintarPano(partes.calcao, cheio(veste.desenho === 'lisa' ? a : b)), 0, 0);
+      x.drawImage(pintarPano(partes.camisa, (y) => estampa(y, veste, espelho, deLado)), 0, 0);
+      x.drawImage(pintarPano(partes.detalhe, cheio(veste.desenho === 'lisa' ? detalhe : a)), 0, 0);
+      x.drawImage(pintarPano(partes.filete, cheio(n === detalhe ? a : n)), 0, 0);
+      x.globalCompositeOperation = 'source-over';
       x.drawImage(rosto, 0, 0);
       return c;
     }));
@@ -767,16 +794,16 @@ function montar(nome, veste, pose = 'parado', espelho = false) {
   return montados.get(chave);
 }
 const VESTES = [];
-function boneco(nome, veste) {
+function boneco(nome, veste, pose = 'drible') {
   let v = VESTES.indexOf(veste);
   if (v < 0) v = VESTES.push(veste) - 1;
-  return `<canvas class="boneco" width="${L_BONECO}" height="${A_BONECO}" data-nome="${esc(nome)}" data-veste="${v}" aria-hidden="true"></canvas>`;
+  return `<canvas class="boneco" width="${L_BONECO}" height="${A_BONECO}" data-nome="${esc(nome)}" data-veste="${v}" data-pose="${pose}" aria-hidden="true"></canvas>`;
 }
 // Os bonecos entram na página como telas vazias e são pintados em seguida.
 new MutationObserver(() => {
   for (const c of document.querySelectorAll('canvas.boneco:not([data-ok])')) {
     c.dataset.ok = '1';
-    montar(c.dataset.nome, VESTES[c.dataset.veste]).then((pronto) => { if (pronto) c.getContext('2d').drawImage(pronto, 0, 0); });
+    montar(c.dataset.nome, VESTES[c.dataset.veste], c.dataset.pose).then((pronto) => { if (pronto) c.getContext('2d').drawImage(pronto, 0, 0); });
   }
 }).observe(document.body, { childList: true, subtree: true });
 
@@ -895,7 +922,7 @@ function desenharJogo(p) {
   if (p.fase === 'tatica') {
     quadra.chave = null;
     // Já vai buscando os bonecos que vão entrar em quadra.
-    for (const q of p.times) for (const j of Object.values(q.quinteto)) montar(j.nome, timeDe(q.id));
+    for (const q of p.times) for (const j of Object.values(q.quinteto)) montar(j.nome, timeDe(q.id), 'parado');
     por('lance-atual', '');
     por('painel', `<div class="contagem"><span>Leilão encerrado</span></div><p class="titulo" style="font-size:52px;margin:8px 0">Quinteto fechado!</p>
       <p>Os jogos começam em <b class="num" data-relogio></b> segundos, ou quando todos estiverem prontos.</p>`);
@@ -1119,8 +1146,8 @@ function montarCena(jogada, depois, duracao) {
 const mistura = (a, b, t) => a + (b - a) * t;
 const trecho = (t, de, ate) => Math.min(1, Math.max(0, (t - de) / (ate - de)));
 const ALTURA = 124;
-const mao = (b) => [b.x + b.dir * 22, b.y - 38 - b.alto];
-const noAlto = (b) => [b.x + b.dir * 10, b.y - 93 - b.alto];
+const mao = (b) => [b.x + b.dir * 27, b.y - 50 - b.alto];
+const noAlto = (b) => [b.x + b.dir * 17, b.y - 108 - b.alto];
 
 function moverQuadra(agora, dt) {
   const { cena } = quadra;
@@ -1144,7 +1171,7 @@ function moverQuadra(agora, dt) {
     const festa = quadra.fim === b.id;
     // Enterrada exagerada, de fliperama; arremesso é um pulo curto.
     b.alto = festa ? Math.abs(Math.sin(b.fase * 0.6)) * 24
-      : arremessa ? Math.sin(trecho(t, 0.5, 0.88) * Math.PI) * (cena.jogada.enterrada ? 66 : 20) : 0;
+      : arremessa ? Math.sin(trecho(t, 0.5, 0.88) * Math.PI) * (cena.jogada.enterrada ? 54 : 20) : 0;
     const marca = cena && b.dir !== cena.dir && b.pos === cena.autor.pos && t > 0.45 && t < 0.8;
     const pose = festa || arremessa ? 'chuta' : marca ? 'defende' : correndo ? ['corre1', 'parado', 'corre2', 'parado'][Math.floor(b.fase) % 4] : 'parado';
     // Quem ataca olha para a cesta; quem defende olha para quem ataca.
@@ -1214,7 +1241,7 @@ function desenharFim(p) {
   if (!festa) {
     festa = true;
     const q = p.times.find((t) => t.id === primeiros[0].id).quinteto;
-    $('foto-oficial').innerHTML = `<svg viewBox="0 52 600 278" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${CHAO}</svg><div>${POSICOES.map(([id]) => boneco(q[id].nome, timeDe(primeiros[0].id))).join('')}</div>`;
+    $('foto-oficial').innerHTML = `<svg viewBox="0 52 600 278" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${CHAO}</svg><div>${POSICOES.map(([id]) => boneco(q[id].nome, timeDe(primeiros[0].id), 'festa')).join('')}</div>`;
     $('confete').innerHTML = Array.from({ length: 70 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${['#1d130d', '#ffd257', '#f58220', '#fff'][i % 4]};animation-delay:${Math.random() * 1.6}s"></i>`).join('');
   }
   por('craque', craque(p));

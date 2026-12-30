@@ -2,13 +2,15 @@
 // Refaz as imagens dos bonequinhos. Precisa de "three" e "playwright" instalados
 // (não fazem parte do jogo): npm i --no-save three@0.170 playwright
 // Uso: node gerar.js             tudo
-//      node gerar.js corpos      só os corpos
+//      node gerar.js corpos      só os corpos (POSE=festa faz só essa pose)
 //      node gerar.js "Nome" ...  só estas pessoas
+// PARTE=0/4 faz só um quarto do trabalho, para rodar quatro de uma vez.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
-const { BONECOS, arquivoDe } = require('../../bonecos.js');
+const { BONECOS, MULHERES, arquivoDe } = require('../../bonecos.js');
+const { tracosDe } = require('./tracos.js');
 
 const SAIDA = path.join(__dirname, '..', '..', 'bonecos');
 const TRES = path.dirname(path.dirname(require.resolve('three', { paths: [process.env.TRES || __dirname, __dirname] })));
@@ -31,19 +33,29 @@ const TRES = path.dirname(path.dirname(require.resolve('three', { paths: [proces
   const pedidos = process.argv.slice(2);
   const corpos = !pedidos.length || pedidos.includes('corpos');
   const nomes = pedidos.length ? pedidos.filter((p) => p !== 'corpos') : ['', ...Object.keys(BONECOS)];
-  for (const nome of nomes) {
+  const tarefas = nomes.map((nome) => async () => {
     const visual = (BONECOS[nome] || [0, 'curto', 'cru', '-']).slice(0, 5);
+    visual[0] = Number(visual[0]);
     visual[4] ||= '';
-    // Mais ou menos dois em cada três saem sorrindo, sempre os mesmos.
-    visual[5] = !BONECOS[nome] || [...nome].reduce((s, l) => s + l.codePointAt(0), 0) % 3 > 0;
-    salvar(arquivoDe(nome), await pagina.evaluate((v) => fig.fazCabeca(v), visual));
-  }
+    const vistas = await pagina.evaluate((a) => fig.fazCabeca(...a), [visual, tracosDe(nome, visual[0], visual[3])]);
+    salvar(arquivoDe(nome), vistas.frente);
+    salvar(`${arquivoDe(nome)}-lado`, vistas.lado);
+  });
   if (corpos) {
+    const delas = new Set(MULHERES.map((n) => Number(BONECOS[n][0])));
     for (const pose of await pagina.evaluate(() => fig.poses)) {
-      for (const camada of ['camisa', 'short', 'gola']) salvar(`corpo-${pose}-${camada}`, await pagina.evaluate((a) => fig.fazCorpo(...a), [4, pose, camada]));
-      for (let tom = 0; tom <= 6; tom++) salvar(`corpo-${pose}-${tom}`, await pagina.evaluate((a) => fig.fazCorpo(...a), [tom, pose, 'pele']));
+      if (process.env.POSE && process.env.POSE !== pose) continue;
+      for (const fem of [false, true]) {
+        const fim = fem ? 'f' : '';
+        tarefas.push(async () => salvar(`corpo-${pose}-mascara${fim}`, await pagina.evaluate((a) => fig.fazMascara(...a), [fem, pose])));
+        for (let tom = 0; tom <= 6; tom++) {
+          if (!fem || delas.has(tom)) tarefas.push(async () => salvar(`corpo-${pose}-${tom}${fim}`, await pagina.evaluate((a) => fig.fazCorpo(...a), [tom, fem, pose])));
+        }
+      }
     }
   }
+  const [parte, partes] = (process.env.PARTE || '0/1').split('/').map(Number);
+  for (const [i, tarefa] of tarefas.entries()) if (i % partes === parte) await tarefa();
   await navegador.close();
   servidor.close();
 })().catch((erro) => { console.error(erro); process.exit(1); });

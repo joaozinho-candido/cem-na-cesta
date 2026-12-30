@@ -8,7 +8,7 @@ const crypto = require('node:crypto');
 const { WebSocketServer } = require('ws');
 const { Partida, RITMOS, MODOS, POSICOES, BOTS } = require('./jogo.js');
 const { TIMES } = require('./jogadores.js');
-const { BONECOS, arquivoDe } = require('./bonecos.js');
+const { BONECOS, MULHERES, arquivoDe } = require('./bonecos.js');
 const { TATICAS, ESTILOS, FORMATOS } = require('./campeonato.js');
 
 const PORTA = Number(process.env.PORT) || 3000;
@@ -25,7 +25,7 @@ const FOTOS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fotos', 'fotos.js
 const imagens = new Map(FOTOS.map((f) => ['/fotos/' + f.arquivo, fs.readFileSync(path.join(__dirname, 'fotos', f.arquivo))]));
 const listaFotos = JSON.stringify(Object.fromEntries(FOTOS.map((f) => [f.nome, [f.arquivo, f.autor, f.licenca]])));
 // Cada boneco: tom de pele (escolhe o corpo) e arquivo da cabeça.
-const listaBonecos = JSON.stringify(Object.fromEntries(Object.entries(BONECOS).map(([nome, [tom]]) => [nome, [Number(tom), arquivoDe(nome)]])));
+const listaBonecos = JSON.stringify(Object.fromEntries(Object.entries(BONECOS).map(([nome, [tom]]) => [nome, [tom + (MULHERES.includes(nome) ? 'f' : ''), arquivoDe(nome)]])));
 for (const arquivo of fs.readdirSync(path.join(__dirname, 'bonecos'))) {
   if (arquivo.endsWith('.webp')) imagens.set('/bonecos/' + arquivo, fs.readFileSync(path.join(__dirname, 'bonecos', arquivo)));
 }

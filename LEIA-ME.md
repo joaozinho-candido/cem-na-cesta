@@ -62,15 +62,16 @@ alguém de lugar, o jogo faz a mudança sozinho.
 - O dono escolhe o formato: pontos corridos (ida e volta), pontos corridos com
   mata-mata (passam quatro) ou só mata-mata. A final é sempre melhor de 7.
 - Com duas pessoas, o campeonato é direto a final melhor de 7.
+- As estatísticas (pontos, assistências, rebotes, cestas de 3, roubos e tocos) aparecem durante os jogos e na tela final.
 - O dono muda a velocidade dos jogos: 1x, 2x ou 4x.
 
 ## O que tem em cada arquivo
 
 | Arquivo | Para que serve |
 | --- | --- |
-| `bonecos.js` | Aparência de cada bonequinho (pele, cabelo, barba, faixa). |
+| `bonecos.js` | Aparência de cada bonequinho (pele, cabelo, barba, faixa). Mudou? É preciso refazer as imagens. |
 | `bonecos/` | Imagens prontas dos bonequinhos. |
-| `ferramentas/bonecos/` | Refaz as imagens dos bonequinhos. O jogo não usa. |
+| `ferramentas/bonecos/` | Refaz as imagens dos bonequinhos. Os traços do rosto ficam em `tracos.js`. O jogo não usa. |
 | `campeonato.js` | Táticas, formatos e jogos depois do leilão. |
 | `jogadores.js` | Nomes, times, notas e cores dos uniformes. É o que você mais deve querer mudar. |
 | `jogo.js` | Regras do leilão e bots |

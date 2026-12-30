@@ -187,8 +187,10 @@ const BONECOS = Object.fromEntries(LISTA.trim().split('\n').map((linha) => {
   return [nome, visual];
 }));
 
+const MULHERES = ['Hortência', 'Magic Paula', 'Janeth Arcain', 'Diana Taurasi', 'Lisa Leslie']; // corpo feminino
+
 // Nome do arquivo da cabeça em bonecos/.
 const arquivoDe = (nome) => (BONECOS[nome]
   ? nome.normalize('NFD').replace(/[^\w\s-]/g, '').trim().toLowerCase().replace(/\s+/g, '-') : 'sem-pintura');
 
-module.exports = { BONECOS, arquivoDe };
+module.exports = { BONECOS, MULHERES, arquivoDe };
