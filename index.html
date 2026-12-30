@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cem na Cesta</title>
+<meta name="description" content="Leilão de basquete em tempo real: 100 NBAzitos para montar o melhor quinteto.">
+<meta name="theme-color" content="#17594a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23d9642c'/><path d='M1 16h30M16 1v30M5 5q11 11 0 22M27 5q-11 11 0 22' fill='none' stroke='%23222' stroke-width='2'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap">
+<style>
+/* Quadra de rua pintada + álbum de figurinhas */
+:root {
+  --quadra: #17594a; --quadra-funda: #0f4337; --garrafao: #b9482a;
+  --linha: #f4f1e6; --papel: #fbfaf4; --tinta: #14231f; --apagado: #55655f;
+  --ouro: #f2b92c; --borda: #cfd6cd; --erro: #9d2a1c;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh; color: var(--linha); background: var(--quadra);
+  font: 400 16px/1.45 Archivo, "Arial", sans-serif;
+}
+h1, h2, h3, p { margin: 0; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--ouro); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.titulo { font-weight: 900; font-stretch: 125%; line-height: .95; letter-spacing: -.02em; }
+.num { font-variant-numeric: tabular-nums; }
+.tela { max-width: 1080px; margin: 0 auto; padding: 16px 16px 40px; }
+
+.botao { border: 0; border-radius: 6px; padding: 13px 18px; min-height: 48px; font-weight: 700; background: var(--tinta); color: #fff; }
+.botao.forte { background: var(--ouro); color: var(--tinta); }
+.botao.claro { background: transparent; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
+.botao:not(:disabled):hover { filter: brightness(1.1); }
+.botao:disabled { opacity: .45; }
+.papel { background: var(--papel); color: var(--tinta); border-radius: 10px; padding: 20px; }
+
+/* NBAzito: a moeda do jogo, com um desenho do LeBron */
+.grana { white-space: nowrap; }
+.moeda { display: inline-block; width: 1.3em; height: 1.3em; margin-right: .22em; vertical-align: -.3em; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Ccircle cx='50' cy='50' r='39'/%3E%3C/clipPath%3E%3C/defs%3E%3Ccircle cx='50' cy='50' r='49' fill='%238a5a00'/%3E%3Ccircle cx='50' cy='50' r='46' fill='%23ffd257'/%3E%3Ccircle cx='50' cy='50' r='40' fill='%23f7b52e' stroke='%238a5a00' stroke-width='2.5'/%3E%3Cg clip-path='url(%23c)'%3E%3Cpath d='M12 100Q14 79 38 74h24q24 5 26 26z' fill='%23c07d17'/%3E%3Cpath d='M24 100l6-23 9-4q11 12 22 0l9 4 6 23z' fill='%236a2338'/%3E%3Cpath d='M39 73q11 12 22 0' fill='none' stroke='%23ffd257' stroke-width='3'/%3E%3Cpath d='M40 60h20v14q-10 9-20 0z' fill='%23a5670f'/%3E%3Cellipse cx='30' cy='45' rx='4' ry='6.5' fill='%23b06f12'/%3E%3Cellipse cx='70' cy='45' rx='4' ry='6.5' fill='%23b06f12'/%3E%3Cpath d='M31 38Q30 15 50 15T69 38L68 54Q64 72 50 73 36 72 32 54z' fill='%23c98419'/%3E%3Cpath d='M31 32Q31 14 50 14T69 32z' fill='%233b2503'/%3E%3Cpath d='M30.5 27Q50 21 69.5 27L69.5 36Q50 30 30.5 36z' fill='%23fff6d8'/%3E%3Cpath d='M31 43L32 56Q36 75 50 76T68 56L69 43 65 53Q62 58 57 57 50 53 43 57 38 58 35 53z' fill='%233b2503'/%3E%3Cpath d='M43 62q7 4 14 0-2 4-7 4t-7-4z' fill='%23e8b070'/%3E%3Cpath d='M36 41q4-3 9-1M55 40q5-2 9 1' fill='none' stroke='%233b2503' stroke-width='2.5'/%3E%3Ccircle cx='41' cy='44.5' r='2' fill='%233b2503'/%3E%3Ccircle cx='59' cy='44.5' r='2' fill='%233b2503'/%3E%3Cpath d='M48 45l-3 8q5 3 10 0l-3-8' fill='%23a5670f'/%3E%3C/g%3E%3C/svg%3E"); }
+.moedona { width: 132px; height: 132px; margin: 0 0 14px; display: block; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Entrada */
+#inicio { min-height: 100vh; display: grid; align-content: center; gap: 28px; max-width: 460px; }
+#inicio h1 { font-size: clamp(56px, 19vw, 92px); }
+#inicio .lema { font-size: 18px; margin-top: 14px; max-width: 34ch; }
+label { display: block; font-weight: 700; margin-bottom: 6px; }
+input { width: 100%; padding: 12px; min-height: 48px; font-size: 18px; border: 2px solid var(--borda); border-radius: 6px; background: #fff; color: var(--tinta); }
+#inicio form { display: grid; gap: 16px; }
+.ou { border-top: 1px solid var(--borda); padding-top: 16px; }
+.linha { display: flex; gap: 10px; }
+.linha > input { flex: 1; min-width: 0; }
+#codigo { text-transform: uppercase; letter-spacing: .2em; font-weight: 800; }
+#codigo::placeholder { letter-spacing: .1em; font-weight: 400; color: #7b8982; }
+
+/* Topo */
+.topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.topo .titulo { font-size: 22px; }
+.topo button { background: none; border: 0; min-height: 44px; padding: 0 4px; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Sala */
+.duas { display: grid; gap: 16px; }
+.codigo-grande { font-size: 64px; letter-spacing: .06em; }
+.convite .linha { margin-top: 14px; flex-wrap: wrap; }
+.convite .botao { flex: 1 1 140px; text-align: center; text-decoration: none; }
+.lista { list-style: none; margin: 12px 0; padding: 0; }
+.lista li { display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--borda); }
+.lista .nome { font-weight: 700; overflow-wrap: anywhere; }
+.lista small { color: var(--apagado); }
+.lista button { margin-left: auto; min-height: 44px; border: 0; background: none; color: var(--erro); font-weight: 700; }
+fieldset { border: 0; padding: 0; margin: 0 0 18px; display: grid; gap: 8px; }
+legend { font-weight: 800; padding: 0; margin-bottom: 8px; }
+.opcao { text-align: left; border: 2px solid var(--borda); border-radius: 8px; background: #fff; color: var(--tinta); padding: 10px 14px; min-height: 48px; }
+.opcao b { display: block; }
+.opcao small { color: var(--apagado); }
+.opcao[aria-pressed=true] { border-color: var(--quadra); background: #dcebe2; }
+.opcao:disabled { opacity: 1; }
+.ritmos { grid-template-columns: repeat(3, 1fr); }
+.ritmos .opcao { padding: 10px; }
+#comecar { width: 100%; font-size: 18px; }
+.dica { margin-top: 10px; font-size: 14px; color: var(--apagado); }
+
+/* Times */
+.escudo { width: 30px; height: 34px; flex: none; vertical-align: middle; }
+.camisa { width: 100%; height: auto; display: block; }
+.com-escudo { display: flex; align-items: center; gap: 8px; }
+.meu-time { display: flex; align-items: center; gap: 14px; margin: 10px 0 14px; }
+.meu-time .escudo { width: 62px; height: 70px; }
+.meu-time .camisa { width: 76px; }
+.meu-time b { font-size: 20px; line-height: 1.15; }
+#times { max-height: 330px; overflow-y: auto; border: 2px solid var(--borda); border-radius: 8px; padding: 0 8px 8px; }
+#times h3 { position: sticky; top: 0; background: var(--papel); padding: 8px 0; font-size: 15px; z-index: 1; }
+.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+.grade button { border: 2px solid transparent; border-radius: 8px; background: #eef1ea; color: var(--tinta); padding: 8px 4px; font-size: 13px; line-height: 1.15; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.grade .escudo { width: 40px; height: 46px; }
+.grade button[aria-pressed=true] { border-color: var(--quadra); background: #dcebe2; font-weight: 700; }
+.grade button:disabled { opacity: .35; }
+.vaga .camisa { width: min(100%, 62px); margin: 0 auto 4px; }
+
+/* Leilão */
+#leilao { padding-bottom: 210px; }
+.palco { background: var(--garrafao); border: 3px solid var(--linha); border-radius: 0 0 160px 160px / 0 0 60px 60px; padding: 14px 14px 26px; }
+.relogio { display: flex; align-items: center; gap: 12px; }
+.trilho { flex: 1; height: 12px; background: rgb(0 0 0 / .3); border-radius: 6px; overflow: hidden; }
+#barra { height: 100%; background: var(--linha); transform-origin: left; }
+.acabando #barra { background: var(--ouro); }
+#segundos { font-size: 30px; font-weight: 900; min-width: 1.6em; text-align: right; line-height: 1; }
+.contagem { font-size: 14px; margin-bottom: 6px; display: flex; justify-content: space-between; }
+.figurinha { position: relative; background: var(--papel); color: var(--tinta); border-radius: 8px; padding: 16px; margin: 14px auto 0; max-width: 420px; min-height: 168px; display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-content: center; box-shadow: 0 0 0 5px #fff, 0 8px 18px rgb(0 0 0 / .3); }
+.figurinha .pos { grid-column: 1 / -1; font-weight: 800; color: var(--garrafao); }
+.figurinha .quem { font-size: clamp(26px, 7.5vw, 38px); overflow-wrap: anywhere; align-self: center; }
+.figurinha .nota { font-size: 52px; align-self: center; text-align: right; }
+.figurinha .nota small { display: block; font: 600 13px/1.2 Archivo, Arial, sans-serif; letter-spacing: 0; color: var(--apagado); }
+.figurinha .clube { grid-column: 1 / -1; color: var(--apagado); }
+.figurinha.misterio { background: var(--tinta); color: var(--papel); }
+.figurinha.misterio .pos { color: var(--ouro); }
+.figurinha.misterio .clube, .figurinha.misterio .nota small { color: #c3cec8; }
+.figurinha.misterio .nota { font-size: 36px; white-space: nowrap; }
+.placar { text-align: center; margin-top: 16px; min-height: 76px; }
+.placar .valor { font-size: 44px; }
+.placar.vendido { color: #fff; }
+.controles { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; background: var(--quadra-funda); border-top: 3px solid var(--linha); padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
+.controles > div { max-width: 640px; margin: 0 auto; }
+#situacao { font-size: 15px; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#situacao b { white-space: nowrap; font-size: 18px; }
+.lances { display: grid; grid-template-columns: repeat(3, 1fr) 1.2fr; gap: 8px; }
+.lances .botao { padding: 6px; min-height: 60px; font-size: 22px; font-weight: 900; line-height: 1.1; }
+.lances small { display: block; font-size: 13px; font-weight: 600; }
+.lances #passar { font-size: 17px; font-weight: 700; }
+.mesa { margin-top: 18px; display: grid; gap: 16px; }
+.mesa h2 { font-size: 18px; margin-bottom: 8px; }
+.album { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.vaga { justify-content: flex-start; border: 2px dashed rgb(244 241 230 / .55); border-radius: 6px; min-height: 128px; padding: 6px; font-size: 12px; line-height: 1.2; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+.vaga.cheia { background: var(--papel); color: var(--tinta); border: 2px solid #fff; }
+.vaga.agora { border: 2px solid var(--ouro); }
+.vaga strong { font-size: 12px; overflow-wrap: anywhere; hyphens: auto; }
+.vaga .n { font-size: 20px; font-weight: 900; line-height: 1; }
+.rival { background: var(--quadra-funda); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; border-left: 6px solid transparent; }
+.rival.lidera { border-left-color: var(--ouro); }
+.rival header { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; }
+.rival header span:first-child { overflow-wrap: anywhere; }
+.rival small { font-weight: 400; color: #cfe0d8; }
+.rival ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; font-size: 12px; line-height: 1.2; }
+.rival li { background: rgb(255 255 255 / .1); border-radius: 4px; padding: 4px 5px; min-height: 40px; overflow: hidden; overflow-wrap: anywhere; }
+.rival li.vazia { background: none; color: #b5cdc3; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .25); }
+#historico { margin: 0; padding: 0; list-style: none; font-size: 14px; }
+#historico li { padding: 5px 0; border-bottom: 1px solid rgb(255 255 255 / .18); }
+.opiniao { font-size: 14px; margin-top: 18px; color: #dbe8e1; }
+
+/* Fim */
+.campeao { font-size: clamp(40px, 11vw, 76px); overflow-wrap: anywhere; margin: 4px 0 18px; }
+.final { margin-bottom: 12px; padding: 16px; }
+.final header small { display: block; font-size: 14px; font-weight: 400; color: var(--apagado); }
+.final header { display: flex; align-items: center; gap: 12px; }
+.final header .nome { font-size: 20px; font-weight: 800; flex: 1; overflow-wrap: anywhere; }
+.final header .total { font-size: 34px; }
+.final table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+.final td { padding: 5px 0; border-top: 1px solid var(--borda); vertical-align: top; }
+.final td:first-child { color: var(--apagado); width: 88px; }
+.final td:nth-child(n+3) { text-align: right; white-space: nowrap; padding-left: 10px; }
+.acoes { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+
+#aviso { position: fixed; z-index: 9; top: 12px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); background: var(--tinta); color: #fff; padding: 12px 18px; border-radius: 8px; box-shadow: 0 0 0 2px var(--linha); font-weight: 600; }
+#conexao { position: sticky; top: 0; z-index: 8; background: var(--ouro); color: var(--tinta); text-align: center; padding: 8px 16px; font-weight: 700; }
+
+@media (min-width: 860px) {
+  .duas { grid-template-columns: 1fr 1fr; align-items: start; }
+  .campo { display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px; align-items: start; }
+  .mesa { margin-top: 0; }
+  #leilao { padding-bottom: 170px; }
+  .finais { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+  .final { margin: 0; }
+}
+@media (max-width: 380px) { .ritmos .opcao { font-size: 14px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .figurinha.nova { animation: colar .28s ease-out; }
+  @keyframes colar { from { transform: rotate(-3deg) scale(1.08); opacity: 0; } }
+}
+</style>
+</head>
+<body>
+<div id="conexao" role="status" hidden>Sem conexão. Tentando voltar…</div>
+<div id="aviso" role="alert" hidden></div>
+
+<main id="inicio" class="tela">
+  <div>
+    <i class="moeda moedona" role="img" aria-label="Moeda de NBAzito com o LeBron"></i>
+    <h1 class="titulo">Cem na Cesta</h1>
+    <p class="lema">Cada um tem <b class="grana"><i class="moeda" aria-hidden="true"></i>100 NBAzitos</b>. Dispute os craques no leilão e monte o melhor quinteto.</p>
+  </div>
+  <form id="formulario" class="papel">
+    <div>
+      <label for="nome">Seu nome</label>
+      <input id="nome" maxlength="16" autocomplete="nickname" required>
+    </div>
+    <button class="botao forte" id="criar" type="submit">Criar uma sala</button>
+    <div class="ou" id="bloco-codigo">
+      <label for="codigo">Já tem um código?</label>
+      <div class="linha">
+        <input id="codigo" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="4 letras">
+        <button class="botao" id="entrar" type="button">Entrar</button>
+      </div>
+    </div>
+  </form>
+</main>
+
+<main id="sala" class="tela" hidden>
+  <div class="topo"><span class="titulo">Cem na Cesta</span><button type="button" data-sair>Sair da sala</button></div>
+  <div class="duas">
+    <div>
+      <section class="convite">
+        <h2>Código da sala</h2>
+        <p class="titulo codigo-grande" id="codigo-sala"></p>
+        <div class="linha">
+          <a class="botao forte" id="whats" target="_blank" rel="noopener">Chamar no WhatsApp</a>
+          <button class="botao claro" id="copiar" type="button">Copiar link</button>
+        </div>
+      </section>
+      <section class="papel" style="margin-top:20px">
+        <h2 id="quantos"></h2>
+        <ul class="lista" id="pessoas"></ul>
+        <button class="botao" id="por-bot" type="button">Pôr um bot</button>
+      </section>
+    </div>
+    <div>
+    <section class="papel" style="margin-bottom:20px">
+      <h2>Seu time</h2>
+      <div class="meu-time" id="meu-time"></div>
+      <div id="times"></div>
+      <p class="dica">Você joga com este escudo e uniforme. Os jogadores você compra no leilão.</p>
+    </section>
+    <section class="papel">
+      <fieldset id="modos"><legend>Modo</legend></fieldset>
+      <fieldset id="ritmos" class="ritmos"><legend>Ritmo do cronômetro</legend></fieldset>
+      <button class="botao forte" id="comecar" type="button">Começar o leilão</button>
+      <p class="dica" id="dica-sala"></p>
+      <p class="dica">As notas dos jogadores são opinião do jogo.</p>
+    </section>
+    </div>
+  </div>
+</main>
+
+<main id="leilao" class="tela" hidden>
+  <div class="topo"><span class="titulo">Cem na Cesta</span><button type="button" data-sair>Sair</button></div>
+  <div class="campo">
+    <div>
+      <section class="palco" id="palco">
+        <div class="contagem"><span id="contagem"></span><span id="fase-texto"></span></div>
+        <div class="relogio"><div class="trilho"><div id="barra"></div></div><span id="segundos" class="num" role="timer"></span></div>
+        <div id="figurinha"></div>
+        <div class="placar" id="placar" aria-live="polite"></div>
+      </section>
+    </div>
+    <div class="mesa">
+      <section><h2 class="com-escudo" id="titulo-quinteto"></h2><div class="album" id="album"></div></section>
+      <section><h2>Adversários</h2><div id="rivais"></div></section>
+      <section><h2>O que já aconteceu</h2><ul id="historico"></ul></section>
+    </div>
+  </div>
+  <p class="opiniao">As notas dos jogadores são opinião do jogo.</p>
+  <div class="controles"><div>
+    <div id="situacao"><span id="recado"></span><b class="num" id="moedas"></b></div>
+    <div class="lances">
+      <button class="botao forte" type="button" data-lance="1">+1<small></small></button>
+      <button class="botao forte" type="button" data-lance="5">+5<small></small></button>
+      <button class="botao forte" type="button" data-lance="10">+10<small></small></button>
+      <button class="botao claro" type="button" id="passar">Passar</button>
+    </div>
+  </div></div>
+</main>
+
+<main id="fim" class="tela" hidden>
+  <div class="topo"><span class="titulo">Cem na Cesta</span><button type="button" data-sair>Sair da sala</button></div>
+  <h2 id="rotulo-campeao"></h2>
+  <p class="titulo campeao" id="campeao"></p>
+  <div class="finais" id="finais"></div>
+  <div class="acoes">
+    <button class="botao forte" id="denovo" type="button">Jogar de novo</button>
+    <a class="botao claro" id="contar" target="_blank" rel="noopener" style="text-decoration:none">Contar no WhatsApp</a>
+  </div>
+  <p class="opiniao" id="espera-dono"></p>
+  <p class="opiniao">Vence quem somar mais nota. No empate, ganha quem guardou mais NBAzitos. As notas são opinião do jogo.</p>
+</main>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const POSICOES = [['ARM', 'Armador'], ['ALA_ARM', 'Ala-armador'], ['ALA', 'Ala'], ['ALA_PIV', 'Ala-pivô'], ['PIV', 'Pivô']];
+const NOME_POS = Object.fromEntries(POSICOES);
+const MODOS = [['nba', 'NBA', 'Só quem joga na temporada atual'], ['nbb', 'NBB', 'Jogadores atuais e ídolos da liga'], ['lendas', 'Lendas', 'Os maiores de todos os tempos']];
+const RITMOS = [['rapido', 'Rápido', '9s e 5s'], ['normal', 'Normal', '13s e 7s'], ['calmo', 'Calmo', '20s e 11s']];
+
+// O navegador pode bloquear a memória; o jogo funciona mesmo assim.
+const memoria = {
+  ler(k) { try { return localStorage.getItem('cem:' + k); } catch { return null; } },
+  gravar(k, v) { try { localStorage.setItem('cem:' + k, v); } catch {} },
+};
+
+let ws, estado = null, prazoLocal = 0, codigoAtual = null, chaveAtual = null, tentativa = 0, pedido = null, loteNaTela = '';
+
+function mandar(msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
+
+function conectar() {
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
+  const este = ws;
+  ws.onopen = () => {
+    tentativa = 0;
+    $('conexao').hidden = true;
+    if (codigoAtual) mandar({ t: 'entrar', codigo: codigoAtual, chave: chaveAtual, nome: $('nome').value, time: memoria.ler('time') });
+    else if (pedido) mandar(pedido);
+    pedido = null;
+  };
+  ws.onmessage = (e) => { if (este === ws) tratar(JSON.parse(e.data)); };
+  ws.onclose = () => {
+    if (este !== ws) return;
+    ws = null;
+    if (!codigoAtual && !pedido) return;
+    $('conexao').hidden = false;
+    tentativa++;
+    setTimeout(() => { if (!ws) conectar(); }, Math.min(5000, 400 * tentativa));
+  };
+}
+
+function pedir(msg) {
+  memoria.gravar('nome', $('nome').value.trim());
+  if (ws && ws.readyState === 1) mandar(msg);
+  else { pedido = msg; if (!ws) conectar(); }
+}
+
+function tratar(msg) {
+  if (msg.t === 'entrou') {
+    montarTimes(msg.times);
+    codigoAtual = msg.codigo; chaveAtual = msg.chave;
+    memoria.gravar('chave:' + msg.codigo, msg.chave);
+    history.replaceState(null, '', '?sala=' + msg.codigo);
+  } else if (msg.t === 'estado') {
+    estado = msg;
+    if (msg.partida) prazoLocal = performance.now() + msg.partida.restaMs;
+    desenhar();
+  } else if (msg.t === 'aviso') avisar(msg.texto);
+  else if (msg.t === 'fora') { voltarInicio(); avisar(msg.texto); }
+}
+
+function voltarInicio() {
+  codigoAtual = chaveAtual = estado = null;
+  mostrar('inicio');
+}
+
+// ---- Escudos e uniformes, desenhados com as cores do time ----
+let TIMES = {};
+let numeroSvg = 0;
+function pintura(t) {
+  const [a, b] = t.cores;
+  const fundo = `<rect width="100" height="116" fill="${a}"/>`;
+  const barras = (f) => [0, 1, 2, 3].map(f).join('');
+  return fundo + ({
+    listras: () => barras((i) => `<rect x="${8 + i * 24}" width="12" height="116" fill="${b}"/>`),
+    faixas: () => barras((i) => `<rect y="${15 + i * 29}" width="100" height="14.5" fill="${b}"/>`),
+    diagonal: () => `<path d="M0 0h26l74 90v26H88L0 24z" fill="${b}"/>`,
+    metade: () => `<rect x="50" width="50" height="116" fill="${b}"/>`,
+  }[t.desenho] || (() => ''))();
+}
+function escudo(t) {
+  const id = 'd' + numeroSvg++;
+  const forma = 'M50 3L95 14V58Q95 94 50 113 5 94 5 58V14z';
+  const letra = t.sigla.length > 3 ? 20 : 30;
+  return `<svg class="escudo" viewBox="0 0 100 116" aria-hidden="true"><clipPath id="${id}"><path d="${forma}"/></clipPath><g clip-path="url(#${id})">${pintura(t)}<rect y="34" width="100" height="38" fill="#fff"/></g><path d="${forma}" fill="none" stroke="#fff" stroke-width="6"/><path d="${forma}" fill="none" stroke="#14231f" stroke-width="2.5"/><text x="50" y="${53 + letra * .36}" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="900" font-size="${letra}" fill="#14231f">${esc(t.sigla)}</text></svg>`;
+}
+function camisa(t, numero) {
+  const id = 'd' + numeroSvg++;
+  const forma = 'M26 4H36Q50 30 64 4H74Q73 34 92 44V112H8V44Q27 34 26 4z';
+  const [a, b, n] = t.cores;
+  const contorno = t.desenho === 'lisa' ? 'none' : (n === a || n === '#c8102e' ? '#fff' : a);
+  const gola = b === n ? b : (t.desenho === 'lisa' ? b : n);
+  return `<svg class="camisa" viewBox="0 0 100 116" aria-hidden="true"><clipPath id="${id}"><path d="${forma}"/></clipPath><g clip-path="url(#${id})">${pintura(t)}<path d="M36 4Q50 30 64 4M26 4Q27 34 8 44M74 4Q73 34 92 44" fill="none" stroke="${gola}" stroke-width="8"/></g><path d="${forma}" fill="none" stroke="#14231f" stroke-width="2.5"/><text x="50" y="90" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="900" font-size="42" fill="${n}" stroke="${contorno}" stroke-width="8" stroke-linejoin="round" paint-order="stroke">${numero}</text></svg>`;
+}
+function montarTimes(lista) {
+  if ($('times').childElementCount) return;
+  TIMES = Object.fromEntries(lista.map((t) => [t.id, t]));
+  $('times').innerHTML = ['Brasil', 'NBA'].map((liga) => `<h3>${liga}</h3><div class="grade">${
+    lista.filter((t) => t.liga === liga).map((t) => `<button type="button" data-time="${t.id}">${escudo(t)}${esc(t.nome)}</button>`).join('')}</div>`).join('');
+}
+
+let fimAviso;
+function avisar(texto) {
+  $('aviso').textContent = texto;
+  $('aviso').hidden = false;
+  clearTimeout(fimAviso);
+  fimAviso = setTimeout(() => { $('aviso').hidden = true; }, 3500);
+}
+
+function mostrar(tela) {
+  for (const t of ['inicio', 'sala', 'leilao', 'fim']) {
+    if (t === tela && $(t).hidden) scrollTo(0, 0);
+    $(t).hidden = t !== tela;
+  }
+}
+
+const timeDe = (id) => TIMES[lugar(id).time];
+const lugar = (id) => estado.lugares.find((l) => l.id === id);
+// Moeda com ícone (HTML) e por extenso, para leitores de tela.
+const moedas = (n) => `<span class="grana"><i class="moeda" aria-hidden="true"></i>${n}<span class="so-leitor"> ${n === 1 ? 'NBAzito' : 'NBAzitos'}</span></span>`;
+
+function desenhar() {
+  const p = estado.partida;
+  if (!p) { mostrar('sala'); desenharSala(); }
+  else if (p.fase === 'fim') { mostrar('fim'); desenharFim(p); }
+  else { mostrar('leilao'); desenharLeilao(p); }
+}
+
+// ---- Sala ----
+function desenharSala() {
+  const dono = estado.dono === estado.voce;
+  const link = `${location.origin}/?sala=${estado.codigo}`;
+  $('codigo-sala').textContent = estado.codigo;
+  $('whats').href = 'https://wa.me/?text=' + encodeURIComponent(`Bora jogar Cem na Cesta? Entre na minha sala: ${link}`);
+  $('quantos').textContent = `Participantes: ${estado.lugares.length} de 6`;
+  $('pessoas').innerHTML = estado.lugares.map((l) => {
+    const marcas = [l.id === estado.voce && 'você', l.id === estado.dono && 'dono da sala', l.bot && 'bot', !l.conectado && 'fora do ar'].filter(Boolean).join(', ');
+    const tirar = dono && (l.bot || l.ausente) ? `<button type="button" data-tirar="${l.id}" aria-label="Tirar ${esc(l.nome)}">Tirar</button>` : '';
+    return `<li>${escudo(TIMES[l.time])}<span><span class="nome">${esc(l.nome)}</span> <small>${[esc(TIMES[l.time].nome), marcas].filter(Boolean).join(', ')}</small></span>${tirar}</li>`;
+  }).join('');
+  for (const b of document.querySelectorAll('[data-modo],[data-ritmo]')) {
+    b.setAttribute('aria-pressed', b.dataset.modo ? b.dataset.modo === estado.modo : b.dataset.ritmo === estado.ritmo);
+    b.disabled = !dono;
+  }
+  const meu = timeDe(estado.voce);
+  $('meu-time').innerHTML = `${escudo(meu)}${camisa(meu, 23)}<b>${esc(meu.nome)}</b>`;
+  for (const b of document.querySelectorAll('[data-time]')) {
+    b.setAttribute('aria-pressed', b.dataset.time === meu.id);
+    b.disabled = estado.lugares.some((l) => l.id !== estado.voce && l.time === b.dataset.time);
+  }
+  $('por-bot').hidden = !dono;
+  $('por-bot').disabled = estado.lugares.length >= 6;
+  $('comecar').hidden = !dono;
+  $('comecar').disabled = estado.lugares.length < 2;
+  $('dica-sala').textContent = !dono ? `Esperando ${lugar(estado.dono)?.nome || 'o dono da sala'} começar.`
+    : estado.lugares.length < 2 ? 'Chame alguém ou ponha um bot para poder começar.' : '';
+}
+
+// ---- Leilão ----
+function htmlFigurinha(l) {
+  if (l.nome) {
+    return `<div class="pos">${NOME_POS[l.pos]}${l.misterio ? ' (era o misterioso!)' : ''}</div>
+      <div class="quem titulo">${esc(l.nome)}</div><div class="nota titulo num">${l.nota}<small>nota</small></div>
+      <div class="clube">${esc(l.time)}</div>`;
+  }
+  return `<div class="pos">${NOME_POS[l.pos]}</div>
+    <div class="quem titulo">${esc(l.letra)}…</div><div class="nota titulo num">${l.faixa[0]} a ${l.faixa[1]}<small>faixa de nota</small></div>
+    <div class="clube">Jogador misterioso: o nome só aparece depois da venda.</div>`;
+}
+
+function desenharLeilao(p) {
+  const eu = p.times.find((t) => t.id === estado.voce);
+  const l = p.lote;
+  const vendido = p.fase === 'vendido';
+  $('contagem').textContent = `Jogador ${l.numero + 1} de ${p.totalLotes}`;
+  $('fase-texto').textContent = vendido ? 'Próximo já vem' : '';
+
+  const marca = `${estado.codigo}:${l.numero}:${l.nome || ''}`;
+  if (marca !== loteNaTela) {
+    loteNaTela = marca;
+    $('figurinha').innerHTML = `<div class="figurinha nova${l.nome ? '' : ' misterio'}">${htmlFigurinha(l)}</div>`;
+  }
+
+  const lider = p.lider && lugar(p.lider);
+  const quem = lider && (p.lider === estado.voce ? 'você' : esc(lider.nome));
+  $('placar').innerHTML = vendido
+    ? (lider ? `<div>Vendido para <b>${quem}</b> por</div><div class="valor titulo num">${moedas(p.lance)}</div>` : '<div class="valor titulo">Ninguém quis</div>')
+    : (lider ? `<div>Maior lance: <b>${quem}</b></div><div class="valor titulo num">${moedas(p.lance)}</div>` : '<div>Ninguém deu lance ainda</div><div class="valor titulo">Quem começa?</div>');
+
+  for (const b of document.querySelectorAll('[data-lance]')) {
+    const valor = p.lance + Number(b.dataset.lance);
+    b.disabled = !eu.podeAgir || valor > eu.maximo;
+    b.lastElementChild.textContent = `vai a ${valor}`;
+  }
+  $('passar').disabled = vendido || !eu.precisa || eu.passou || p.lider === estado.voce;
+  $('moedas').innerHTML = moedas(eu.moedas);
+  $('recado').textContent = vendido ? 'Martelo batido.'
+    : !eu.precisa ? `Você já tem ${NOME_POS[l.pos].toLowerCase()}.`
+    : p.lider === estado.voce ? 'O maior lance é seu.'
+    : eu.passou ? 'Você passou neste jogador.'
+    : !eu.podeAgir ? 'Seus NBAzitos não cobrem este lance.'
+    : `Seu lance máximo agora é ${eu.maximo}.`;
+
+  const meu = timeDe(estado.voce);
+  $('titulo-quinteto').innerHTML = `${escudo(meu)}<span>${esc(meu.nome)}: seu quinteto</span>`;
+  $('album').innerHTML = POSICOES.map(([id, nome]) => {
+    const j = eu.quinteto[id];
+    return j ? `<div class="vaga cheia">${camisa(meu, j.nota)}<strong>${esc(j.nome)}</strong><span>${moedas(j.preco)}</span></div>`
+      : `<div class="vaga${id === l.pos ? ' agora' : ''}"><strong>${nome}</strong><span>vazia</span></div>`;
+  }).join('');
+
+  $('rivais').innerHTML = p.times.filter((t) => t.id !== estado.voce).map((t) => {
+    const g = lugar(t.id);
+    const nota = g.ausente ? 'bot jogando no lugar' : !g.conectado ? 'caiu, esperando voltar' : g.bot ? 'bot' : '';
+    const agora = vendido ? '' : !t.precisa ? 'já tem' : t.passou ? 'passou' : t.id === p.lider ? 'maior lance' : '';
+    return `<div class="rival${t.id === p.lider ? ' lidera' : ''}"><header><span class="com-escudo">${escudo(timeDe(t.id))}<span>${esc(g.nome)} <small>${[esc(timeDe(t.id).nome), nota, agora].filter(Boolean).join(', ')}</small></span></span><span class="num">${moedas(t.moedas)}</span></header><ul>${
+      POSICOES.map(([id, nome]) => { const j = t.quinteto[id]; return j ? `<li><b class="num">${j.nota}</b> ${esc(j.nome)}</li>` : `<li class="vazia">${nome}</li>`; }).join('')}</ul></div>`;
+  }).join('');
+  $('historico').innerHTML = p.historico.map((h) => `<li>${esc(h)}</li>`).join('') || '<li>O leilão acabou de começar.</li>';
+}
+
+// ---- Fim ----
+function desenharFim(p) {
+  const primeiros = p.classificacao.filter((c) => c.lugar === 1);
+  const nomes = primeiros.map((c) => lugar(c.id).nome).join(' e ');
+  $('rotulo-campeao').textContent = primeiros.length > 1 ? 'Empate no topo' : 'Quinteto campeão';
+  $('campeao').textContent = nomes;
+  $('finais').innerHTML = p.classificacao.map((c) => {
+    const t = p.times.find((x) => x.id === c.id);
+    return `<section class="papel final"><header><span class="num">${c.lugar}º</span>${escudo(timeDe(c.id))}<span class="nome">${esc(lugar(c.id).nome)}${c.id === estado.voce ? ' (você)' : ''}<small>${esc(timeDe(c.id).nome)}</small></span><span class="total titulo num">${c.total}</span></header>
+      <table>${POSICOES.map(([id, nome]) => { const j = t.quinteto[id]; return `<tr><td>${nome}</td><td><b>${esc(j.nome)}</b>${j.sobra ? ' (sobrou)' : ''}</td><td class="num">nota ${j.nota}</td><td class="num">${moedas(j.preco)}</td></tr>`; }).join('')}</table>
+      <p class="dica">Terminou com ${moedas(c.moedas)}.</p></section>`;
+  }).join('');
+  const dono = estado.dono === estado.voce;
+  $('denovo').hidden = !dono;
+  $('espera-dono').textContent = dono ? '' : `${lugar(estado.dono)?.nome || 'O dono da sala'} pode abrir outra partida.`;
+  $('contar').href = 'https://wa.me/?text=' + encodeURIComponent(
+    `Cem na Cesta 🏀\n${p.classificacao.map((c) => `${c.lugar}º ${lugar(c.id).nome} (${timeDe(c.id).nome}): ${c.total}`).join('\n')}\nJogue também: ${location.origin}`);
+}
+
+// ---- Cronômetro (só mostra; quem decide é o servidor) ----
+function animar() {
+  const p = estado && estado.partida;
+  if (p && p.fase !== 'fim') {
+    const resta = Math.max(0, prazoLocal - performance.now());
+    $('barra').style.transform = `scaleX(${Math.min(1, resta / p.duracaoMs)})`;
+    const texto = p.fase === 'leilao' ? String(Math.ceil(resta / 1000)) : '';
+    if ($('segundos').textContent !== texto) $('segundos').textContent = texto;
+    $('palco').classList.toggle('acabando', p.fase === 'leilao' && resta < 3000);
+  }
+  requestAnimationFrame(animar);
+}
+requestAnimationFrame(animar);
+
+// ---- Botões ----
+$('modos').insertAdjacentHTML('beforeend', MODOS.map(([id, n, d]) => `<button type="button" class="opcao" data-modo="${id}"><b>${n}</b><small>${d}</small></button>`).join(''));
+$('ritmos').insertAdjacentHTML('beforeend', RITMOS.map(([id, n, d]) => `<button type="button" class="opcao" data-ritmo="${id}"><b>${n}</b><small>${d}</small></button>`).join(''));
+
+function entrarNaSala() {
+  const codigo = $('codigo').value.trim().toUpperCase();
+  if (!$('formulario').reportValidity()) return;
+  if (codigo.length !== 4) return avisar('O código tem 4 letras.');
+  pedir({ t: 'entrar', codigo, nome: $('nome').value, chave: memoria.ler('chave:' + codigo), time: memoria.ler('time') });
+}
+$('formulario').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if ($('codigo').value.trim()) entrarNaSala(); // Enter com código digitado = entrar
+  else pedir({ t: 'criar', nome: $('nome').value, time: memoria.ler('time') });
+});
+$('criar').addEventListener('click', (e) => {
+  if (e.detail && $('formulario').checkValidity()) { e.preventDefault(); pedir({ t: 'criar', nome: $('nome').value, time: memoria.ler('time') }); }
+});
+$('entrar').addEventListener('click', entrarNaSala);
+$('por-bot').addEventListener('click', () => mandar({ t: 'porBot' }));
+$('comecar').addEventListener('click', () => mandar({ t: 'comecar' }));
+$('denovo').addEventListener('click', () => mandar({ t: 'denovo' }));
+$('passar').addEventListener('click', () => mandar({ t: 'passar', lote: estado.partida.lote.numero }));
+$('copiar').addEventListener('click', async () => {
+  const link = `${location.origin}/?sala=${estado.codigo}`;
+  try { await navigator.clipboard.writeText(link); avisar('Link copiado!'); }
+  catch { prompt('Copie o link:', link); }
+});
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.time) { memoria.gravar('time', d.time); mandar({ t: 'escolherTime', time: d.time }); }
+  else if (d.modo) mandar({ t: 'configurar', modo: d.modo });
+  else if (d.ritmo) mandar({ t: 'configurar', ritmo: d.ritmo });
+  else if (d.tirar) mandar({ t: 'tirar', id: Number(d.tirar) });
+  else if (d.lance) {
+    const p = estado.partida;
+    mandar({ t: 'lance', aumento: Number(d.lance), lote: p.lote.numero, visto: p.lance });
+  } else if ('sair' in d) {
+    if (estado?.partida && estado.partida.fase !== 'fim' && !confirm('Sair da partida? Um bot joga no seu lugar até você voltar pelo mesmo link.')) return;
+    mandar({ t: 'sair' });
+    history.replaceState(null, '', '/');
+    $('codigo').value = '';
+    voltarInicio();
+  }
+});
+
+// Mantém o servidor grátis acordado enquanto houver alguém na sala.
+setInterval(() => { if (codigoAtual) mandar({ t: 'oi' }); }, 25000);
+
+// ---- Início ----
+$('nome').value = memoria.ler('nome') || '';
+const convite = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().slice(0, 4);
+if (convite) {
+  $('codigo').value = convite;
+  const chave = memoria.ler('chave:' + convite);
+  if (chave) { codigoAtual = convite; chaveAtual = chave; conectar(); }
+}
+</script>
+</body>
+</html>

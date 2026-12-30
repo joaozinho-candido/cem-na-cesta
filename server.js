@@ -1,0 +1,318 @@
+'use strict';
+// Salas, conexões e página. As regras do leilão ficam no jogo.js.
+
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { WebSocketServer } = require('ws');
+const { Partida, RITMOS, MODOS, POSICOES, BOTS } = require('./jogo.js');
+const { TIMES } = require('./jogadores.js');
+
+const PORTA = Number(process.env.PORT) || 3000;
+const MAX_LUGARES = 6;
+const MIN_LUGARES = 2;
+const MAX_SALAS = 500;
+const TEMPO_FORA_MS = 12000; // depois disso um bot assume
+const SALA_VAZIA_MS = 10 * 60 * 1000;
+const LETRAS = 'BCDFGHJKLMNPQRSTVWXZ'; // sem vogais, para não formar palavras
+
+const pagina = fs.readFileSync(path.join(__dirname, 'index.html'));
+const salas = new Map();
+
+const servidor = http.createServer((req, res) => {
+  const caminho = req.url.split('?')[0];
+  const responder = (status, tipo, corpo) => {
+    res.writeHead(status, {
+      'Content-Type': `${tipo}; charset=utf-8`,
+      'Cache-Control': 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+    });
+    res.end(req.method === 'HEAD' ? undefined : corpo);
+  };
+  if (req.method !== 'GET' && req.method !== 'HEAD') return responder(405, 'text/plain', 'Método não permitido');
+  if (caminho === '/saude') return responder(200, 'application/json', '{"ok":true}');
+  if (caminho === '/' || caminho === '/index.html') return responder(200, 'text/html', pagina);
+  return responder(404, 'text/plain', 'Página não encontrada');
+});
+
+// ---- Salas ----
+function novoCodigo() {
+  for (;;) {
+    let codigo = '';
+    for (let i = 0; i < 4; i++) codigo += LETRAS[crypto.randomInt(LETRAS.length)];
+    if (!salas.has(codigo)) return codigo;
+  }
+}
+
+function limparNome(nome) {
+  return typeof nome === 'string'
+    ? [...nome.replace(/[\p{C}\s]+/gu, ' ').trim()].slice(0, 16).join('').trim()
+    : '';
+}
+
+function nomeLivre(sala, nome) {
+  const usados = new Set(sala.lugares.map((l) => l.nome.toLowerCase()));
+  let livre = nome;
+  for (let i = 2; usados.has(livre.toLowerCase()); i++) livre = `${nome} ${i}`;
+  return livre;
+}
+
+// Cada time só pode ser de uma pessoa na sala.
+function timeLivre(sala, id, lugar) {
+  return TIMES.some((t) => t.id === id) && !sala.lugares.some((l) => l !== lugar && l.time === id);
+}
+
+function novoLugar(sala, dados) {
+  const lugar = { id: sala.proximoId++, bot: false, gasto: 1, ws: null, saiuEm: null, ausente: false, ...dados };
+  lugar.nome = nomeLivre(sala, lugar.nome);
+  if (!timeLivre(sala, lugar.time)) {
+    const livres = TIMES.filter((t) => timeLivre(sala, t.id));
+    lugar.time = livres[crypto.randomInt(livres.length)].id;
+  }
+  sala.lugares.push(lugar);
+  return lugar;
+}
+
+function sentar(ws, sala, lugar) {
+  if (lugar.ws && lugar.ws !== ws) {
+    lugar.ws.lugar = null;
+    enviar(lugar.ws, { t: 'fora', texto: 'Você abriu o jogo em outra aba.' });
+    lugar.ws.close();
+  }
+  lugar.ws = ws;
+  lugar.saiuEm = null;
+  ws.sala = sala;
+  ws.lugar = lugar;
+  if (lugar.ausente) {
+    lugar.ausente = false;
+    if (sala.partida) sala.partida.assumirRobo(lugar.id, false, Date.now());
+  }
+  const dono = sala.lugares.find((l) => l.id === sala.dono);
+  if (!dono || dono.ausente) sala.dono = lugar.id;
+  sala.vaziaDesde = null;
+  enviar(ws, { t: 'entrou', codigo: sala.codigo, chave: lugar.chave, times: TIMES });
+  transmitir(sala);
+}
+
+function marcarAusente(sala, lugar) {
+  lugar.ausente = true;
+  if (sala.partida) sala.partida.assumirRobo(lugar.id, true, Date.now());
+  passarDono(sala);
+}
+
+function passarDono(sala) {
+  const dono = sala.lugares.find((l) => l.id === sala.dono);
+  if (dono && !dono.ausente) return;
+  const novo = sala.lugares.find((l) => l.ws);
+  if (novo) sala.dono = novo.id;
+}
+
+function desconectar(ws) {
+  const { sala, lugar } = ws;
+  if (!lugar || lugar.ws !== ws) return;
+  ws.lugar = null;
+  lugar.ws = null;
+  lugar.saiuEm = Date.now();
+  if (!sala.lugares.some((l) => l.ws)) sala.vaziaDesde = Date.now();
+  transmitir(sala);
+}
+
+// ---- Mensagens ----
+function enviar(ws, dados) {
+  if (ws.readyState === 1) ws.send(JSON.stringify(dados));
+}
+
+function transmitir(sala) {
+  const agora = Date.now();
+  const estado = {
+    t: 'estado',
+    codigo: sala.codigo,
+    dono: sala.dono,
+    modo: sala.modo,
+    ritmo: sala.ritmo,
+    lugares: sala.lugares.map((l) => ({
+      id: l.id, nome: l.nome, time: l.time, bot: l.bot, conectado: l.bot || !!l.ws, ausente: l.ausente,
+    })),
+    partida: sala.partida ? sala.partida.visao(agora) : null,
+  };
+  for (const l of sala.lugares) if (l.ws) enviar(l.ws, { ...estado, voce: l.id });
+}
+
+const acoes = {
+  criar(ws, msg) {
+    const nome = limparNome(msg.nome);
+    if (!nome) return 'Digite seu nome.';
+    if (salas.size >= MAX_SALAS) return 'Há salas demais abertas. Tente daqui a pouco.';
+    const sala = {
+      codigo: novoCodigo(), lugares: [], proximoId: 1, dono: null,
+      modo: 'nba', ritmo: 'normal', partida: null, vaziaDesde: null,
+    };
+    salas.set(sala.codigo, sala);
+    sentar(ws, sala, novoLugar(sala, { nome, time: msg.time, chave: crypto.randomUUID() }));
+  },
+
+  entrar(ws, msg) {
+    const sala = salas.get(String(msg.codigo || '').trim().toUpperCase());
+    if (!sala) return enviar(ws, { t: 'fora', texto: 'Essa sala não existe ou já fechou.' });
+    const antigo = msg.chave && sala.lugares.find((l) => l.chave === msg.chave);
+    if (antigo) return void sentar(ws, sala, antigo);
+    const recusar = (texto) => enviar(ws, { t: 'fora', texto });
+    const nome = limparNome(msg.nome);
+    if (!nome) return recusar('Digite seu nome para entrar.');
+    if (sala.partida) return recusar('A partida já começou. Espere a próxima!');
+    if (sala.lugares.length >= MAX_LUGARES) return recusar('A sala está cheia.');
+    sentar(ws, sala, novoLugar(sala, { nome, time: msg.time, chave: crypto.randomUUID() }));
+  },
+};
+
+// Ações de quem já está sentado em uma sala.
+const acoesSala = {
+  oi() {},
+
+  sair(ws, sala, lugar) {
+    ws.lugar = null;
+    lugar.ws = null;
+    lugar.saiuEm = null;
+    if (sala.partida) marcarAusente(sala, lugar);
+    else {
+      sala.lugares = sala.lugares.filter((l) => l !== lugar);
+      passarDono(sala);
+    }
+    if (!sala.lugares.some((l) => l.ws)) sala.vaziaDesde = Date.now();
+    transmitir(sala);
+  },
+
+  configurar(ws, sala, lugar, msg) {
+    if (sala.dono !== lugar.id) return 'Só o dono da sala pode mudar isso.';
+    if (sala.partida) return 'A partida já começou.';
+    if (Object.hasOwn(MODOS, msg.modo)) sala.modo = msg.modo;
+    if (Object.hasOwn(RITMOS, msg.ritmo)) sala.ritmo = msg.ritmo;
+    transmitir(sala);
+  },
+
+  escolherTime(ws, sala, lugar, msg) {
+    if (sala.partida) return 'A partida já começou.';
+    if (!timeLivre(sala, msg.time, lugar)) return 'Esse time já foi escolhido.';
+    lugar.time = msg.time;
+    transmitir(sala);
+  },
+
+  porBot(ws, sala, lugar) {
+    if (sala.dono !== lugar.id) return 'Só o dono da sala pode pôr bots.';
+    if (sala.partida) return 'A partida já começou.';
+    if (sala.lugares.length >= MAX_LUGARES) return 'A sala está cheia.';
+    const usados = new Set(sala.lugares.map((l) => l.nome));
+    const livres = BOTS.filter((b) => !usados.has(b.nome));
+    novoLugar(sala, { ...livres[crypto.randomInt(livres.length)], bot: true });
+    transmitir(sala);
+  },
+
+  // Tira um bot, ou alguém que caiu e não voltou.
+  tirar(ws, sala, lugar, msg) {
+    if (sala.dono !== lugar.id) return 'Só o dono da sala pode tirar participantes.';
+    if (sala.partida) return 'A partida já começou.';
+    sala.lugares = sala.lugares.filter((l) => l.id !== msg.id || !(l.bot || l.ausente));
+    transmitir(sala);
+  },
+
+  comecar(ws, sala, lugar) {
+    if (sala.dono !== lugar.id) return 'Só o dono da sala pode começar.';
+    if (sala.partida) return 'A partida já começou.';
+    if (sala.lugares.length < MIN_LUGARES) return 'Precisa de pelo menos 2 participantes. Chame alguém ou ponha um bot.';
+    sala.partida = new Partida({
+      participantes: sala.lugares.map((l) => ({ id: l.id, nome: l.nome, bot: l.bot || l.ausente, gasto: l.gasto })),
+      modo: sala.modo, ritmo: sala.ritmo, agora: Date.now(),
+    });
+    transmitir(sala);
+  },
+
+  denovo(ws, sala, lugar) {
+    if (sala.dono !== lugar.id) return 'Só o dono da sala pode abrir outra partida.';
+    if (!sala.partida || sala.partida.fase !== 'fim') return 'A partida ainda não acabou.';
+    sala.partida = null;
+    transmitir(sala);
+  },
+
+  lance(ws, sala, lugar, msg) {
+    if (!sala.partida) return 'A partida não começou.';
+    const erro = sala.partida.darLance(lugar.id, msg.aumento, Date.now(), msg.lote, msg.visto);
+    if (!erro) transmitir(sala);
+    return erro;
+  },
+
+  passar(ws, sala, lugar, msg) {
+    if (!sala.partida) return 'A partida não começou.';
+    const erro = sala.partida.passar(lugar.id, Date.now(), msg.lote);
+    if (!erro) transmitir(sala);
+    return erro;
+  },
+};
+
+function receber(ws, dados) {
+  // No máximo 20 mensagens por segundo de cada pessoa.
+  const agora = Date.now();
+  if (agora - ws.janela > 1000) { ws.janela = agora; ws.mensagens = 0; }
+  if (++ws.mensagens > 20) return;
+  let msg;
+  try { msg = JSON.parse(dados); } catch { return; }
+  if (!msg || typeof msg !== 'object') return;
+  const grupo = ws.lugar ? acoesSala : acoes;
+  if (!Object.hasOwn(grupo, msg.t)) return;
+  const erro = ws.lugar ? grupo[msg.t](ws, ws.sala, ws.lugar, msg) : grupo[msg.t](ws, msg);
+  if (typeof erro === 'string') enviar(ws, { t: 'aviso', texto: erro });
+}
+
+const wss = new WebSocketServer({ server: servidor, maxPayload: 2048 });
+wss.on('connection', (ws) => {
+  ws.vivo = true;
+  ws.janela = 0;
+  ws.mensagens = 0;
+  ws.on('pong', () => { ws.vivo = true; });
+  ws.on('message', (dados) => {
+    ws.vivo = true;
+    try { receber(ws, dados); } catch (erro) { console.error('Erro ao tratar mensagem:', erro); }
+  });
+  ws.on('close', () => desconectar(ws));
+  ws.on('error', () => {});
+});
+
+// Percebe quem sumiu sem avisar (celular sem sinal, por exemplo).
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (!ws.vivo) { ws.terminate(); continue; }
+    ws.vivo = false;
+    ws.ping();
+  }
+}, 5000);
+
+// Relógio do jogo.
+setInterval(() => {
+  const agora = Date.now();
+  for (const sala of salas.values()) {
+    try {
+      let mudou = false;
+      for (const l of sala.lugares) {
+        if (l.saiuEm && !l.ausente && agora - l.saiuEm >= TEMPO_FORA_MS) {
+          marcarAusente(sala, l);
+          mudou = true;
+        }
+      }
+      if (sala.partida && sala.partida.avancar(agora)) mudou = true;
+      if (mudou) transmitir(sala);
+      if (sala.vaziaDesde && agora - sala.vaziaDesde > SALA_VAZIA_MS) salas.delete(sala.codigo);
+    } catch (erro) {
+      console.error(`Erro na sala ${sala.codigo}:`, erro);
+      salas.delete(sala.codigo);
+      for (const l of sala.lugares) {
+        if (l.ws) { l.ws.lugar = null; enviar(l.ws, { t: 'fora', texto: 'A sala teve um problema e fechou.' }); }
+      }
+    }
+  }
+}, 100);
+
+servidor.listen(PORTA, () => {
+  console.log(`Cem na Cesta no ar: http://localhost:${PORTA} (${POSICOES.length} posições, ${Object.keys(MODOS).length} modos)`);
+});
+process.on('SIGTERM', () => process.exit(0));

@@ -1,0 +1,365 @@
+'use strict';
+// Lista de jogadores do "Cem na Cesta".
+// Para mudar alguém, edite a linha: 'Nome | time ou época | nota'.
+// As notas (70 a 99) são só a opinião do jogo e valem dentro de cada modo.
+// Times conferidos em 30/12/2026.
+
+const POSICOES = [
+  { id: 'ARM', nome: 'Armador' },
+  { id: 'ALA_ARM', nome: 'Ala-armador' },
+  { id: 'ALA', nome: 'Ala' },
+  { id: 'ALA_PIV', nome: 'Ala-pivô' },
+  { id: 'PIV', nome: 'Pivô' },
+];
+
+const LISTAS = {
+  nba: {
+    nome: 'NBA',
+    descricao: 'Só quem joga na temporada atual',
+    ARM: `
+      Luka Dončić | Lakers | 98
+      Shai Gilgeous-Alexander | Thunder | 98
+      Stephen Curry | Warriors | 95
+      Cade Cunningham | Pistons | 94
+      Jalen Brunson | Knicks | 93
+      Tyrese Maxey | 76ers | 93
+      Jamal Murray | Nuggets | 91
+      Tyrese Haliburton | Pacers | 90
+      James Harden | Cavaliers | 88
+      Ja Morant | Trail Blazers | 87
+      LaMelo Ball | Timberwolves | 87
+      De'Aaron Fox | Spurs | 87
+      Trae Young | Wizards | 86
+      Kyrie Irving | Mavericks | 85
+      Damian Lillard | Trail Blazers | 84
+      Immanuel Quickley | Raptors | 83
+      Davion Mitchell | Heat | 75
+      Scotty Pippen Jr. | Grizzlies | 74`,
+    ALA_ARM: `
+      Anthony Edwards | Timberwolves | 96
+      Donovan Mitchell | Cavaliers | 94
+      Devin Booker | Suns | 92
+      Austin Reaves | Lakers | 90
+      Stephon Castle | Spurs | 86
+      Desmond Bane | Magic | 85
+      Kon Knueppel | Hornets | 85
+      Dylan Harper | Spurs | 84
+      Derrick White | Celtics | 84
+      Jalen Suggs | Magic | 84
+      Keyonte George | Jazz | 84
+      Tyler Herro | Bucks | 83
+      VJ Edgecombe | 76ers | 83
+      Norman Powell | Bulls | 82
+      Jalen Green | Pelicans | 81
+      Cason Wallace | Thunder | 79
+      Brandin Podziemski | Warriors | 77
+      Max Christie | Mavericks | 74`,
+    ALA: `
+      Kevin Durant | Rockets | 92
+      Jaylen Brown | 76ers | 91
+      Jalen Williams | Thunder | 91
+      Cooper Flagg | Mavericks | 91
+      Kawhi Leonard | Raptors | 89
+      LeBron James | 76ers | 88
+      Deni Avdija | Trail Blazers | 88
+      Franz Wagner | Magic | 87
+      OG Anunoby | Knicks | 86
+      Trey Murphy III | Nets | 85
+      Brandon Miller | Hornets | 84
+      AJ Dybantsa | Wizards | 84
+      Brandon Ingram | Clippers | 83
+      Michael Porter Jr. | Pelicans | 83
+      Jaden McDaniels | Timberwolves | 82
+      RJ Barrett | Raptors | 81
+      Cameron Johnson | Nuggets | 76
+      Max Strus | Clippers | 74`,
+    ALA_PIV: `
+      Giannis Antetokounmpo | Heat | 96
+      Jayson Tatum | Celtics | 94
+      Scottie Barnes | Raptors | 91
+      Paolo Banchero | Magic | 90
+      Jalen Johnson | Hawks | 90
+      Chet Holmgren | Thunder | 90
+      Evan Mobley | Cavaliers | 89
+      Pascal Siakam | Pacers | 87
+      Lauri Markkanen | Jazz | 87
+      Jaren Jackson Jr. | Jazz | 85
+      Julius Randle | Nets | 85
+      Zion Williamson | Pelicans | 84
+      Aaron Gordon | Clippers | 82
+      Naz Reid | Hornets | 80
+      Jabari Smith Jr. | Rockets | 80
+      Miles Bridges | Suns | 79
+      Kyle Kuzma | Bucks | 75
+      Tobias Harris | Spurs | 75`,
+    PIV: `
+      Victor Wembanyama | Spurs | 99
+      Nikola Jokić | Nuggets | 98
+      Alperen Şengün | Rockets | 91
+      Karl-Anthony Towns | Knicks | 90
+      Bam Adebayo | Heat | 88
+      Joel Embiid | 76ers | 88
+      Jalen Duren | Pistons | 88
+      Anthony Davis | Warriors | 87
+      Domantas Sabonis | Kings | 84
+      Rudy Gobert | Timberwolves | 84
+      Alex Sarr | Wizards | 83
+      Ivica Zubac | Pacers | 83
+      Jarrett Allen | Cavaliers | 83
+      Walker Kessler | Lakers | 82
+      Isaiah Hartenstein | Thunder | 82
+      Donovan Clingan | Trail Blazers | 80
+      Zach Edey | Grizzlies | 80
+      Brook Lopez | Clippers | 73`,
+  },
+
+  nbb: {
+    nome: 'NBB',
+    descricao: 'Jogadores atuais e ídolos da história da liga',
+    ARM: `
+      Yago Mateus | Flamengo | 97
+      Nícolas Laprovíttola | Ídolo do Flamengo | 95
+      Larry Taylor | Ídolo do Bauru e do Mogi | 93
+      Fúlvio de Assis | Ídolo do São José | 91
+      Dontrell Brite | Mogi | 91
+      Franco Balbi | Ídolo do Flamengo | 90
+      Valtinho | Ídolo do Uberlândia | 89
+      Ricardo Fischer | Ídolo do Bauru | 89
+      Nezinho | Ídolo do Brasília | 88
+      Helinho Garcia | Ídolo do Franca | 87
+      Elinho | Corinthians | 85
+      Luciano Parodi | Franca | 85
+      Davi Rossetto | Ídolo do Basquete Cearense | 82
+      Alexey Borges | Flamengo | 81
+      Henrique Coelho | Minas | 79
+      Felipe Ruivo | Mogi | 77
+      Cauê Verzola | Minas | 74`,
+    ALA_ARM: `
+      Marcelinho Machado | Ídolo do Flamengo | 98
+      Alex Garcia | Bauru | 97
+      Shamell | Ídolo do Mogi e do Pinheiros | 96
+      Georginho de Paula | Mogi | 96
+      Leandrinho Barbosa | Passagens por Flamengo e Franca | 94
+      Vítor Benite | Ídolo do Flamengo | 91
+      David Jackson | Franca | 91
+      Elyjah Clark | Minas | 88
+      Anthony Harris | Bauru | 88
+      Corderro Bennett | Bauru | 85
+      Duda Machado | Ídolo do Flamengo | 82
+      Jimmy Dreher | Ídolo do Mogi | 80
+      Reynan Gabriel | Franca | 78
+      Gemadinha | Corinthians | 75`,
+    ALA: `
+      Marquinhos Vieira | Ídolo do Flamengo | 98
+      Didi Louzada | Flamengo | 92
+      Léo Meindl | Ídolo do Franca | 91
+      Robert Day | Ídolo do Uberlândia | 90
+      Arthur Belchor | Ídolo do Brasília | 89
+      Gui Deodato | Ídolo do Bauru | 87
+      Danilo Fuzaro | Mogi | 83
+      Betinho | Corinthians | 82
+      Daniel Von Haydin | Mogi | 81
+      Jordan Williams | Franca | 81
+      Cauê Borges | Corinthians | 78
+      Gui Abreu | Minas | 76
+      Derick Machado | São José | 75
+      Yuri Neptune | Minas | 73`,
+    ALA_PIV: `
+      Lucas Dias | Mogi | 97
+      Guilherme Giovannoni | Ídolo do Brasília | 97
+      Olivinha | Ídolo do Flamengo | 95
+      Jefferson William | Ídolo do Bauru | 91
+      Tyrone Curnell | Ídolo do Mogi | 88
+      Rafael Mineiro | Franca | 86
+      Lucas Siewert | Franca | 85
+      David Nesbitt | Pinheiros | 85
+      Jeremy Hollowell | Minas | 83
+      Marcus Toledo | Ídolo do Pinheiros | 82
+      Douglas dos Santos | Flamengo | 82
+      Rafael Paulichi | Mogi | 79
+      Wesley Castro | Minas | 77
+      Rafael Rachel | Minas | 75
+      Léo Cravero | São José | 73`,
+    PIV: `
+      Rafael Hettsheimeir | Ídolo do Bauru e do Franca | 96
+      Murilo Becker | Ídolo do São José | 94
+      Jerome Meyinsse | Ídolo do Flamengo | 93
+      Anderson Varejão | Passagem pelo Flamengo | 91
+      Lucas Mariano | Ídolo do Franca | 91
+      Caio Torres | Ídolo do Flamengo | 88
+      JP Batista | Ídolo do Mogi e do Flamengo | 88
+      Andrezão | Franca | 88
+      Lucas Cipolini | Ídolo do Brasília | 85
+      Paulo Scheuer | São José | 81
+      Dikembe André | Mogi | 80
+      Luis Santos | Minas | 80
+      Maique | Paulistano | 77
+      Matheus Bonfim | Unifacisa | 75
+      Victão | Corinthians | 74`,
+  },
+
+  lendas: {
+    nome: 'Lendas',
+    descricao: 'Os maiores de todos os tempos, do mundo e do Brasil',
+    ARM: `
+      Magic Johnson | Lakers, anos 80 | 99
+      Stephen Curry | Warriors, desde 2009 | 98
+      Oscar Robertson | Royals e Bucks, anos 60 e 70 | 96
+      Isiah Thomas | Pistons, anos 80 | 94
+      Chris Paul | Hornets e Clippers, anos 2000 e 2010 | 93
+      John Stockton | Jazz, anos 80 e 90 | 93
+      Magic Paula | Seleção Brasileira, anos 80 e 90 | 93
+      Steve Nash | Suns, anos 2000 | 92
+      Jason Kidd | Nets e Mavericks, anos 2000 | 91
+      Bob Cousy | Celtics, anos 50 e 60 | 90
+      Walt Frazier | Knicks, anos 70 | 90
+      Russell Westbrook | Thunder, anos 2010 | 89
+      Gary Payton | SuperSonics, anos 90 | 88
+      Tony Parker | Spurs, anos 2000 | 86
+      Tim Hardaway | Warriors e Heat, anos 90 | 82
+      Chauncey Billups | Pistons, anos 2000 | 84`,
+    ALA_ARM: `
+      Michael Jordan | Bulls, anos 80 e 90 | 99
+      Kobe Bryant | Lakers, anos 2000 | 97
+      Hortência | Seleção Brasileira, anos 80 e 90 | 95
+      Jerry West | Lakers, anos 60 e 70 | 95
+      Dwyane Wade | Heat, anos 2000 e 2010 | 94
+      Allen Iverson | 76ers, anos 2000 | 92
+      James Harden | Rockets, anos 2010 | 92
+      Diana Taurasi | Phoenix Mercury, anos 2000 a 2020 | 91
+      Clyde Drexler | Trail Blazers, anos 80 e 90 | 90
+      George Gervin | Spurs, anos 70 e 80 | 89
+      Manu Ginóbili | Spurs e Argentina, anos 2000 | 88
+      Ray Allen | Celtics e Heat, anos 2000 | 88
+      Dražen Petrović | Croácia e Nets, anos 80 e 90 | 87
+      Reggie Miller | Pacers, anos 90 | 87
+      Vince Carter | Raptors e Nets, anos 2000 | 86
+      Leandrinho Barbosa | Suns e Brasil, anos 2000 | 80`,
+    ALA: `
+      LeBron James | Cavaliers, Heat e Lakers, desde 2003 | 99
+      Larry Bird | Celtics, anos 80 | 98
+      Kevin Durant | Thunder e Warriors, desde 2007 | 96
+      Oscar Schmidt | Seleção Brasileira, anos 80 e 90 | 95
+      Julius Erving | 76ers, anos 70 e 80 | 94
+      Elgin Baylor | Lakers, anos 60 | 93
+      Wlamir Marques | Corinthians e Brasil, anos 50 e 60 | 92
+      Scottie Pippen | Bulls, anos 90 | 92
+      Janeth Arcain | Houston Comets e Brasil, anos 90 e 2000 | 91
+      John Havlicek | Celtics, anos 60 e 70 | 91
+      Kawhi Leonard | Spurs e Raptors, desde 2011 | 91
+      Rick Barry | Warriors, anos 60 e 70 | 90
+      Paul Pierce | Celtics, anos 2000 | 88
+      Dominique Wilkins | Hawks, anos 80 e 90 | 88
+      Carmelo Anthony | Nuggets e Knicks, anos 2000 e 2010 | 87
+      Marquinhos Vieira | Flamengo e Brasil, anos 2010 | 80`,
+    ALA_PIV: `
+      Tim Duncan | Spurs, anos 2000 | 98
+      Giannis Antetokounmpo | Bucks, desde 2013 | 96
+      Karl Malone | Jazz, anos 80 e 90 | 94
+      Kevin Garnett | Timberwolves e Celtics, anos 2000 | 94
+      Dirk Nowitzki | Mavericks, anos 2000 e 2010 | 94
+      Charles Barkley | 76ers e Suns, anos 80 e 90 | 93
+      Bob Pettit | Hawks, anos 50 e 60 | 92
+      Amaury Pasos | Seleção Brasileira, anos 50 e 60 | 90
+      Elvin Hayes | Bullets, anos 70 | 90
+      Kevin McHale | Celtics, anos 80 | 90
+      Anthony Davis | Pelicans e Lakers, desde 2012 | 89
+      Dennis Rodman | Pistons e Bulls, anos 80 e 90 | 87
+      Pau Gasol | Lakers e Espanha, anos 2000 | 87
+      Chris Webber | Kings, anos 90 e 2000 | 85
+      Chris Bosh | Raptors e Heat, anos 2000 e 2010 | 84`,
+    PIV: `
+      Kareem Abdul-Jabbar | Bucks e Lakers, anos 70 e 80 | 99
+      Bill Russell | Celtics, anos 50 e 60 | 98
+      Wilt Chamberlain | Warriors, 76ers e Lakers, anos 60 | 98
+      Shaquille O'Neal | Lakers, anos 90 e 2000 | 97
+      Hakeem Olajuwon | Rockets, anos 80 e 90 | 97
+      Nikola Jokić | Nuggets, desde 2015 | 97
+      Moses Malone | Rockets e 76ers, anos 70 e 80 | 93
+      David Robinson | Spurs, anos 90 | 92
+      Lisa Leslie | Los Angeles Sparks, anos 2000 | 91
+      Arvydas Sabonis | União Soviética e Lituânia, anos 80 e 90 | 90
+      Patrick Ewing | Knicks, anos 80 e 90 | 90
+      Ubiratan Maciel | Seleção Brasileira, anos 60 e 70 | 89
+      Bill Walton | Trail Blazers, anos 70 | 88
+      Dikembe Mutombo | Nuggets e Hawks, anos 90 | 86
+      Yao Ming | Rockets e China, anos 2000 | 85
+      Nenê | Nuggets e Brasil, anos 2000 e 2010 | 80`,
+  },
+};
+
+const MODOS = {};
+for (const [id, lista] of Object.entries(LISTAS)) {
+  const porPosicao = {};
+  for (const { id: pos } of POSICOES) {
+    porPosicao[pos] = lista[pos].trim().split('\n').map((linha) => {
+      const [nome, time, nota] = linha.split('|').map((p) => p.trim());
+      return { nome, time, nota: Number(nota), pos };
+    });
+  }
+  MODOS[id] = { nome: lista.nome, descricao: lista.descricao, jogadores: porPosicao };
+}
+
+// Times que cada pessoa pode vestir. Escudos e uniformes são desenhados pelo
+// próprio jogo com estas cores (não são os escudos oficiais).
+// Formato: 'Nome | sigla | desenho | cor principal | segunda cor | cor do número'.
+// Desenhos: lisa, listras (em pé), faixas (deitadas), diagonal, metade.
+const LISTA_TIMES = {
+  Brasil: `
+    Flamengo | FLA | faixas | #c4161c | #111111 | #ffffff
+    Franca | FRA | lisa | #c8102e | #ffffff | #ffffff
+    Mogi | MOG | lisa | #5b2a86 | #f2c230 | #ffffff
+    Minas | MIN | metade | #0b3c8c | #1c1c1c | #ffffff
+    Pinheiros | PIN | metade | #10308f | #111111 | #ffffff
+    Bauru | BAU | lisa | #f28c1b | #12284c | #12284c
+    São José | SJO | metade | #1f63b5 | #ffffff | #f2c230
+    Corinthians | COR | lisa | #ffffff | #111111 | #111111
+    Paulistano | PAU | listras | #d01f2e | #ffffff | #111111
+    Brasília | BRA | lisa | #17489c | #f5c518 | #f5c518
+    Unifacisa | UNI | lisa | #14284f | #e5312b | #ffffff
+    Basquete Cearense | CEA | lisa | #f07d1a | #1b1b1b | #1b1b1b
+    Pato | PAT | lisa | #f3c614 | #1b1b1b | #1b1b1b
+    Vasco | VAS | diagonal | #111111 | #ffffff | #c8102e
+    Botafogo | BOT | listras | #111111 | #ffffff | #c8102e
+    Caxias do Sul | CAX | lisa | #7a1631 | #ffffff | #ffffff
+    Seleção Brasileira | BRASIL | lisa | #ffd21f | #0a8f43 | #0a5a2c`,
+  NBA: `
+    Atlanta Hawks | ATL | lisa | #e03a3e | #c1d32f | #ffffff
+    Boston Celtics | BOS | lisa | #007a33 | #ffffff | #ffffff
+    Brooklyn Nets | BKN | lisa | #111111 | #ffffff | #ffffff
+    Charlotte Hornets | CHA | listras | #00788c | #1d1160 | #ffffff
+    Chicago Bulls | CHI | lisa | #ce1141 | #111111 | #ffffff
+    Cleveland Cavaliers | CLE | lisa | #860038 | #fdbb30 | #fdbb30
+    Dallas Mavericks | DAL | lisa | #0053bc | #b8c4ca | #ffffff
+    Denver Nuggets | DEN | lisa | #0e2240 | #fec524 | #fec524
+    Detroit Pistons | DET | lisa | #1d42ba | #c8102e | #ffffff
+    Golden State Warriors | GSW | lisa | #1d428a | #ffc72c | #ffc72c
+    Houston Rockets | HOU | lisa | #ce1141 | #c4ced4 | #ffffff
+    Indiana Pacers | IND | lisa | #002d62 | #fdbb30 | #fdbb30
+    LA Clippers | LAC | lisa | #c8102e | #1d428a | #ffffff
+    Los Angeles Lakers | LAL | lisa | #fdb927 | #552583 | #552583
+    Memphis Grizzlies | MEM | lisa | #5d76a9 | #12173f | #ffffff
+    Miami Heat | MIA | lisa | #111111 | #98002e | #f9a01b
+    Milwaukee Bucks | MIL | lisa | #00471b | #eee1c6 | #eee1c6
+    Minnesota Timberwolves | MIN | lisa | #0c2340 | #78be20 | #ffffff
+    New Orleans Pelicans | NOP | lisa | #0c2340 | #c8102e | #d3b87c
+    New York Knicks | NYK | lisa | #006bb6 | #f58426 | #f58426
+    Oklahoma City Thunder | OKC | diagonal | #007ac1 | #ef3b24 | #ffffff
+    Orlando Magic | ORL | listras | #0077c0 | #0063a3 | #ffffff
+    Philadelphia 76ers | PHI | lisa | #006bb6 | #ed174c | #ffffff
+    Phoenix Suns | PHX | lisa | #1d1160 | #e56020 | #ffffff
+    Portland Trail Blazers | POR | diagonal | #111111 | #e03a3e | #ffffff
+    Sacramento Kings | SAC | lisa | #5a2d81 | #8f9aa1 | #ffffff
+    San Antonio Spurs | SAS | lisa | #111111 | #c4ced4 | #ffffff
+    Toronto Raptors | TOR | lisa | #ce1141 | #111111 | #ffffff
+    Utah Jazz | UTA | lisa | #4b2a85 | #79a3dc | #ffffff
+    Washington Wizards | WAS | faixas | #002b5c | #e31837 | #ffffff`,
+};
+
+const TIMES = Object.entries(LISTA_TIMES).flatMap(([liga, texto]) =>
+  texto.trim().split('\n').map((linha) => {
+    const [nome, sigla, desenho, ...cores] = linha.split('|').map((p) => p.trim());
+    return { id: `${liga}-${sigla}`, liga, nome, sigla, desenho, cores };
+  }));
+
+module.exports = { POSICOES, MODOS, TIMES };

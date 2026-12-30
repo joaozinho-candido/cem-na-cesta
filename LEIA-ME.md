@@ -1,0 +1,70 @@
+# Cem na Cesta 🏀
+
+Leilão de basquete em tempo real. Cada pessoa tem 100 NBAzitos para montar um
+quinteto. Ganha quem somar a maior nota.
+
+## Colocar na internet (Render, grátis)
+
+1. Crie uma conta em https://github.com e um repositório novo.
+2. No repositório, clique em **Add file > Upload files** e envie todos os
+   arquivos desta pasta, **menos** a pasta `node_modules`.
+3. Crie uma conta em https://render.com, de preferência entrando com o GitHub.
+4. No Render, clique em **New > Blueprint** e escolha o repositório. Ele lê o
+   arquivo `render.yaml` e já preenche tudo. Confirme.
+5. Espere alguns minutos. O Render mostra o endereço do jogo. É só abrir e
+   mandar para os amigos.
+
+**Bom saber sobre o plano grátis**
+
+- Depois de uns 15 minutos sem ninguém, o jogo "dorme". A primeira pessoa que
+  abrir espera cerca de 1 minuto até ele acordar.
+- As salas ficam só na memória. Se o servidor reiniciar, elas somem e é
+  preciso criar outra.
+
+## Testar no seu computador
+
+1. Instale o Node.js (versão 20 a 24) em https://nodejs.org
+2. Abra o terminal dentro desta pasta e rode `npm install` e depois `npm start`.
+3. Abra http://localhost:3000
+
+Para testar com duas pessoas no mesmo computador, abra a segunda em uma
+**janela anônima**. Em abas comuns, o jogo entende que é a mesma pessoa.
+
+## Regras
+
+- Na sala, cada pessoa escolhe um time da NBA ou do Brasil e joga com o escudo
+  e o uniforme dele. Dois participantes não podem usar o mesmo time.
+- O elenco tem armador, ala-armador, ala, ala-pivô e pivô.
+- Os lances são de +1, +5 ou +10. Quem passa não volta naquele jogador.
+- Você sempre guarda 1 NBAzito para cada vaga que ainda vai faltar.
+- Três jogadores por partida são misteriosos. Se ninguém comprar um deles, o
+  nome continua escondido até o fim.
+- Quem termina com vaga vazia recebe a sobra de menor nota, por 1 NBAzito. Assim
+  não vale a pena passar em tudo.
+- No empate de notas, ganha quem guardou mais NBAzitos.
+- Quem cai tem 12 segundos para voltar. Depois um bot joga no lugar até a
+  pessoa abrir o link de novo.
+
+## O que tem em cada arquivo
+
+| Arquivo | Para que serve |
+| --- | --- |
+| `jogadores.js` | Nomes, times, notas e cores dos uniformes. É o que você mais deve querer mudar. |
+| `jogo.js` | Regras do leilão e bots |
+| `server.js` | Salas e conexão |
+| `index.html` | A tela |
+| `render.yaml` | Configuração do Render |
+
+Os arquivos `package.json` e `package-lock.json` dizem ao Node.js o que instalar.
+
+## Sobre os escudos
+
+Escudos e uniformes são desenhos do próprio jogo, com as cores de cada time. Não
+são os oficiais, que são marcas registradas dos clubes. As cores ficam no fim do
+arquivo `jogadores.js`.
+
+## Sobre as listas
+
+As notas são **opinião do jogo**. Os times foram conferidos em 30/12/2026 e
+mudam com as trocas: para atualizar, edite a linha do jogador em
+`jogadores.js`, no formato `Nome | time | nota`. Mantenha de 12 a 18 por posição.
