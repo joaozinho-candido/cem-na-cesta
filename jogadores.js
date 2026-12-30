@@ -17,8 +17,8 @@ const LISTAS = {
     nome: 'NBA',
     descricao: 'Só quem joga na temporada atual',
     ARM: `
-      Luka Dončić | Lakers | 98
-      Shai Gilgeous-Alexander | Thunder | 98
+      Luka Dončić | Lakers | 95
+      Shai Gilgeous-Alexander | Thunder | 95
       Stephen Curry | Warriors | 94
       Cade Cunningham | Pistons | 94
       Jalen Brunson | Knicks | 93
@@ -36,7 +36,7 @@ const LISTAS = {
       Davion Mitchell | Heat | 75
       Scotty Pippen Jr. | Grizzlies | 74`,
     ALA_ARM: `
-      Anthony Edwards | Timberwolves | 96
+      Anthony Edwards | Timberwolves | 94
       Donovan Mitchell | Cavaliers | 94
       Devin Booker | Suns | 92
       Austin Reaves | Lakers | 90
@@ -60,7 +60,7 @@ const LISTAS = {
       Jalen Williams | Thunder | 91
       Cooper Flagg | Mavericks | 91
       Kawhi Leonard | Raptors | 89
-      LeBron James | 76ers | 94
+      LeBron James | 76ers | 93
       Deni Avdija | Trail Blazers | 88
       Franz Wagner | Magic | 87
       OG Anunoby | Knicks | 86
@@ -74,7 +74,7 @@ const LISTAS = {
       Cameron Johnson | Nuggets | 76
       Max Strus | Clippers | 74`,
     ALA_PIV: `
-      Giannis Antetokounmpo | Heat | 96
+      Giannis Antetokounmpo | Heat | 94
       Jayson Tatum | Celtics | 94
       Scottie Barnes | Raptors | 91
       Paolo Banchero | Magic | 90
@@ -93,8 +93,8 @@ const LISTAS = {
       Kyle Kuzma | Bucks | 75
       Tobias Harris | Spurs | 75`,
     PIV: `
-      Victor Wembanyama | Spurs | 99
-      Nikola Jokić | Nuggets | 98
+      Victor Wembanyama | Spurs | 95
+      Nikola Jokić | Nuggets | 95
       Joel Embiid | 76ers | 94
       Alperen Şengün | Rockets | 91
       Karl-Anthony Towns | Knicks | 90
