@@ -63,6 +63,7 @@ alguém de lugar, o jogo faz a mudança sozinho.
   mata-mata (passam quatro) ou só mata-mata. A final é sempre melhor de 7.
 - Com duas pessoas, o campeonato é direto a final melhor de 7.
 - As estatísticas (pontos, assistências, rebotes, cestas de 3, roubos e tocos) aparecem durante os jogos e na tela final.
+- Antes do resultado final tem a premiação: garçom, rei dos rebotes, melhor defensor, cestinha e MVP.
 - O dono muda a velocidade dos jogos: 1x, 2x ou 4x.
 
 ## O que tem em cada arquivo

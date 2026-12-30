@@ -191,6 +191,7 @@ function bola(){const G=new T.Group();const m=mat({color:'#c4581f',roughness:.62
 // Cada braço: ombro, cotovelo, pulso, direção dos dedos, costas da mão, dedos abertos, dedos dobrados.
 // Cada perna: joelho, tornozelo, ponta do pé. x cresce para fora do corpo.
 const POSES={
+  trofeu:{be:[[.55,2.26,.02],[.70,2.86,.10],[.42,3.50,.14],[-.12,.9,.05],[.9,.1,-.2],.3,.7],bd:[[.55,2.26,.02],[.70,2.86,.10],[.42,3.50,.14],[-.12,.9,.05],[.9,.1,-.2],.3,.7],pe:[[.26,.54,.10],[.32,-.16,.02],[.18,-.04,1]],pd:[[.26,.54,.10],[.32,-.16,.02],[.18,-.04,1]]},
   festa:{be:[[.57,2.24,.02],[.80,2.56,.10],[.70,3.06,.16],[-.02,.9,.15],[0,.1,-1],.3,1.3],bd:[[.57,2.24,.02],[.80,2.56,.10],[.70,3.06,.16],[-.02,.9,.15],[0,.1,-1],.3,1.3],pe:[[.26,.54,.10],[.32,-.16,.02],[.18,-.04,1]],pd:[[.26,.54,.10],[.32,-.16,.02],[.18,-.04,1]]},
   drible:{bola:1,be:[[.58,2.10,0],[.92,1.64,.08],[1.13,1.35,.44],[.25,-.10,.55],[0,1,.25],1,.55],bd:[[.58,2.10,0],[.88,1.62,-.06],[.74,1.33,.34],[-.25,-.35,.6],[.75,.45,.35],.4,.9],pe:[[.37,.56,.38],[.33,-.16,.10],[.30,-.04,1]],pd:[[.31,.46,.05],[.50,-.08,-.36],[.42,-.5,1]]},
   parado:{be:[[.58,2.08,.02],[.84,1.62,-.02],[.70,1.50,.46],[-.2,.12,.9],[.3,.9,.1],.8,.5],bd:[[.58,2.08,.02],[.84,1.62,-.02],[.70,1.50,.46],[-.2,.12,.9],[.3,.9,.1],.8,.5],pe:[[.33,.50,.26],[.36,-.16,.02],[.25,-.04,1]],pd:[[.33,.50,.26],[.36,-.16,.02],[.25,-.04,1]]},
@@ -230,7 +231,7 @@ export function atleta(tom,time,fem,pose,masc){const G=new T.Group(),P=pelemat({
 // O jogo pinta o uniforme: aqui ele sai branco, e a máscara diz qual cor vai em cada parte.
 // Vermelho: camisa. Preto: calção e tênis. Verde: detalhe. Azul: filete. Transparente: não pinta.
 const VIRADA={frente:.30,lado:.88};
-const DE_FRENTE=['drible','festa'];
+const DE_FRENTE=['drible','festa','trofeu'];
 const POSICAO=[0,3.06,.13],TAM=.545;
 function mirar(){cam.fov=14.6;cam.position.set(-.05,2.1,17.2);cam.lookAt(-.05,1.66,0);cam.updateProjectionMatrix();cam.updateMatrixWorld();key.position.set(-3.5,6,6.5)}
 function foto(alto=480,q=.86){out.height=alto;cx.imageSmoothingQuality='high';re.render(cena,cam);cx.clearRect(0,0,320,480);cx.drawImage(re.domElement,0,0,320,480);return out.toDataURL('image/webp',q)}
