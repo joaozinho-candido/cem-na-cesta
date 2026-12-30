@@ -19,7 +19,7 @@ const LISTAS = {
     ARM: `
       Luka Dončić | Lakers | 98
       Shai Gilgeous-Alexander | Thunder | 98
-      Stephen Curry | Warriors | 95
+      Stephen Curry | Warriors | 94
       Cade Cunningham | Pistons | 94
       Jalen Brunson | Knicks | 93
       Tyrese Maxey | 76ers | 93

@@ -19,7 +19,6 @@ const TEMPO_FORA_MS = 12000; // depois disso um bot assume
 const SALA_VAZIA_MS = 10 * 60 * 1000;
 const LETRAS = 'BCDFGHJKLMNPQRSTVWXZ'; // sem vogais, para não formar palavras
 
-const pagina = fs.readFileSync(path.join(__dirname, 'index.html'));
 // Fotos livres dos jogadores. Só sai daqui o que está na lista de fotos.json.
 const FOTOS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fotos', 'fotos.json'), 'utf8'));
 const imagens = new Map(FOTOS.map((f) => ['/fotos/' + f.arquivo, fs.readFileSync(path.join(__dirname, 'fotos', f.arquivo))]));
@@ -29,6 +28,11 @@ const listaBonecos = JSON.stringify(Object.fromEntries(Object.entries(BONECOS).m
 for (const arquivo of fs.readdirSync(path.join(__dirname, 'bonecos'))) {
   if (arquivo.endsWith('.webp')) imagens.set('/bonecos/' + arquivo, fs.readFileSync(path.join(__dirname, 'bonecos', arquivo)));
 }
+// Os navegadores guardam as imagens por uma semana. A versão no endereço muda
+// quando alguma imagem muda, para ninguém misturar imagem antiga com nova.
+const versao = crypto.createHash('sha256');
+for (const [nome, dados] of imagens) versao.update(nome).update(dados);
+const pagina = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replaceAll('{{VERSAO}}', versao.digest('hex').slice(0, 10));
 const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const creditos = `<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Créditos das fotos: Cem na Cesta</title>
 <style>body{font:17px/1.5 Barlow,Arial,sans-serif;max-width:760px;margin:0 auto;padding:24px 16px;color:#1d130d}li{margin:8px 0;overflow-wrap:anywhere}a{color:#a93f00}</style>

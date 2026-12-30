@@ -880,7 +880,7 @@ function imagem(arquivo) {
     imagens.set(arquivo, new Promise((ok) => {
       img.onload = () => ok(img);
       img.onerror = () => { imagens.delete(arquivo); ok(null); };
-      img.src = `/bonecos/${arquivo}.webp`;
+      img.src = `/bonecos/${arquivo}.webp?v={{VERSAO}}`;
     }));
   }
   return imagens.get(arquivo);
@@ -1013,7 +1013,7 @@ const VULTO = `<svg class="retrato" style="--cor:#35271f" viewBox="0 0 150 150" 
 function retrato(nome, clube) {
   const f = FOTOS[nome];
   const iniciais = nome.split(' ').map((x) => x[0]).slice(0, 2).join('');
-  return f ? `<img class="retrato" src="/fotos/${f[0]}" alt="" decoding="async">` : quadroCamisa(clubeDe(clube), esc(iniciais));
+  return f ? `<img class="retrato" src="/fotos/${f[0]}?v={{VERSAO}}" alt="" decoding="async">` : quadroCamisa(clubeDe(clube), esc(iniciais));
 }
 const nomesPos = (l) => (l.posicoes || [l.pos]).map((p) => NOME_POS[p]).join(' ou ');
 function htmlFigurinha(l) {
