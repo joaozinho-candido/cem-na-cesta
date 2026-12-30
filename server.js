@@ -319,6 +319,27 @@ const acoesSala = {
     return erro;
   },
 
+  lanceTroca(ws, sala, lugar, msg) {
+    if (!sala.partida) return 'A partida não começou.';
+    const erro = sala.partida.lanceTroca(lugar.id, msg.lote, msg.aumento, msg.sai, Date.now(), msg.visto);
+    if (!erro) transmitir(sala);
+    return erro;
+  },
+
+  saidaTroca(ws, sala, lugar, msg) {
+    if (!sala.partida) return 'A partida não começou.';
+    const erro = sala.partida.mudarSaida(lugar.id, msg.lote, msg.sai, Date.now());
+    if (!erro) transmitir(sala);
+    return erro;
+  },
+
+  passarTroca(ws, sala, lugar, msg) {
+    if (!sala.partida) return 'A partida não começou.';
+    const erro = sala.partida.passarTroca(lugar.id, msg.lote, Date.now());
+    if (!erro) transmitir(sala);
+    return erro;
+  },
+
   passar(ws, sala, lugar, msg) {
     if (!sala.partida) return 'A partida não começou.';
     const erro = sala.partida.passar(lugar.id, Date.now(), msg.lote);

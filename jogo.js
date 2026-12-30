@@ -10,11 +10,13 @@ const {
 } = require('./campeonato.js');
 
 const PAUSA_VENDA_MS = 3500;
-const INCREMENTOS = [1, 5, 10];
+const PAUSA_TROCA_MS = 4500;
+const RODADAS_TROCA = 3;
+const JOGADORES_POR_TROCA = 3;
 const RITMOS = {
-  rapido: { nome: 'Rápido', inicial: 9000, lance: 5000 },
-  normal: { nome: 'Normal', inicial: 13000, lance: 7000 },
-  calmo: { nome: 'Calmo', inicial: 20000, lance: 11000 },
+  rapido: { nome: 'Rápido', inicial: 9000, lance: 5000, troca: 25000 },
+  normal: { nome: 'Normal', inicial: 13000, lance: 7000, troca: 35000 },
+  calmo: { nome: 'Calmo', inicial: 20000, lance: 11000, troca: 50000 },
 };
 // "gasto" acima de 1 é bot mão-aberta; abaixo de 1, pão-duro.
 const BOTS = [
@@ -192,7 +194,7 @@ class Partida {
     const time = this.time(id);
     if (!time || this.fase !== 'leilao' || agora >= this.prazo) return 'O martelo já bateu.';
     if (loteVisto !== this.indice) return 'Esse jogador já saiu do leilão.';
-    if (!INCREMENTOS.includes(aumento)) return 'Lance inválido.';
+    if (!Number.isInteger(aumento) || aumento < 1) return 'Lance inválido.';
     if (!this.precisa(time)) return 'Esse jogador não cabe no seu quinteto.';
     if (this.passaram.has(id)) return 'Você já passou neste jogador.';
     if (this.lider === id) return 'O maior lance já é seu.';
@@ -276,6 +278,179 @@ class Partida {
       }
     }
     this.lote = null;
+    this.prepararTrocas(agora);
+  }
+
+  // ---- Trocas ----
+  // Com os quintetos completos, 3 rodadas com 3 jogadores que não apareceram no
+  // leilão, os três ao mesmo tempo. Quem leva escolhe quem sai do seu quinteto.
+  prepararTrocas(agora) {
+    const usados = new Set([...this.lotes.map((l) => l.jogador.nome),
+      ...this.times.flatMap((t) => Object.values(t.quinteto).map((j) => j.nome))]);
+    const ordem = embaralhar(POSICOES, this.sorte);
+    // A posição muda a cada jogador, então os 3 de uma rodada nunca repetem.
+    const novos = Array.from({ length: RODADAS_TROCA * JOGADORES_POR_TROCA }, (_, i) => {
+      const livres = MODOS[this.modo].jogadores[ordem[i % ordem.length].id]
+        .filter((j) => !usados.has(j.nome)).sort((a, b) => b.nota - a.nota);
+      // Sai da metade de cima, para valer a pena trocar.
+      const jogador = livres[Math.floor(this.sorte() * Math.ceil(livres.length / 2))];
+      usados.add(jogador.nome);
+      return jogador;
+    });
+    this.trocas = { rodada: 0, novos, lotes: [] };
+    this.proximaTroca(agora);
+  }
+
+  proximaTroca(agora) {
+    const { trocas } = this;
+    if (trocas.rodada === RODADAS_TROCA || this.times.every((t) => t.moedas < 1)) return this.iniciarCampeonato(agora);
+    const daqui = trocas.rodada++ * JOGADORES_POR_TROCA;
+    trocas.lotes = trocas.novos.slice(daqui, daqui + JOGADORES_POR_TROCA).map((jogador, i) => ({
+      numero: daqui + i, jogador, misterio: false, lance: 0, lider: null, sai: null,
+      passaram: new Set(), robos: new Map(), fechado: false, duracao: this.ritmo.troca, prazo: agora + this.ritmo.troca,
+    }));
+    this.fase = 'trocas';
+    this.marcarPrazo(agora, this.ritmo.troca);
+  }
+
+  // Outros jogadores desta rodada em que o time tem o maior lance.
+  liderando(time, fora) { return this.trocas.lotes.filter((l) => l !== fora && !l.fechado && l.lider === time.id); }
+  // As moedas já prometidas em outro lance não podem ser usadas de novo.
+  maximoTroca(time, lote) { return time.moedas - this.liderando(time, lote).reduce((s, l) => s + l.lance, 0); }
+
+  // Quem pode sair para este jogador entrar, sem deixar vaga vazia. Vale para
+  // qualquer resultado dos outros lances que o time lidera nesta rodada.
+  podemSair(time, lote) {
+    const outros = this.liderando(time, lote);
+    const combinacoes = outros.reduce((todas, l) => todas.concat(todas.map((c) => [...c, l])), [[]]);
+    const direto = (pos) => (lote.jogador.posicoes.includes(pos) ? 0 : 1);
+    return POSICOES.map((p) => p.id).sort((a, b) => direto(a) - direto(b))
+      .map((pos) => time.quinteto[pos].nome)
+      .filter((nome) => !outros.some((l) => l.sai === nome)
+        && combinacoes.every((c) => this.cabemTodos(time, [...c, { jogador: lote.jogador, sai: nome }])));
+  }
+
+  cabemTodos(time, mudancas) {
+    const copia = { quinteto: { ...time.quinteto } };
+    return mudancas.every(({ jogador, sai }) => this.trocar(copia, sai, jogador));
+  }
+
+  // Tira um e põe o outro, mudando a posição de alguém se precisar.
+  trocar(time, sai, jogador, novo = jogador) {
+    const vaga = Object.keys(time.quinteto).find((pos) => time.quinteto[pos]?.nome === sai);
+    if (!vaga) return false;
+    time.quinteto[vaga] = null;
+    const caminho = this.encaixe(time, jogador);
+    if (!caminho) return false;
+    for (const { de, para } of caminho) time.quinteto[para] = de ? time.quinteto[de] : novo;
+    return true;
+  }
+
+  podeTrocar(time, lote) {
+    return !lote.fechado && !lote.passaram.has(time.id) && lote.lider !== time.id
+      && this.maximoTroca(time, lote) > lote.lance && this.podemSair(time, lote).length > 0;
+  }
+
+  loteDeTroca(numero) { return this.fase === 'trocas' ? this.trocas.lotes.find((l) => l.numero === numero) : null; }
+
+  lanceTroca(id, numero, aumento, sai, agora, lanceVisto) {
+    const time = this.time(id);
+    const lote = this.loteDeTroca(numero);
+    if (!lote || lote.fechado || agora >= lote.prazo) return 'O martelo já bateu.';
+    if (!Number.isInteger(aumento) || aumento < 1) return 'Lance inválido.';
+    if (lote.passaram.has(id)) return 'Você já passou neste jogador.';
+    if (lote.lider === id) return 'O maior lance já é seu.';
+    if (lanceVisto !== lote.lance) return `Alguém foi mais rápido! Agora está em ${lote.lance}.`;
+    const valor = lote.lance + aumento;
+    if (valor > this.maximoTroca(time, lote)) return 'Seus NBAzitos não cobrem este lance.';
+    if (!this.podemSair(time, lote).includes(sai)) return 'Escolha outro jogador para sair.';
+    Object.assign(lote, { lance: valor, lider: id, sai });
+    lote.robos.clear();
+    // Lance no finzinho devolve um pouco de tempo ao relógio.
+    if (lote.prazo - agora < this.ritmo.lance) Object.assign(lote, { duracao: this.ritmo.lance, prazo: agora + this.ritmo.lance });
+    return null;
+  }
+
+  // Quem lidera ainda pode mudar de ideia sobre quem sai.
+  mudarSaida(id, numero, sai, agora) {
+    const lote = this.loteDeTroca(numero);
+    if (!lote || lote.fechado || agora >= lote.prazo) return 'O martelo já bateu.';
+    if (lote.lider !== id) return null;
+    if (!this.podemSair(this.time(id), lote).includes(sai)) return 'Escolha outro jogador para sair.';
+    lote.sai = sai;
+    return null;
+  }
+
+  passarTroca(id, numero, agora) {
+    const lote = this.loteDeTroca(numero);
+    if (!lote || lote.fechado || agora >= lote.prazo) return 'O martelo já bateu.';
+    if (lote.lider === id) return 'O maior lance é seu, não dá para passar.';
+    lote.passaram.add(id);
+    return null;
+  }
+
+  fecharTroca(lote) {
+    lote.fechado = true;
+    const time = this.time(lote.lider);
+    if (!time) return this.anotar(`Ninguém quis ${lote.jogador.nome} nas trocas`);
+    const { nome, time: clube, nota, posicoes, estilos } = lote.jogador;
+    this.trocar(time, lote.sai, lote.jogador, { nome, time: clube, nota, posicoes, estilos, preco: lote.lance, sobra: false, misterio: false });
+    time.moedas -= lote.lance;
+    this.anotar(`${time.nome} trocou ${lote.sai} por ${nome}, por ${lote.lance}`);
+  }
+
+  avancarTrocas(agora) {
+    const { lotes } = this.trocas;
+    if (lotes.every((l) => l.fechado)) {
+      if (agora < this.prazo) return false;
+      this.proximaTroca(agora);
+      return true;
+    }
+    let mudou = false;
+    for (const lote of lotes) {
+      if (lote.fechado) continue;
+      // Moeda presa em outro lance pode voltar, então só fecha antes da hora se
+      // os outros passaram ou não têm moedas de jeito nenhum.
+      const disputa = this.times.some((t) => t.id !== lote.lider && !lote.passaram.has(t.id) && t.moedas > lote.lance);
+      if (agora >= lote.prazo || !disputa) { this.fecharTroca(lote); mudou = true; continue; }
+      for (const time of this.times) {
+        if (!time.robo || !this.podeTrocar(time, lote)) continue;
+        if (!lote.robos.has(time.id)) lote.robos.set(time.id, Math.min(agora + 1200 + this.sorte() * lote.duracao * 0.3, Math.max(agora, lote.prazo - 700)));
+        if (agora >= lote.robos.get(time.id)) { this.trocaRobo(time, lote, agora); mudou = true; break; }
+      }
+    }
+    if (lotes.every((l) => l.fechado)) this.marcarPrazo(agora, PAUSA_TROCA_MS);
+    return mudou;
+  }
+
+  // O bot tira o pior que puder e paga conforme o quanto melhora.
+  trocaRobo(time, lote, agora) {
+    const notaDe = (nome) => Object.values(time.quinteto).find((j) => j.nome === nome).nota;
+    const sai = this.podemSair(time, lote).sort((a, b) => notaDe(a) - notaDe(b))[0];
+    const melhora = lote.jogador.nota - notaDe(sai);
+    const parte = [0.6, 0.8, 1][this.trocas.rodada - 1]; // guarda um pouco para as próximas
+    const limite = melhora < 1 ? 0 : Math.min(this.maximoTroca(time, lote),
+      Math.max(1, Math.round(time.moedas * parte * Math.min(1, melhora / 10) * time.gasto * (0.85 + this.sorte() * 0.3))));
+    const folga = limite - lote.lance;
+    if (folga < 1) return this.passarTroca(time.id, lote.numero, agora);
+    const aumento = folga >= 20 && this.sorte() < 0.5 ? 10 : folga >= 8 && this.sorte() < 0.5 ? 5 : 1;
+    return this.lanceTroca(time.id, lote.numero, aumento, sai, agora, lote.lance);
+  }
+
+  visaoTrocas(agora) {
+    if (this.fase !== 'trocas') return null;
+    return {
+      rodada: this.trocas.rodada,
+      rodadas: RODADAS_TROCA,
+      lotes: this.trocas.lotes.map((l) => this.semNota({
+        numero: l.numero, nome: l.jogador.nome, time: l.jogador.time, posicoes: l.jogador.posicoes, estilos: l.jogador.estilos, nota: l.jogador.nota,
+        lance: l.lance, lider: l.lider, sai: l.lider && l.sai, fechado: l.fechado, passaram: [...l.passaram],
+        restaMs: l.fechado ? 0 : Math.max(0, l.prazo - agora), duracaoMs: l.duracao,
+      })),
+    };
+  }
+
+  iniciarCampeonato(agora) {
     this.campeonato = new Campeonato(this.times, this.sorte, this.formato);
     for (const t of this.times) if (t.auto) t.tatica = this.campeonato.melhorTatica(t);
     this.fase = 'tatica';
@@ -345,6 +520,7 @@ class Partida {
   avancar(agora) {
     if (this.fase === 'fim') return false;
     if (this.campeonato) return this.avancarCampeonato(agora);
+    if (this.fase === 'trocas') return this.avancarTrocas(agora);
     if (agora >= this.prazo) {
       if (this.fase === 'leilao') this.baterMartelo(agora);
       else if (this.times.every((t) => this.vagas(t) === 0)) this.encerrar(agora);
@@ -433,6 +609,7 @@ class Partida {
       fase: this.fase,
       lote: this.lote && this.loteVisivel(),
       campeonato: this.campeonato ? this.campeonato.visao() : null,
+      trocas: this.visaoTrocas(agora),
       velocidade: this.velocidade,
       totalLotes: this.lotes.length,
       lance: this.lance,
@@ -456,6 +633,9 @@ class Partida {
         // A tática dos outros só aparece quando os jogos começam.
         tatica: ['jogo', 'intervalo', 'fim'].includes(this.fase) ? t.tatica : null,
         pronto: t.pronto,
+        trocas: this.fase === 'trocas' ? this.trocas.lotes.map((l) => ({
+          pode: this.podeTrocar(t, l), maximo: this.maximoTroca(t, l), saidas: l.fechado ? [] : this.podemSair(t, l),
+        })) : null,
         podeAgir: this.podeAgir(t),
       })),
     };

@@ -35,12 +35,18 @@ Para testar com duas pessoas no mesmo computador, abra a segunda em uma
 - Na sala, cada pessoa escolhe um time da NBA ou do Brasil e joga com o escudo
   e o uniforme dele. Dois participantes não podem usar o mesmo time.
 - O elenco tem armador, ala-armador, ala, ala-pivô e pivô.
-- Os lances são de +1, +5 ou +10. Quem passa não volta naquele jogador.
+- Os lances são de +1, +5, +10, **Tudo** (o máximo que você pode, com confirmação) ou
+  outro valor digitado. Quem passa não volta naquele jogador.
+- No computador também dá para usar o teclado: 1, 2 e 3 para os lances, T para tudo e
+  P para passar.
 - Você sempre guarda 1 NBAzito para cada vaga que ainda vai faltar.
-- Três jogadores por partida são misteriosos. Se ninguém comprar um deles, o
-  nome continua escondido até o fim.
+- Três jogadores por partida são misteriosos. Quando o martelo bate,
+  todos veem quem era, mesmo que ninguém tenha comprado.
 - Quem termina com vaga vazia recebe a sobra de menor nota, por 1 NBAzito. Assim
   não vale a pena passar em tudo.
+- Depois do leilão vêm 3 rodadas de trocas, cada uma com 3 jogadores que não
+  apareceram, os três ao mesmo tempo. Quem leva escolhe quem sai do quinteto, e as
+  moedas pagas pelo que saiu não voltam. Quem não quiser trocar passa.
 - No empate de notas, ganha quem guardou mais NBAzitos.
 - O dono da sala pode esconder as notas. Elas só aparecem no fim da partida.
 - Os times seguem o modo: NBA só com times da NBA, NBB só com clubes, Lendas com todos.

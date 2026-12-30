@@ -37,7 +37,7 @@ button:disabled { cursor: not-allowed; }
 .botao { border: 2px solid var(--tinta); border-radius: 10px; padding: 10px 20px; min-height: 52px; font: 700 21px/1.1 var(--t); display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; background: #fff; color: var(--tinta); transition: transform .1s; }
 .botao.forte { background: var(--tinta); color: #fff; }
 .botao:not(:disabled):hover { transform: translateY(-2px); }
-.botao:not(:disabled):active, .opcao:not(:disabled):active, .grade button:not(:disabled):active, button.vaga:active { transform: scale(.95); }
+.botao:not(:disabled):active, .opcao:not(:disabled):active, .grade button:not(:disabled):active { transform: scale(.95); }
 .opcao, .grade button, button.vaga { transition: transform .1s; }
 .onda { position: fixed; z-index: 8; overflow: hidden; pointer-events: none; }
 .onda i { position: absolute; border-radius: 50%; }
@@ -130,15 +130,23 @@ legend { font: 800 32px/1 var(--t); padding: 0; margin-bottom: 12px; }
 .grade button:disabled { opacity: .35; }
 
 /* Leilão */
-#leilao { padding-bottom: 200px; }
+#leilao { padding-bottom: 250px; }
 .campo { display: grid; gap: 26px; }
+.campo > * { min-width: 0; }
 .palco { border-radius: 16px; padding: 14px 14px 18px; }
-.contagem { font-weight: 700; display: flex; justify-content: space-between; }
-.relogio { display: flex; align-items: center; gap: 12px; }
-.trilho { flex: 1; height: 12px; background: rgb(29 19 13 / .25); border-radius: 6px; overflow: hidden; }
-#barra { height: 100%; background: var(--tinta); transform-origin: left; }
-#segundos { font: 800 46px/1 var(--t); min-width: 1.1em; min-height: 46px; text-align: right; }
-.acabando #barra { background: #fff; }
+.cabeca { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; line-height: 1.15; }
+#contagem b { display: block; font: 800 27px/1 var(--t); }
+.bolso { text-align: right; }
+.bolso small { display: block; font-size: 15px; }
+.bolso b { font: 800 34px/1 var(--t); white-space: nowrap; }
+.relogio { position: relative; width: 82px; height: 82px; display: grid; place-items: center; }
+.relogio svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.relogio circle { fill: #fff; stroke: var(--tinta); stroke-width: 10; }
+.relogio .fundo { stroke: #e3b88f; }
+#barra { fill: none; }
+#segundos { position: relative; font: 800 42px/1 var(--t); }
+.acabando #barra { stroke: var(--erro); }
+.acabando #segundos { color: var(--erro); }
 .figurinha { position: relative; display: grid; grid-template-columns: 46% 1fr; height: 312px; background: #fff; border-radius: 12px; overflow: hidden; margin-top: 8px; }
 .figurinha .frente { min-width: 0; min-height: 0; background: var(--cor); }
 .figurinha .dados { display: flex; flex-direction: column; justify-content: center; padding: 12px 12px 12px 16px; min-width: 0; gap: 4px; }
@@ -164,43 +172,113 @@ legend { font: 800 32px/1 var(--t); padding: 0; margin-bottom: 12px; }
 .figurinha.misterio .quem { font-size: clamp(28px, 7.6vw, 44px); }
 .figurinha.misterio .clube, .figurinha.misterio .nota small { color: #d9cdc4; }
 .credito { font-size: 13px; line-height: 1.3; margin-top: 6px; min-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.placar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 72px; margin-top: 6px; font-size: 18px; line-height: 1.2; }
+.placar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; margin-top: 6px; font-size: 18px; line-height: 1.2; }
 .placar .quem-lidera { display: flex; align-items: center; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
 .placar b { font-weight: 700; }
-.placar .valor { font-size: 68px; }
-.placar .valor.texto { font-size: 38px; }
+.placar .valor { font-size: 58px; }
+.placar .valor.texto { font-size: 34px; }
 .carimbo { position: absolute; z-index: 2; left: 10px; bottom: 12px; font: 800 38px/1 var(--t); color: var(--tinta); background: var(--ouro); border: 3px solid var(--tinta); border-radius: 8px; padding: 5px 14px 7px; transform: rotate(-7deg); }
 .carimbo.nada { background: #fff; }
 .controles { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; width: auto !important; background: var(--tinta); color: #fff; padding: 8px 14px calc(14px + env(safe-area-inset-bottom)); }
 .controles > div { max-width: 640px; margin: 0 auto; }
-#situacao { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-#situacao b { white-space: nowrap; font: 800 34px/1 var(--t); }
-.lances { display: grid; grid-template-columns: repeat(3, 1fr) 1.1fr; gap: 8px; }
-.lances .botao { padding: 6px 2px; min-height: 66px; font-size: 32px; font-weight: 800; flex-direction: column; background: var(--bola); border-color: var(--bola); }
+#situacao { min-height: 40px; display: flex; align-items: center; line-height: 1.2; font-size: 16px; }
+.lances { display: grid; grid-template-columns: repeat(3, 1fr) 1.25fr; gap: 8px; }
+.lances .botao { padding: 4px 2px; min-height: 60px; font-size: 30px; font-weight: 800; flex-direction: column; background: var(--bola); border-color: var(--bola); color: var(--tinta); }
 .lances small { display: block; font: 600 14px/1.1 Barlow, Arial, sans-serif; }
-.lances #passar { font-size: 24px; background: #fff; border-color: #fff; }
-.mesa { display: grid; gap: 28px; }
-.mesa h2 { margin-bottom: 12px; }
-.album { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.vaga { border: 2px dashed #a99b90; border-radius: 10px; height: 154px; font-size: 13px; line-height: 1.12; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow: hidden; position: relative; }
-.vaga.cheia { border: 2px solid var(--tinta); justify-content: flex-start; }
-.vaga.agora { border: 3px solid var(--tinta); background: var(--bola); }
-button.vaga { font-family: inherit; color: inherit; background: #fff; padding: 0; cursor: pointer; width: 100%; }
-.vaga .troca { position: absolute; right: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--bola); border: 2px solid var(--tinta); }
-.vaga .retrato { height: 82px; flex: none; }
-.vaga .n { position: absolute; left: 0; top: 58px; background: var(--tinta); color: #fff; font: 800 21px/1 var(--t); padding: 2px 6px 3px; }
-.vaga strong { font-weight: 700; overflow-wrap: anywhere; padding: 4px 2px 0; flex: 1; max-height: 34px; overflow: hidden; }
-.vaga .grana { font-weight: 700; font-size: 15px; padding-bottom: 4px; }
-.rival { border-top: 2px solid var(--tinta); padding: 10px 0 16px; }
-.rival header { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; line-height: 1.15; }
-.rival header .com-escudo { overflow-wrap: anywhere; min-width: 0; }
-.rival small { font-weight: 500; font-size: 15px; color: var(--apagado); display: block; }
-.rival.lidera small { color: var(--ferrugem); font-weight: 700; }
-.rival ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; font-size: 12.5px; line-height: 1.12; }
-.rival li { min-width: 0; overflow-wrap: anywhere; position: relative; }
-.rival li .retrato { height: 68px; border-radius: 6px; margin-bottom: 3px; }
-.rival li b { position: absolute; left: 0; top: 49px; background: var(--tinta); color: #fff; font: 800 16px/1 var(--t); padding: 1px 4px 2px; border-radius: 0 4px 0 6px; }
-.rival li.vazia { border: 2px dashed #c9beb5; border-radius: 6px; min-height: 68px; display: grid; place-items: center; text-align: center; color: var(--apagado); }
+.lances #tudo { background: var(--ouro); border-color: var(--ouro); }
+.lances #tudo.certeza { background: #fff; border-color: #fff; }
+.lances #tudo.certeza span { font-size: 23px; }
+.outro { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 8px; margin-top: 8px; }
+.outro .botao { padding: 4px 6px; min-height: 48px; background: transparent; color: #fff; border-color: #a99b90; }
+.outro #passar { background: #fff; color: var(--tinta); border-color: #fff; }
+.outro input { min-height: 48px; padding: 4px 10px; color: var(--tinta); border-color: #fff; min-width: 0; }
+.outro input::placeholder { color: var(--apagado); font-size: 16px; }
+.outro input:disabled { opacity: .35; }
+.teclas { display: none; }
+
+/* Meia quadra com as cinco vagas */
+.dono { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; margin-bottom: 8px; line-height: 1.15; font-weight: 700; }
+.dono .com-escudo { min-width: 0; overflow-wrap: anywhere; font: 800 25px/1 var(--t); }
+.dono .com-escudo small, .dono .conta { font: 500 15px/1.2 Barlow, Arial, sans-serif; color: var(--apagado); display: block; }
+.dono .com-escudo small { margin-top: 2px; }
+.dono .conta { text-align: right; }
+.piso { position: relative; aspect-ratio: 1 / 1.04; max-height: 480px; width: 100%; border-radius: 14px; overflow: hidden; background: repeating-linear-gradient(90deg, #e9b77c 0 34px, #e3ae71 34px 68px); }
+.piso > svg.linhas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vaga { position: absolute; transform: translate(-50%, -50%); width: 31%; display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.08; font-size: 14px; font-weight: 700; background: none; border: 0; padding: 0; color: var(--tinta); }
+.vaga .bola { position: relative; width: 68px; height: 68px; border-radius: 50%; border: 3px solid var(--tinta); background: #fff; flex: none; }
+.vaga .bola .retrato { width: 100%; height: 100%; border-radius: 50%; }
+.vaga.livre .bola { border: 3px dashed #7a5230; background: rgb(255 255 255 / .45); }
+.vaga.agora .bola { border: 3px solid var(--tinta); background: var(--bola); box-shadow: 0 0 0 5px #fff; }
+.vaga .n { position: absolute; left: -9px; bottom: -4px; background: var(--tinta); color: #fff; font: 800 20px/1 var(--t); padding: 2px 5px 3px; border-radius: 6px; }
+.vaga .troca { position: absolute; right: -9px; top: -5px; width: 28px; height: 28px; border-radius: 50%; background: var(--bola); border: 2px solid var(--tinta); }
+.vaga .nome { margin-top: 5px; max-width: 100%; padding: 2px 6px 3px; border-radius: 6px; background: #fff; overflow-wrap: anywhere; }
+.vaga.livre .nome { background: var(--tinta); color: #fff; }
+.vaga .grana { display: block; font-size: 14px; }
+button.vaga { cursor: pointer; font-family: inherit; }
+button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95); }
+#rivais { display: grid; gap: 22px 14px; align-items: end; }
+#rivais.varios { grid-template-columns: 1fr 1fr; }
+.rival { min-width: 0; }
+.rival .piso { transition: opacity .2s; }
+.rival.fora .piso { opacity: .5; }
+.rival .etiqueta { position: absolute; z-index: 1; left: 8px; top: 8px; background: #fff; border-radius: 6px; padding: 2px 8px 3px; font-weight: 700; font-size: 14px; }
+.rival.lidera .etiqueta { background: var(--tinta); color: var(--ouro); }
+.rival.lidera .piso { outline: 4px solid var(--tinta); }
+.varios .piso { aspect-ratio: 1 / 1.28; }
+.varios .dono .com-escudo { font-size: 20px; gap: 6px; }
+.varios .dono .com-escudo small { font-size: 13px; }
+.varios .dono .escudo { width: 26px; height: 30px; }
+.varios .dono { align-items: flex-start; min-height: 54px; }
+.varios .vaga { width: 44%; font-size: 12px; }
+.varios .vaga .bola { width: 46px; height: 46px; border-width: 2px; }
+.varios .vaga .n { font-size: 16px; padding: 1px 4px 2px; }
+.varios .vaga .nome { margin-top: 3px; padding: 1px 4px 2px; }
+.varios .vaga .grana { font-size: 12px; }
+.varios .vaga .nome { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.varios .vaga[data-pos=PIV] { margin-top: 7%; }
+.varios .etiqueta { left: 5px; top: 5px; padding: 1px 6px 2px; font-size: 13px; }
+.janela { border-radius: 16px; padding: 12px 14px 14px; }
+.janela h2 { font-size: 30px; text-align: center; }
+.janela > p { margin: 8px auto 12px; max-width: 620px; text-align: center; line-height: 1.25; }
+#rodada-troca b { display: block; font: 800 27px/1 var(--t); }
+#cartas { display: grid; gap: 10px; }
+.carta { background: #fff; border-radius: 12px; padding: 10px; min-width: 0; border: 4px solid transparent; }
+.carta .alto { display: grid; grid-template-columns: 84px 1fr 58px; gap: 10px; align-items: start; }
+.carta .foto { position: relative; }
+.carta .foto .retrato { width: 84px; height: 96px; border-radius: 8px; display: block; }
+.carta .foto b { position: absolute; left: 0; bottom: 0; background: var(--tinta); color: #fff; font: 800 27px/1 var(--t); padding: 3px 7px 4px; border-radius: 0 8px 0 8px; }
+.carta .quem { font-size: 25px; overflow-wrap: break-word; margin: 2px 0 3px; }
+.carta .quem.longo { font-size: 21px; }
+.carta.fechada .relogio { visibility: hidden; }
+.carta .pos { color: var(--ferrugem); font-weight: 700; font-size: 15px; line-height: 1.15; }
+.carta .clube, .carta .estilos { font-size: 14px; line-height: 1.2; }
+.carta .clube { color: var(--apagado); }
+.carta .relogio { width: 58px; height: 58px; }
+.carta .relogio b { position: relative; font: 800 28px/1 var(--t); }
+.relogio .corre { fill: none; }
+.carta.acabando .corre { stroke: var(--erro); }
+.carta.acabando .relogio b { color: var(--erro); }
+.carta .oferta { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 42px; font-weight: 600; line-height: 1.15; }
+.carta .oferta > .grana { font: 800 32px/1 var(--t); }
+.carta .oferta .com-escudo { gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.carta .oferta .escudo { width: 24px; height: 28px; }
+.carta .sai { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 15px; }
+.carta select { flex: 1; min-width: 0; font: inherit; font-weight: 700; min-height: 44px; border: 2px solid var(--tinta); border-radius: 8px; background: #fff; color: inherit; padding: 4px 8px; text-overflow: ellipsis; }
+.carta select:disabled { opacity: .5; }
+.carta .lances { grid-template-columns: repeat(3, 1fr) 1.3fr; gap: 6px; }
+.carta .lances .botao { min-height: 50px; font-size: 25px; }
+.carta .lances .botao[data-passar-troca] { background: #fff; border-color: var(--tinta); font-size: 21px; }
+.carta .recado { font-size: 14px; line-height: 1.2; min-height: 17px; margin-top: 6px; color: var(--apagado); }
+.carta.minha { border-color: var(--tinta); }
+.carta.fechada .lances, .carta.fechada .sai { display: none; }
+.carta.fechada .foto .retrato { filter: grayscale(.8); }
+.carta.fechada.minha .foto .retrato { filter: none; }
+.quintetos { display: grid; gap: 26px; margin-top: 24px; }
+#rivais-troca { display: grid; gap: 22px 14px; align-items: end; }
+#rivais-troca.varios { grid-template-columns: 1fr 1fr; }
+#historico-troca { margin: 0; padding: 0; list-style: none; }
+#historico-troca li { padding: 7px 0; border-bottom: 1px solid var(--borda); }
+#trocas { padding-bottom: 48px; }
 #historico { margin: 0; padding: 0; list-style: none; }
 #historico li { padding: 7px 0; border-bottom: 1px solid var(--borda); }
 .opiniao { font-size: 15px; margin-top: 20px; color: var(--apagado); }
@@ -311,7 +389,8 @@ button.vaga { font-family: inherit; color: inherit; background: #fff; padding: 0
 @media (min-width: 860px) {
   .abertura .miolo { grid-template-columns: 1.15fr 1fr; align-items: center; padding: 44px 0 56px; gap: 40px; }
   .moedona { order: 2; width: 100%; max-width: 430px; }
-  .cartoes, .passos { grid-template-columns: repeat(3, 1fr); }
+  .cartoes { grid-template-columns: repeat(3, 1fr); }
+  .passos { grid-template-columns: repeat(4, 1fr); }
   .cartao .trio { height: 200px; }
   /* A quadra cresce até caber na altura da janela. */
   #jogo > .placarzao { width: min(100% - 32px, 1000px, max(620px, (100vh - 330px) * 2.1)); padding: 12px 18px 14px; }
@@ -329,10 +408,57 @@ button.vaga { font-family: inherit; color: inherit; background: #fff; padding: 0
   #pronto { max-width: 360px; }
   .taticas.largas { grid-template-columns: repeat(3, 1fr); }
   .duas { grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
-  .campo { grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: start; }
-  .palco { position: sticky; top: 14px; padding: 18px 18px 20px; }
-  .figurinha { height: 330px; }
-  #leilao { padding-bottom: 180px; }
+  .campo { grid-template-columns: minmax(0, 1fr) minmax(350px, 400px) minmax(0, 1fr); gap: 26px; align-items: start; }
+  #leilao > * { width: min(1240px, 100% - 32px); }
+  #leilao .topo { min-height: 56px; }
+  .campo .meu-lado { grid-area: 1 / 1; }
+  .centro { grid-area: 1 / 2; border-radius: 16px; overflow: hidden; }
+  .campo .lado-rival { grid-area: 1 / 3; }
+  .palco { border-radius: 0; padding: 10px 14px 6px; }
+  .figurinha { height: 262px; }
+  .figurinha .quem { font-size: 36px; }
+  .figurinha .quem.longo { font-size: 28px; }
+  .figurinha .boneco { width: 82px; height: 123px; }
+  .figurinha .nota { font-size: 50px; }
+  .figurinha.misterio .quem { font-size: 34px; }
+  .figurinha.misterio .nota { font-size: 38px; }
+  .controles { position: static; padding: 6px 14px 12px; }
+  #trocas > * { width: min(1240px, 100% - 32px); }
+  #trocas .topo { min-height: 56px; }
+  .janela { padding: 14px 20px 16px; }
+  .janela h2 { font-size: 38px; }
+  .janela > p.teclas { color: inherit; margin: 10px auto 0; }
+  #cartas { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .carta { padding: 12px; }
+  .carta.foco { border: 4px dashed var(--tinta); }
+  .carta .alto { grid-template-columns: 96px 1fr 58px; min-height: 142px; }
+  .carta .foto .retrato { width: 96px; height: 128px; }
+  .quintetos { grid-template-columns: 1fr 1.35fr; }
+  #rivais-troca.muitos { grid-template-columns: repeat(3, 1fr); }
+  .teclas { display: block; margin-top: 8px; font-size: 14px; line-height: 1.2; color: #d9cdc4; }
+  #leilao { padding-bottom: 48px; }
+}
+/* Janela baixa no computador: a carta e todos os botões cabem sem rolar */
+@media (min-width: 860px) and (max-height: 740px) {
+  #leilao .topo { min-height: 48px; }
+  #leilao .palco { padding-top: 6px; }
+  #leilao .cabeca .relogio { width: 70px; height: 70px; }
+  #leilao .figurinha { height: 214px; }
+  #leilao .figurinha .quem { font-size: 31px; }
+  #leilao .figurinha .quem.longo { font-size: 25px; }
+  #leilao .figurinha .nota { font-size: 42px; }
+  #leilao .figurinha .boneco { width: 68px; height: 102px; }
+  #leilao .credito { margin-top: 3px; }
+  #leilao .placar { min-height: 46px; margin-top: 2px; }
+  #leilao .placar .valor { font-size: 44px; }
+  #leilao .placar .valor.texto { font-size: 28px; }
+  #situacao { min-height: 34px; }
+  .controles .lances .botao { min-height: 50px; font-size: 26px; }
+  .outro .botao, .outro input { min-height: 42px; }
+  .outro { margin-top: 6px; }
+  #leilao .teclas { display: none; }
+}
+@media (min-width: 860px) {
   .finais { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 40px; }
 }
 @media (max-width: 480px) { .topo nav a:first-child { display: none; } }
@@ -383,6 +509,7 @@ button.vaga { font-family: inherit; color: inherit; background: #fff; padding: 0
   <section class="passos miolo" id="como">
     <div><h3>Escolha o time</h3><p>Flamengo, Franca, Lakers, Celtics: o escudo e o uniforme são seus durante a partida.</p></div>
     <div><h3>Dispute no lance</h3><p>Os jogadores aparecem um por vez. Três deles são misteriosos: você só vê a posição e a primeira letra.</p></div>
+    <div><h3>Melhore nas trocas</h3><p>No fim do leilão chegam 9 jogadores novos, de três em três. Use o que sobrou para trocar alguém do quinteto.</p></div>
     <div><h3>Jogue o campeonato</h3><p>Escolha a tática do seu quinteto e troque durante os jogos. Na final, melhor de 7: quem vencer 4 leva.</p></div>
   </section>
   <footer class="rodape"><div class="miolo">Inspirado no <a href="https://100pracada.thefenomeno.com/" target="_blank" rel="noopener">100 pra cada</a>, o leilão de futebol do thefenomeno. Jogo de fãs, sem ligação com a NBA, a LNB ou os clubes. As notas são opinião do jogo. <a href="/creditos">Créditos das fotos</a></div></footer>
@@ -437,30 +564,53 @@ button.vaga { font-family: inherit; color: inherit; background: #fff; padding: 0
 <main id="leilao" class="tela" hidden>
   <div class="topo"><span class="marca"><i class="moeda" aria-hidden="true"></i>Cem na Cesta</span><button type="button" data-sair>Sair</button></div>
   <div class="campo">
-    <div>
+    <div class="centro">
       <section class="palco quadra" id="palco">
-        <div class="contagem"><span id="contagem"></span><span id="fase-texto"></span></div>
-        <div class="relogio"><div class="trilho"><div id="barra"></div></div><span id="segundos" class="num" role="timer"></span></div>
+        <div class="cabeca">
+          <div id="contagem"></div>
+          <div class="relogio"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="fundo" cx="50" cy="50" r="43"/><circle id="barra" cx="50" cy="50" r="43" pathLength="1" stroke-dasharray="1"/></svg><span id="segundos" class="num" role="timer"></span></div>
+          <div class="bolso"><small>Você tem</small><b class="num" id="moedas"></b></div>
+        </div>
         <div id="figurinha"></div>
         <div class="placar" id="placar" aria-live="polite"></div>
       </section>
+      <div class="controles"><div>
+        <div id="situacao"><span id="recado"></span></div>
+        <div class="lances">
+          <button class="botao" type="button" data-lance="1" aria-keyshortcuts="1">+1<small></small></button>
+          <button class="botao" type="button" data-lance="5" aria-keyshortcuts="2">+5<small></small></button>
+          <button class="botao" type="button" data-lance="10" aria-keyshortcuts="3">+10<small></small></button>
+          <button class="botao" type="button" id="tudo" aria-keyshortcuts="T"><span>Tudo</span><small></small></button>
+        </div>
+        <form class="outro" id="outro">
+          <button class="botao" type="button" id="passar" aria-keyshortcuts="P">Passar</button>
+          <input id="valor" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="Outro valor" aria-label="Outro valor de lance">
+          <button class="botao" type="submit" id="dar-valor">Dar lance</button>
+        </form>
+        <p class="teclas">No teclado: 1, 2 e 3 dão lance, T aposta tudo e P passa.</p>
+      </div></div>
     </div>
-    <div class="mesa">
-      <section><h2 class="com-escudo" id="titulo-quinteto"></h2><div class="album" id="album"></div><p class="dica" id="dica-troca">Quem tem as setas joga em duas posições. Toque para trocar.</p><p class="dica" id="tatica-leilao"></p></section>
-      <section><h2>Adversários</h2><div id="rivais"></div></section>
-      <section><h2>O que já aconteceu</h2><ul id="historico"></ul></section>
-    </div>
+    <section class="meu-lado"><header class="dono" id="titulo-quinteto"></header><div class="piso" id="album"></div><p class="dica" id="dica-troca">Quem tem as setas joga em duas posições. Toque para trocar.</p><p class="dica" id="tatica-leilao"></p></section>
+    <section class="lado-rival"><h2 class="so-leitor">Adversários</h2><div id="rivais"></div></section>
   </div>
+  <section class="bloco"><h2>O que já aconteceu</h2><ul id="historico"></ul></section>
   <p class="opiniao">As notas dos jogadores são opinião do jogo.</p>
-  <div class="controles"><div>
-    <div id="situacao"><span id="recado"></span><b class="num" id="moedas"></b></div>
-    <div class="lances">
-      <button class="botao forte" type="button" data-lance="1">+1<small></small></button>
-      <button class="botao forte" type="button" data-lance="5">+5<small></small></button>
-      <button class="botao forte" type="button" data-lance="10">+10<small></small></button>
-      <button class="botao" type="button" id="passar">Passar</button>
-    </div>
-  </div></div>
+</main>
+
+<main id="trocas" class="tela" hidden>
+  <div class="topo"><span class="marca"><i class="moeda" aria-hidden="true"></i>Cem na Cesta</span><button type="button" data-sair>Sair</button></div>
+  <section class="quadra janela">
+    <div class="cabeca"><div id="rodada-troca"></div><h2 class="titulo">Última chance de trocar</h2><div class="bolso"><small>Você tem</small><b class="num" id="moedas-troca"></b></div></div>
+    <p>Três jogadores que não apareceram no leilão, os três ao mesmo tempo. Quem levar escolhe quem sai do quinteto.</p>
+    <div id="cartas"></div>
+    <p class="teclas">No teclado: as setas escolhem a carta, 1, 2 e 3 dão lance e P passa.</p>
+  </section>
+  <div class="quintetos">
+    <section class="meu-lado"><header class="dono" id="dono-troca"></header><div class="piso" id="piso-troca"></div></section>
+    <section class="lado-rival"><h2 class="so-leitor">Adversários</h2><div id="rivais-troca"></div></section>
+  </div>
+  <section class="bloco"><h2>O que já aconteceu</h2><ul id="historico-troca"></ul></section>
+  <p class="opiniao">As notas dos jogadores são opinião do jogo.</p>
 </main>
 
 <main id="jogo" class="tela" hidden>
@@ -564,7 +714,10 @@ function tratar(msg) {
   } else if (msg.t === 'estado') {
     ouvir(estado, msg);
     estado = msg;
-    if (msg.partida) prazoLocal = performance.now() + msg.partida.restaMs;
+    if (msg.partida) {
+      prazoLocal = performance.now() + msg.partida.restaMs;
+      for (const l of msg.partida.trocas?.lotes || []) l.prazo = performance.now() + l.restaMs;
+    }
     desenhar();
   } else if (msg.t === 'aviso') avisar(msg.texto);
   else if (msg.t === 'fora') { voltarInicio(); avisar(msg.texto); }
@@ -621,7 +774,7 @@ function avisar(texto) {
 }
 
 function mostrar(tela) {
-  for (const t of ['inicio', 'sala', 'leilao', 'jogo', 'premios', 'fim']) {
+  for (const t of ['inicio', 'sala', 'leilao', 'trocas', 'jogo', 'premios', 'fim']) {
     if (t === tela && $(t).hidden) scrollTo(0, 0);
     $(t).hidden = t !== tela;
   }
@@ -642,6 +795,7 @@ function desenhar() {
     if (!premiacao) { mostrar('fim'); desenharFim(p); }
   }
   else if (p.campeonato) { mostrar('jogo'); desenharJogo(p); }
+  else if (p.trocas) { mostrar('trocas'); desenharTrocas(p); }
   else { mostrar('leilao'); desenharLeilao(p); }
 }
 
@@ -871,12 +1025,136 @@ function htmlFigurinha(l) {
     ${l.faixa ? `<div class="nota titulo num">${l.faixa[0]} a ${l.faixa[1]}<small>de nota</small></div>` : ''}<div class="clube">Misterioso até a venda</div></div>`;
 }
 
+// Meia quadra vista de cima, com o garrafão na cor do time e uma bolinha por vaga.
+const LUGAR_NO_PISO = { PIV: [50, 17], ALA_PIV: [80, 42], ALA: [20, 42], ALA_ARM: [27, 79], ARM: [73, 79] };
+const sobrenome = (nome) => nome.replace(/ (Jr\.|II|III|IV)$/, '').split(' ').slice(1).join(' ') || nome;
+function htmlPiso(quinteto, time, cabeEm = [], meu = false, curto = false) {
+  const linhas = `<svg class="linhas" viewBox="0 0 300 312" preserveAspectRatio="none" aria-hidden="true"><path d="M100 0h100v128H100z" fill="${time.cores[0]}" opacity=".8"/><g fill="none" stroke="#fff" stroke-width="3"><path d="M100 0v128h100V0M100 128a50 44 0 0 0 100 0M24 0v62C40 236 260 236 276 62V0M100 312a50 44 0 0 1 100 0"/><path d="M4 4h292v304H4z"/></g></svg>`;
+  return linhas + POSICOES.map(([id, nome]) => {
+    const j = quinteto[id];
+    const onde = `style="left:${LUGAR_NO_PISO[id][0]}%;top:${LUGAR_NO_PISO[id][1]}%"`;
+    if (!j) return `<div class="vaga livre${cabeEm.includes(id) ? ' agora' : ''}" data-pos="${id}" ${onde}><span class="bola"></span><span class="nome">${nome}</span></div>`;
+    const outra = meu && j.posicoes.find((x) => x !== id);
+    const troca = outra && (!quinteto[outra] || quinteto[outra].posicoes.includes(id));
+    const dentro = `<span class="bola">${retrato(j.nome, j.time)}${j.nota ? `<b class="n num">${j.nota}</b>` : ''}${troca ? SETAS : ''}</span><span class="nome">${esc(curto ? sobrenome(j.nome) : j.nome)}${moedas(j.preco)}</span>`;
+    return troca ? `<button type="button" class="vaga" data-mover="${id}" data-pos="${id}" title="Mudar para ${NOME_POS[outra].toLowerCase()}" ${onde}>${dentro}<span class="so-leitor">Mudar para ${NOME_POS[outra].toLowerCase()}</span></button>` : `<div class="vaga" data-pos="${id}" ${onde}>${dentro}</div>`;
+  }).join('');
+}
+
+function desenharRivais(onde, p, etiqueta, lidera) {
+  const rivais = p.times.filter((t) => t.id !== estado.voce);
+  $(onde).classList.toggle('varios', rivais.length > 1);
+  $(onde).classList.toggle('muitos', rivais.length > 2);
+  por(onde, rivais.map((t) => {
+    const g = lugar(t.id);
+    const nota = g.ausente ? 'bot no lugar' : !g.conectado ? 'caiu, esperando' : g.bot ? 'bot' : '';
+    const agora = etiqueta(t);
+    return `<div class="rival${lidera(t) ? ' lidera' : agora ? ' fora' : ''}"><header class="dono"><span class="com-escudo">${escudo(timeDe(t.id))}<span>${esc(g.nome)}<small>${[esc(timeDe(t.id).nome), nota].filter(Boolean).join(', ')}</small></span></span><span class="num">${moedas(t.moedas)}</span></header><div class="piso">${
+      agora ? `<span class="etiqueta">${agora}</span>` : ''}${htmlPiso(t.quinteto, timeDe(t.id), [], false, rivais.length > 1)}</div></div>`;
+  }).join(''));
+}
+
+// ---- Trocas ----
+let rodadaNaTela = '', cartaFoco = 0;
+const escolhas = {}; // quem a pessoa quer tirar, por carta
+function desenharTrocas(p) {
+  const t = p.trocas;
+  const eu = p.times.find((x) => x.id === estado.voce);
+  $('rodada-troca').innerHTML = `Rodada<b class="num">${t.rodada} de ${t.rodadas}</b>`;
+  $('moedas-troca').innerHTML = moedas(eu.moedas);
+  // As cartas são criadas uma vez por rodada. Depois só os pedaços mudam, para
+  // não fechar a lista de quem está escolhendo.
+  const chave = `${estado.codigo}:${t.lotes.map((l) => l.nome).join()}`;
+  if (chave !== rodadaNaTela) {
+    rodadaNaTela = chave;
+    cartaFoco = 0;
+    for (const l of t.lotes) delete escolhas[l.numero];
+    $('cartas').innerHTML = t.lotes.map((l) => `<article class="carta" data-carta="${l.numero}">
+      <div class="alto"><div class="foto">${retrato(l.nome, l.time)}${l.nota ? `<b class="num">${l.nota}</b>` : ''}</div>
+        <div><div class="pos">${nomesPos(l)}</div><h3 class="quem titulo${/[^\s-]{9,}/.test(l.nome) ? ' longo' : ''}">${esc(l.nome)}</h3><div class="clube">${esc(l.time)}</div><div class="estilos">${nomesEstilos(l)}</div></div>
+        <div class="relogio"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="fundo" cx="50" cy="50" r="43"/><circle class="corre" cx="50" cy="50" r="43" pathLength="1" stroke-dasharray="1"/></svg><b class="num" role="timer"></b></div></div>
+      <div class="oferta" aria-live="polite"></div>
+      <label class="sai">Sai <select data-sai="${l.numero}" aria-label="Quem sai se você levar ${esc(l.nome)}"></select></label>
+      <div class="lances">${[1, 5, 10].map((n) => `<button class="botao" type="button" data-troca="${n}">+${n}<small></small></button>`).join('')}<button class="botao" type="button" data-passar-troca>Passar</button></div>
+      <p class="recado"></p></article>`).join('');
+  }
+  t.lotes.forEach((l, i) => {
+    const carta = $('cartas').children[i];
+    const parte = (q) => carta.querySelector(q);
+    const { pode, maximo, saidas } = eu.trocas[i];
+    const minha = l.lider === estado.voce;
+    const passei = l.passaram.includes(estado.voce);
+    carta.classList.toggle('minha', minha);
+    carta.classList.toggle('fechada', l.fechado);
+    carta.classList.toggle('foco', i === cartaFoco && !l.fechado);
+    const quem = l.lider && (minha ? 'você' : esc(lugar(l.lider).nome));
+    const oferta = l.lider ? `<span class="com-escudo">${escudo(timeDe(l.lider))}<span>${l.fechado ? 'Foi para' : 'Maior lance:'} <b>${quem}</b></span></span>${moedas(l.lance)}`
+      : `<span>${l.fechado ? 'Ninguém quis' : 'Ninguém deu lance ainda'}</span>`;
+    const marca = `${l.fechado}:${l.lider}:${l.lance}`;
+    if (carta.dataset.marca !== marca) { carta.dataset.marca = marca; parte('.oferta').innerHTML = oferta; }
+    // Quem pode sair muda conforme os outros lances; a escolha fica se ainda valer.
+    const lista = parte('select');
+    if (minha) escolhas[l.numero] ||= l.sai; // a página pode ter sido recarregada
+    const notaDe = (nome) => Object.values(eu.quinteto).find((j) => j.nome === nome)?.nota || 0;
+    // Sugere tirar o de menor nota (com as notas escondidas, o da mesma posição).
+    if (!saidas.includes(escolhas[l.numero])) escolhas[l.numero] = [...saidas].sort((a, b) => notaDe(a) - notaDe(b))[0];
+    const opcoes = saidas.map((nome) => {
+      const [pos, j] = Object.entries(eu.quinteto).find(([, x]) => x.nome === nome);
+      return `<option value="${esc(nome)}">${esc(nome)}${j.nota ? ` (${j.nota})` : ''}, ${NOME_POS[pos].toLowerCase()}</option>`;
+    }).join('');
+    if (lista.dataset.opcoes !== opcoes) { lista.dataset.opcoes = opcoes; lista.innerHTML = opcoes; }
+    lista.value = escolhas[l.numero] || '';
+    lista.disabled = !saidas.length || passei;
+    for (const b of carta.querySelectorAll('[data-troca]')) {
+      const valor = l.lance + Number(b.dataset.troca);
+      b.disabled = !pode || valor > maximo;
+      b.lastElementChild.textContent = `vai a ${valor}`;
+    }
+    parte('[data-passar-troca]').disabled = l.fechado || passei || minha;
+    parte('.recado').textContent = l.fechado ? (l.lider ? `Entrou no lugar de ${l.sai}.` : '')
+      : minha ? `Se ninguém cobrir, sai ${l.sai}.` : passei ? 'Você passou neste jogador.'
+      : !saidas.length ? 'Você já vai trocar essa posição em outra carta.'
+      : !pode ? 'Seus NBAzitos não cobrem este lance.'
+      : l.nota && notaDe(escolhas[l.numero]) >= l.nota ? `Cuidado: quem sai não é pior. Você pode ir até ${maximo}.` : `Você pode ir até ${maximo}.`;
+  });
+  const meu = timeDe(estado.voce);
+  por('dono-troca', `<span class="com-escudo">${escudo(meu)}<span>${esc(lugar(estado.voce).nome)}<small>Seu quinteto</small></span></span>${eu.total ? `<span class="conta">Soma das notas: <b class="num">${eu.total}</b></span>` : ''}`);
+  por('piso-troca', htmlPiso(eu.quinteto, meu, [], true));
+  const fora = (x) => t.lotes.every((l) => l.fechado || l.passaram.includes(x.id));
+  desenharRivais('rivais-troca', p, (x) => (t.lotes.some((l) => !l.fechado && l.lider === x.id) ? 'maior lance' : t.lotes.every((l) => l.fechado) ? '' : fora(x) ? 'passou' : ''), (x) => t.lotes.some((l) => !l.fechado && l.lider === x.id));
+  por('historico-troca', p.historico.map((h) => `<li>${esc(h)}</li>`).join(''));
+}
+function agirNaTroca(botao) {
+  const carta = botao.closest('.carta');
+  const l = estado.partida.trocas.lotes.find((x) => x.numero === Number(carta.dataset.carta));
+  if (botao.dataset.troca) mandar({ t: 'lanceTroca', lote: l.numero, aumento: Number(botao.dataset.troca), sai: escolhas[l.numero], visto: l.lance });
+  else mandar({ t: 'passarTroca', lote: l.numero });
+}
+addEventListener('change', (e) => {
+  if (!e.target.dataset?.sai) return;
+  const { value: sai, dataset } = e.target;
+  escolhas[dataset.sai] = sai;
+  mandar({ t: 'saidaTroca', lote: Number(dataset.sai), sai });
+  desenharTrocas(estado.partida);
+  e.target.blur();
+});
+addEventListener('keydown', (e) => {
+  if ($('trocas').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('select')) return;
+  const lado = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (lado) {
+    e.preventDefault();
+    cartaFoco = (cartaFoco + lado + 3) % 3;
+    return desenharTrocas(estado.partida);
+  }
+  const botao = { 1: '[data-troca="1"]', 2: '[data-troca="5"]', 3: '[data-troca="10"]', p: '[data-passar-troca]' }[e.key.toLowerCase()];
+  if (botao) $('cartas').children[cartaFoco].querySelector(botao).click();
+});
+
 function desenharLeilao(p) {
   const eu = p.times.find((t) => t.id === estado.voce);
   const l = p.lote;
   const vendido = p.fase === 'vendido';
-  $('contagem').textContent = `Jogador ${l.numero + 1} de ${p.totalLotes}`;
-  $('fase-texto').textContent = vendido ? 'Próximo já vem' : '';
+  $('contagem').innerHTML = `Jogador<b class="num">${l.numero + 1} de ${p.totalLotes}</b>`;
 
   const marca = `${estado.codigo}:${l.numero}:${l.nome || ''}:${vendido}`;
   if (marca !== loteNaTela) {
@@ -897,6 +1175,10 @@ function desenharLeilao(p) {
     b.disabled = !eu.podeAgir || valor > eu.maximo;
     b.lastElementChild.textContent = `vai a ${valor}`;
   }
+  if ($('tudo').dataset.preco !== `${l.numero}:${p.lance}`) desarmarTudo(); // o preço mudou: confirma de novo
+  $('tudo').disabled = $('valor').disabled = $('dar-valor').disabled = !eu.podeAgir;
+  $('tudo').lastElementChild.textContent = `vai a ${eu.maximo}`;
+  if (!eu.podeAgir) $('valor').value = '';
   $('passar').disabled = vendido || !eu.precisa || eu.passou || p.lider === estado.voce;
   $('moedas').innerHTML = moedas(eu.moedas);
   $('recado').textContent = vendido ? 'Martelo batido.'
@@ -908,27 +1190,16 @@ function desenharLeilao(p) {
     : `Seu lance máximo agora é ${eu.maximo}.`;
 
   const meu = timeDe(estado.voce);
-  $('titulo-quinteto').innerHTML = `${escudo(meu)}<span>Seu quinteto</span>`;
-  por('album', POSICOES.map(([id, nome]) => {
-    const j = eu.quinteto[id];
-    if (!j) return `<div class="vaga${!vendido && l.posicoes.includes(id) ? ' agora' : ''}"><strong>${nome}</strong></div>`;
-    const dentro = `${retrato(j.nome, j.time)}${j.nota ? `<b class="n num">${j.nota}</b>` : ''}<strong>${esc(j.nome)}</strong><span>${moedas(j.preco)}</span>`;
-    const outra = j.posicoes.find((x) => x !== id);
-    const troca = outra && (!eu.quinteto[outra] || eu.quinteto[outra].posicoes.includes(id));
-    return troca ? `<button type="button" class="vaga cheia" data-mover="${id}" title="Mudar para ${NOME_POS[outra].toLowerCase()}">${dentro}${SETAS}<span class="so-leitor">Mudar para ${NOME_POS[outra].toLowerCase()}</span></button>` : `<div class="vaga cheia">${dentro}</div>`;
-  }).join(''));
+  const faltam = POSICOES.filter(([id]) => !eu.quinteto[id]).length;
+  por('titulo-quinteto', `<span class="com-escudo">${escudo(meu)}<span>${esc(lugar(estado.voce).nome)}<small>Seu quinteto</small></span></span><span class="conta">${
+    faltam ? `${faltam === 1 ? 'Falta 1 vaga' : `Faltam ${faltam} vagas`}<br>Média de ${moedas(Math.floor(eu.moedas / faltam))} por vaga` : 'Quinteto completo'}</span>`);
+  por('album', htmlPiso(eu.quinteto, meu, vendido ? [] : l.posicoes, true));
   $('dica-troca').hidden = !$('album').querySelector('[data-mover]');
 
   const minha = TATICAS.find((t) => t.id === estado.tatica);
   $('tatica-leilao').textContent = `Sua tática: ${minha.nome}.${minha.estilo ? ` Procure jogadores com o estilo ${ESTILOS[minha.estilo]}.` : ''}`;
 
-  $('rivais').innerHTML = p.times.filter((t) => t.id !== estado.voce).map((t) => {
-    const g = lugar(t.id);
-    const nota = g.ausente ? 'bot jogando no lugar' : !g.conectado ? 'caiu, esperando voltar' : g.bot ? 'bot' : '';
-    const agora = vendido ? '' : !t.precisa ? 'sem vaga' : t.passou ? 'passou' : t.id === p.lider ? 'maior lance' : '';
-    return `<div class="rival${t.id === p.lider ? ' lidera' : ''}"><header><span class="com-escudo">${escudo(timeDe(t.id))}<span>${esc(g.nome)} <small>${[esc(timeDe(t.id).nome), nota, agora].filter(Boolean).join(', ')}</small></span></span><span class="num">${moedas(t.moedas)}</span></header><ul>${
-      POSICOES.map(([id, nome]) => { const j = t.quinteto[id]; return j ? `<li>${retrato(j.nome, j.time)}${j.nota ? `<b class="num">${j.nota}</b>` : ''}${esc(j.nome)}</li>` : `<li class="vazia">${nome}</li>`; }).join('')}</ul></div>`;
-  }).join('');
+  desenharRivais('rivais', p, (t) => (t.id === p.lider ? (vendido ? 'levou' : 'maior lance') : vendido ? '' : !t.precisa ? 'sem vaga' : t.passou ? 'passou' : ''), (t) => t.id === p.lider);
   $('historico').innerHTML = p.historico.map((h) => `<li>${esc(h)}</li>`).join('') || '<li>O leilão acabou de começar.</li>';
 }
 
@@ -1229,6 +1500,15 @@ function ouvir(antes, depois) {
     if (a.lote?.numero !== d.lote.numero) tocar('novo');
     else if (d.lance !== a.lance) tocar('lance', d.lance);
     else if (d.times.some((t, i) => t.passou && !a.times[i].passou)) tocar('passar');
+  } else if (d.trocas && a.trocas?.rodada === d.trocas.rodada) {
+    d.trocas.lotes.forEach((l, i) => {
+      const antigo = a.trocas.lotes[i];
+      if (l.fechado && !antigo.fechado) tocar(l.lider ? 'vendido' : 'sobrou');
+      else if (l.lance !== antigo.lance) tocar('lance', l.lance);
+      else if (l.passaram.length > antigo.passaram.length) tocar('passar');
+    });
+  } else if (d.trocas && a.trocas) {
+    tocar('novo');
   } else if (d.fase !== a.fase) {
     tocar('apito');
   }
@@ -1450,12 +1730,25 @@ function animar() {
     const resta = Math.max(0, prazoLocal - performance.now());
     const relogio = p.fase === 'tatica' && document.querySelector('[data-relogio]');
     if (relogio) relogio.textContent = Math.ceil(resta / 1000);
-    $('barra').style.transform = `scaleX(${Math.min(1, resta / p.duracaoMs)})`;
+    $('barra').style.strokeDashoffset = 1 - Math.min(1, resta / p.duracaoMs);
     const texto = p.fase === 'leilao' ? String(Math.ceil(resta / 1000)) : '';
     if ($('segundos').textContent !== texto) {
       $('segundos').textContent = texto;
       if (texto && texto <= 3 && texto > 0) tocar('tique');
     }
+    if (p.trocas) p.trocas.lotes.forEach((l, i) => {
+      const carta = $('cartas').children[i];
+      if (!carta) return;
+      const falta = l.fechado ? 0 : Math.max(0, l.prazo - performance.now());
+      carta.querySelector('.corre').style.strokeDashoffset = 1 - Math.min(1, falta / l.duracaoMs);
+      const numero = l.fechado ? '' : String(Math.ceil(falta / 1000));
+      const relogioDaCarta = carta.querySelector('.relogio b');
+      if (relogioDaCarta.textContent !== numero) {
+        relogioDaCarta.textContent = numero;
+        if (numero && numero <= 3 && numero > 0) tocar('tique');
+      }
+      carta.classList.toggle('acabando', !l.fechado && falta < 5000);
+    });
     $('palco').classList.toggle('acabando', p.fase === 'leilao' && resta < 3000);
   }
   requestAnimationFrame(animar);
@@ -1487,6 +1780,39 @@ $('por-bot').addEventListener('click', () => mandar({ t: 'porBot' }));
 $('comecar').addEventListener('click', () => mandar({ t: 'comecar' }));
 $('denovo').addEventListener('click', () => mandar({ t: 'denovo' }));
 $('pronto').addEventListener('click', () => mandar({ t: 'pronto' }));
+function lancar(valor) {
+  const p = estado.partida;
+  mandar({ t: 'lance', aumento: valor - p.lance, lote: p.lote.numero, visto: p.lance });
+}
+// "Tudo" pede um segundo toque, para ninguém gastar tudo sem querer.
+function desarmarTudo() {
+  delete $('tudo').dataset.preco;
+  $('tudo').classList.remove('certeza');
+  $('tudo').firstElementChild.textContent = 'Tudo';
+}
+$('tudo').addEventListener('click', () => {
+  const p = estado.partida;
+  if ($('tudo').dataset.preco) { desarmarTudo(); return lancar(p.times.find((t) => t.id === estado.voce).maximo); }
+  $('tudo').dataset.preco = `${p.lote.numero}:${p.lance}`;
+  $('tudo').classList.add('certeza');
+  $('tudo').firstElementChild.textContent = 'Confirma?';
+});
+$('outro').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const p = estado.partida;
+  const valor = Number($('valor').value.trim());
+  const { maximo } = p.times.find((t) => t.id === estado.voce);
+  if (!Number.isInteger(valor) || valor <= p.lance) return avisar(`Digite um valor maior que ${p.lance}.`);
+  if (valor > maximo) return avisar(`Você pode ir até ${maximo}.`);
+  lancar(valor);
+  $('valor').value = '';
+  $('valor').blur();
+});
+addEventListener('keydown', (e) => {
+  if ($('leilao').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input')) return;
+  const botao = { 1: '[data-lance="1"]', 2: '[data-lance="5"]', 3: '[data-lance="10"]', t: '#tudo', p: '#passar' }[e.key.toLowerCase()];
+  if (botao) document.querySelector(botao).click();
+});
 $('passar').addEventListener('click', () => mandar({ t: 'passar', lote: estado.partida.lote.numero }));
 $('copiar').addEventListener('click', async () => {
   const link = `${location.origin}/?sala=${estado.codigo}`;
@@ -1544,6 +1870,7 @@ document.addEventListener('click', (e) => {
   else if (d.velocidade) mandar({ t: 'velocidade', velocidade: Number(d.velocidade) });
   else if (d.notas) mandar({ t: 'configurar', notas: d.notas === 'sim' });
   else if (d.tirar) mandar({ t: 'tirar', id: Number(d.tirar) });
+  else if (d.troca || 'passarTroca' in d) agirNaTroca(b);
   else if (d.lance) {
     const p = estado.partida;
     mandar({ t: 'lance', aumento: Number(d.lance), lote: p.lote.numero, visto: p.lance });
