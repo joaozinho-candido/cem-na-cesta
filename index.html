@@ -297,13 +297,15 @@ legend { font: 800 32px/1 var(--t); padding: 0; margin-bottom: 12px; }
     </div>
     <div>
     <section class="bloco">
+      <fieldset id="modos" style="margin:0"><legend>Modo</legend></fieldset>
+    </section>
+    <section class="bloco">
       <h2>Seu time</h2>
       <div class="meu-time" id="meu-time"></div>
       <div id="times"></div>
       <p class="dica">Você joga com este escudo e uniforme. Os jogadores você compra no leilão.</p>
     </section>
     <section class="bloco">
-      <fieldset id="modos"><legend>Modo</legend></fieldset>
       <fieldset id="ritmos" class="ritmos"><legend>Ritmo do cronômetro</legend></fieldset>
       <button class="botao forte" id="comecar" type="button">Começar o leilão</button>
       <p class="dica" id="dica-sala"></p>
@@ -360,7 +362,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const POSICOES = [['ARM', 'Armador'], ['ALA_ARM', 'Ala-armador'], ['ALA', 'Ala'], ['ALA_PIV', 'Ala-pivô'], ['PIV', 'Pivô']];
 const NOME_POS = Object.fromEntries(POSICOES);
-const MODOS = [['nba', 'NBA', 'Temporada atual'], ['nbb', 'NBB', 'Atuais e ídolos'], ['lendas', 'Lendas', 'Os maiores da história']];
+const MODOS = [['nba', 'NBA', 'Só times e jogadores da NBA'], ['nbb', 'NBB', 'Só times e jogadores do NBB'], ['lendas', 'Lendas', 'Todos os times']];
 const RITMOS = [['rapido', 'Rápido', '9s e 5s'], ['normal', 'Normal', '13s e 7s'], ['calmo', 'Calmo', '20s e 11s']];
 
 // O navegador pode bloquear a memória; o jogo funciona mesmo assim.
@@ -454,8 +456,8 @@ function camisa(t, numero) {
 function montarTimes(lista) {
   if ($('times').childElementCount) return;
   TIMES = Object.fromEntries(lista.map((t) => [t.id, t]));
-  $('times').innerHTML = ['Brasil', 'NBA'].map((liga) => `<h3>${liga}</h3><div class="grade">${
-    lista.filter((t) => t.liga === liga).map((t) => `<button type="button" data-time="${t.id}">${escudo(t)}${esc(t.nome)}</button>`).join('')}</div>`).join('');
+  $('times').innerHTML = ['Brasil', 'NBA'].map((liga) => `<div data-liga="${liga}"><h3>${liga}</h3><div class="grade">${
+    lista.filter((t) => t.liga === liga).map((t) => `<button type="button" data-time="${t.id}">${escudo(t)}${esc(t.nome)}</button>`).join('')}</div></div>`).join('');
 }
 
 let fimAviso;
@@ -504,7 +506,11 @@ function desenharSala() {
   }
   const meu = timeDe(estado.voce);
   $('meu-time').innerHTML = `${escudo(meu)}${camisa(meu, 23)}<b>${esc(meu.nome)}</b>`;
+  for (const g of document.querySelectorAll('[data-liga]')) {
+    g.hidden = !Object.values(TIMES).some((t) => t.liga === g.dataset.liga && t.modos.includes(estado.modo));
+  }
   for (const b of document.querySelectorAll('[data-time]')) {
+    b.hidden = !TIMES[b.dataset.time].modos.includes(estado.modo);
     b.setAttribute('aria-pressed', b.dataset.time === meu.id);
     b.disabled = estado.lugares.some((l) => l.id !== estado.voce && l.time === b.dataset.time);
   }

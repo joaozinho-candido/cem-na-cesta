@@ -74,17 +74,34 @@ function nomeLivre(sala, nome) {
   return livre;
 }
 
-// Cada time só pode ser de uma pessoa na sala.
+// Cada time só pode ser de uma pessoa na sala e precisa ser do modo escolhido.
 function timeLivre(sala, id, lugar) {
-  return TIMES.some((t) => t.id === id) && !sala.lugares.some((l) => l !== lugar && l.time === id);
+  return TIMES.some((t) => t.id === id && t.modos.includes(sala.modo)) && !sala.lugares.some((l) => l !== lugar && l.time === id);
+}
+
+function sortearTime(sala) {
+  const livres = TIMES.filter((t) => timeLivre(sala, t.id));
+  return livres[crypto.randomInt(livres.length)].id;
+}
+
+// Mudou o modo: cada um volta ao time que já tinha escolhido nele, fica com o atual ou recebe outro.
+function acertarTimes(sala) {
+  const antes = new Map(sala.lugares.map((l) => [l, l.time]));
+  for (const l of sala.lugares) l.time = null;
+  const pessoasPrimeiro = [...sala.lugares].sort((a, b) => a.bot - b.bot);
+  for (const l of pessoasPrimeiro) {
+    l.time = [l.preferidos[sala.modo], antes.get(l)].find((id) => id && timeLivre(sala, id)) || sortearTime(sala);
+  }
 }
 
 function novoLugar(sala, dados) {
   const lugar = { id: sala.proximoId++, bot: false, gasto: 1, ws: null, saiuEm: null, ausente: false, ...dados };
   lugar.nome = nomeLivre(sala, lugar.nome);
+  // Time pedido (o último que a pessoa usou) vale em todos os modos em que ele aparece.
+  const pedido = TIMES.find((t) => t.id === lugar.time);
+  lugar.preferidos = Object.fromEntries((pedido ? pedido.modos : []).map((m) => [m, pedido.id]));
   if (!timeLivre(sala, lugar.time)) {
-    const livres = TIMES.filter((t) => timeLivre(sala, t.id));
-    lugar.time = livres[crypto.randomInt(livres.length)].id;
+    lugar.time = sortearTime(sala);
   }
   sala.lugares.push(lugar);
   return lugar;
@@ -202,15 +219,18 @@ const acoesSala = {
   configurar(ws, sala, lugar, msg) {
     if (sala.dono !== lugar.id) return 'Só o dono da sala pode mudar isso.';
     if (sala.partida) return 'A partida já começou.';
-    if (Object.hasOwn(MODOS, msg.modo)) sala.modo = msg.modo;
+    if (Object.hasOwn(MODOS, msg.modo) && msg.modo !== sala.modo) { sala.modo = msg.modo; acertarTimes(sala); }
     if (Object.hasOwn(RITMOS, msg.ritmo)) sala.ritmo = msg.ritmo;
     transmitir(sala);
   },
 
   escolherTime(ws, sala, lugar, msg) {
     if (sala.partida) return 'A partida já começou.';
+    const time = TIMES.find((t) => t.id === msg.time);
+    if (time && !time.modos.includes(sala.modo)) return 'Esse time não joga neste modo.';
     if (!timeLivre(sala, msg.time, lugar)) return 'Esse time já foi escolhido.';
     lugar.time = msg.time;
+    lugar.preferidos[sala.modo] = msg.time;
     transmitir(sala);
   },
 

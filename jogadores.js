@@ -359,7 +359,9 @@ const LISTA_TIMES = {
 const TIMES = Object.entries(LISTA_TIMES).flatMap(([liga, texto]) =>
   texto.trim().split('\n').map((linha) => {
     const [nome, sigla, desenho, ...cores] = linha.split('|').map((p) => p.trim());
-    return { id: `${liga}-${sigla}`, liga, nome, sigla, desenho, cores };
+    // Em que modos o time aparece: NBA só com NBA, NBB só com clubes do Brasil, Lendas com todos.
+    const modos = sigla === 'BRASIL' ? ['lendas'] : [liga === 'NBA' ? 'nba' : 'nbb', 'lendas'];
+    return { id: `${liga}-${sigla}`, liga, nome, sigla, desenho, cores, modos };
   }));
 
 module.exports = { POSICOES, MODOS, TIMES };
