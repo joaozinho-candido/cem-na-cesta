@@ -95,10 +95,10 @@ const LISTAS = {
     PIV: `
       Victor Wembanyama | Spurs | 99
       Nikola Jokić | Nuggets | 98
+      Joel Embiid | 76ers | 94
       Alperen Şengün | Rockets | 91
       Karl-Anthony Towns | Knicks | 90
       Bam Adebayo | Heat | 88
-      Joel Embiid | 76ers | 88
       Jalen Duren | Pistons | 88
       Anthony Davis | Warriors | 87
       Domantas Sabonis | Kings | 84
