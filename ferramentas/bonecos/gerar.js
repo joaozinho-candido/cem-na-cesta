@@ -4,6 +4,7 @@
 // Uso: node gerar.js             tudo
 //      node gerar.js corpos      só os corpos (POSE=festa faz só essa pose)
 //      node gerar.js "Nome" ...  só estas pessoas
+// FELIZ=1 faz só os rostos sorrindo.
 // PARTE=0/4 faz só um quarto do trabalho, para rodar quatro de uma vez.
 const http = require('http');
 const fs = require('fs');
@@ -31,15 +32,23 @@ const TRES = path.dirname(path.dirname(require.resolve('three', { paths: [proces
   const salvar = (nome, dados) => fs.writeFileSync(path.join(SAIDA, `${nome}.webp`), Buffer.from(dados.split(',')[1], 'base64'));
 
   const pedidos = process.argv.slice(2);
-  const corpos = !pedidos.length || pedidos.includes('corpos');
+  const corpos = (!pedidos.length && !process.env.FELIZ) || pedidos.includes('corpos');
   const nomes = pedidos.length ? pedidos.filter((p) => p !== 'corpos') : ['', ...Object.keys(BONECOS)];
   const tarefas = nomes.map((nome) => async () => {
     const visual = (BONECOS[nome] || [0, 'curto', 'cru', '-']).slice(0, 5);
     visual[0] = Number(visual[0]);
     visual[4] ||= '';
-    const vistas = await pagina.evaluate((a) => fig.fazCabeca(...a), [visual, tracosDe(nome, visual[0], visual[3])]);
-    salvar(arquivoDe(nome), vistas.frente);
-    salvar(`${arquivoDe(nome)}-lado`, vistas.lado);
+    const tracos = tracosDe(nome, visual[0], visual[3]);
+    if (!process.env.FELIZ) {
+      const vistas = await pagina.evaluate((a) => fig.fazCabeca(...a), [visual, tracos]);
+      salvar(arquivoDe(nome), vistas.frente);
+      salvar(`${arquivoDe(nome)}-lado`, vistas.lado);
+    }
+    // Quem é sério ou bravo ganha também um rosto sorrindo, para levantar o troféu.
+    if (tracos.expr !== 'sorri') {
+      const feliz = await pagina.evaluate((a) => fig.fazCabeca(...a), [visual, { ...tracos, expr: 'sorri', ang: Math.min(0, tracos.ang || 0) }]);
+      salvar(`${arquivoDe(nome)}-feliz`, feliz.frente);
+    }
   });
   if (corpos) {
     const delas = new Set(MULHERES.map((n) => Number(BONECOS[n][0])));

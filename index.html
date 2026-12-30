@@ -795,10 +795,11 @@ function montar(nome, veste, pose = 'drible', espelho = false) {
   const chave = [nome, veste.desenho, veste.cores, veste.sigla, pose, espelho].join('|');
   if (!montados.has(chave)) {
     if (montados.size > 400) montados.clear();
-    const [corpo, cabeca] = BONECOS[nome] || ['0', 'sem-pintura'];
+    const [corpo, cabeca, temFeliz] = BONECOS[nome] || ['0', 'sem-pintura', true];
+    const feliz = temFeliz && (pose === 'festa' || pose === 'trofeu');
     const deLado = !['drible', 'festa', 'trofeu'].includes(pose);
     const mascara = `corpo-${pose}-mascara${corpo.slice(1)}`;
-    montados.set(chave, Promise.all([`corpo-${pose}-${corpo}`, mascara, cabeca + (deLado ? '-lado' : '')].map(imagem)).then((imgs) => {
+    montados.set(chave, Promise.all([`corpo-${pose}-${corpo}`, mascara, cabeca + (deLado ? '-lado' : feliz ? '-feliz' : '')].map(imagem)).then((imgs) => {
       if (imgs.includes(null)) { montados.delete(chave); return null; }
       const [base, mapa, rosto] = imgs;
       const partes = recortar(mascara, mapa);

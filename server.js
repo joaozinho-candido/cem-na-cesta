@@ -25,7 +25,7 @@ const FOTOS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fotos', 'fotos.js
 const imagens = new Map(FOTOS.map((f) => ['/fotos/' + f.arquivo, fs.readFileSync(path.join(__dirname, 'fotos', f.arquivo))]));
 const listaFotos = JSON.stringify(Object.fromEntries(FOTOS.map((f) => [f.nome, [f.arquivo, f.autor, f.licenca]])));
 // Cada boneco: tom de pele (escolhe o corpo) e arquivo da cabeça.
-const listaBonecos = JSON.stringify(Object.fromEntries(Object.entries(BONECOS).map(([nome, [tom]]) => [nome, [tom + (MULHERES.includes(nome) ? 'f' : ''), arquivoDe(nome)]])));
+const listaBonecos = JSON.stringify(Object.fromEntries(Object.entries(BONECOS).map(([nome, [tom]]) => [nome, [tom + (MULHERES.includes(nome) ? 'f' : ''), arquivoDe(nome), fs.existsSync(path.join(__dirname, 'bonecos', `${arquivoDe(nome)}-feliz.webp`))]])));
 for (const arquivo of fs.readdirSync(path.join(__dirname, 'bonecos'))) {
   if (arquivo.endsWith('.webp')) imagens.set('/bonecos/' + arquivo, fs.readFileSync(path.join(__dirname, 'bonecos', arquivo)));
 }
