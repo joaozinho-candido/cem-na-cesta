@@ -274,8 +274,11 @@ button.vaga { font-family: inherit; color: inherit; background: #fff; padding: 0
 .podio .time-campeao { font-size: 19px; font-weight: 600; margin: 6px 0 18px; }
 .foto-oficial { position: relative; border-top: 3px solid var(--tinta); background: #e2a869; }
 .foto-oficial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.foto-oficial > div { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); max-width: 700px; margin: 0 auto; padding: 26px 4px 8px; }
-.foto-oficial .boneco { transform-origin: bottom; width: 100%; height: clamp(150px, 45vw, 330px); object-fit: cover; }
+.foto-oficial { --alto: clamp(150px, 45vw, 330px); }
+.foto-oficial > div { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); max-width: 700px; margin: 0 auto; padding: calc(var(--alto) * .56) 4px 8px; }
+.capitao { position: relative; transform-origin: bottom; }
+#taca { position: absolute; z-index: 1; height: calc(var(--alto) * .5); left: 50%; bottom: calc(var(--alto) * .97); transform: translateX(calc(-50% + var(--alto) * .023)); }
+.foto-oficial .boneco { transform-origin: bottom; width: 100%; height: var(--alto); object-fit: cover; }
 #premios { --palco: clamp(290px, 50vh, 480px); }
 .premio, #premios .acoes { max-width: calc(var(--palco) * 1.8); margin-inline: auto; }
 .premio { margin-bottom: 0; }
@@ -338,9 +341,9 @@ button.vaga { font-family: inherit; color: inherit; background: #fff; padding: 0
   @keyframes entrar { from { transform: scale(1.18); opacity: 0; } }
   .carimbo { animation: carimbar .22s ease-in; }
   @keyframes carimbar { from { transform: rotate(-22deg) scale(2.2); opacity: 0; } }
-  .foto-oficial .boneco { animation: comemorar 1.5s ease-in-out infinite; }
-  .foto-oficial .boneco:nth-child(even) { animation-delay: -.6s; }
-  .foto-oficial .boneco:nth-child(3n) { animation-delay: -1.05s; }
+  .foto-oficial > div > * { animation: comemorar 1.5s ease-in-out infinite; }
+  .foto-oficial > div > :nth-child(even) { animation-delay: -.6s; }
+  .foto-oficial > div > :nth-child(3n) { animation-delay: -1.05s; }
   @keyframes comemorar { 0%, 45%, 100% { transform: none; } 6% { transform: scaleY(.96); } 24% { transform: translateY(-16px); } }
   #confete i { animation: cair 3.6s linear forwards; }
   @keyframes cair { to { transform: translateY(110vh) rotate(900deg); } }
@@ -818,16 +821,36 @@ function montar(nome, veste, pose = 'drible', espelho = false) {
   return montados.get(chave);
 }
 const VESTES = [];
-function boneco(nome, veste, pose = 'drible') {
+function boneco(nome, veste, pose = 'drible', medalha = false) {
   let v = VESTES.indexOf(veste);
   if (v < 0) v = VESTES.push(veste) - 1;
-  return `<canvas class="boneco" width="${L_BONECO}" height="${A_BONECO}" data-nome="${esc(nome)}" data-veste="${v}" data-pose="${pose}" aria-hidden="true"></canvas>`;
+  return `<canvas class="boneco" width="${L_BONECO}" height="${A_BONECO}" data-nome="${esc(nome)}" data-veste="${v}" data-pose="${pose}"${medalha ? ' data-medalha' : ''} aria-hidden="true"></canvas>`;
+}
+// Fita e medalha de ouro no peito, para o corpo de frente.
+function pendurarMedalha(x) {
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  for (const [cor, grossura] of [['#1d130d', 9], ['#d8401f', 6.5], ['#fff', 1.8]]) {
+    x.strokeStyle = cor; x.lineWidth = grossura;
+    x.beginPath(); x.moveTo(149, 166); x.quadraticCurveTo(157, 188, 174, 203); x.quadraticCurveTo(191, 188, 199, 166); x.stroke();
+  }
+  const ouro = x.createLinearGradient(160, 196, 188, 226);
+  ouro.addColorStop(0, '#fff0a8'); ouro.addColorStop(0.5, '#f0b429'); ouro.addColorStop(1, '#a86a10');
+  x.fillStyle = ouro; x.strokeStyle = '#7a4a08'; x.lineWidth = 2;
+  x.beginPath(); x.arc(174, 211, 14.5, 0, 7); x.fill(); x.stroke();
+  x.lineWidth = 1.5; x.beginPath(); x.arc(174, 211, 10.5, 0, 7); x.stroke();
+  x.fillStyle = '#7a4a08'; x.font = '800 16px "Barlow Condensed", "Arial Narrow", Arial, sans-serif'; x.textAlign = 'center';
+  x.fillText('1', 174, 216.5);
 }
 // Os bonecos entram na página como telas vazias e são pintados em seguida.
 new MutationObserver(() => {
   for (const c of document.querySelectorAll('canvas.boneco:not([data-ok])')) {
     c.dataset.ok = '1';
-    montar(c.dataset.nome, VESTES[c.dataset.veste], c.dataset.pose).then((pronto) => { if (pronto) c.getContext('2d').drawImage(pronto, 0, 0); });
+    montar(c.dataset.nome, VESTES[c.dataset.veste], c.dataset.pose).then((pronto) => {
+      if (!pronto) return;
+      const x = c.getContext('2d');
+      x.drawImage(pronto, 0, 0);
+      if ('medalha' in c.dataset) pendurarMedalha(x);
+    });
   }
 }).observe(document.body, { childList: true, subtree: true });
 
@@ -1069,6 +1092,27 @@ function trofeu(x, mvp) {
   x.fillStyle = '#d8641f'; x.beginPath(); x.arc(0, -76, 15, 0, 7); x.fill();
   x.strokeStyle = '#1d130d'; x.lineWidth = 1.6;
   x.beginPath(); x.arc(0, -76, 15, 0, 7); x.moveTo(-15, -76); x.lineTo(15, -76); x.moveTo(0, -91); x.lineTo(0, -61); x.stroke();
+}
+// A taça do campeão: bola de ouro sobre um cálice trançado. Base em (0, 0), 150 de altura.
+function tacaCampea(x) {
+  const ouro = x.createLinearGradient(-42, 0, 42, 0);
+  for (const [onde, cor] of [[0, '#9a5f0c'], [0.28, '#ffe79a'], [0.55, '#f0b429'], [1, '#875006']]) ouro.addColorStop(onde, cor);
+  x.lineJoin = x.lineCap = 'round';
+  x.fillStyle = '#1d130d'; x.beginPath(); x.roundRect(-30, -16, 60, 16, 3); x.fill();
+  x.fillStyle = ouro; x.fillRect(-24, -22, 48, 7); x.fillRect(-15, -12, 30, 7);
+  const calice = new Path2D('M-9-22C-14-44-10-52-20-66S-37-88-38-100H38C37-88 30-80 20-66S14-44 9-22z');
+  x.fill(calice);
+  x.save(); x.clip(calice);
+  x.strokeStyle = '#8d5408'; x.lineWidth = 2;
+  for (let i = -5; i <= 5; i++) for (const s of [-1, 1]) { x.beginPath(); x.moveTo(i * 9, -22); x.quadraticCurveTo(i * 13, -60, i * 13 + s * 34, -100); x.stroke(); }
+  x.restore();
+  const bola = x.createRadialGradient(-10, -128, 3, 0, -116, 34);
+  bola.addColorStop(0, '#fffbe0'); bola.addColorStop(0.35, '#ffd75e'); bola.addColorStop(1, '#a5670d');
+  x.fillStyle = bola; x.beginPath(); x.arc(0, -117, 31, 0, 7); x.fill();
+  x.strokeStyle = '#8d5408'; x.lineWidth = 2.2;
+  x.beginPath(); x.arc(0, -117, 31, 0, 7); x.moveTo(-31, -117); x.quadraticCurveTo(0, -107, 31, -117);
+  x.moveTo(0, -148); x.quadraticCurveTo(10, -117, 0, -86); x.moveTo(-21, -140); x.quadraticCurveTo(-4, -117, -21, -94); x.moveTo(21, -140); x.quadraticCurveTo(12, -117, 21, -94); x.stroke();
+  x.fillStyle = ouro; x.beginPath(); x.roundRect(-41, -103, 82, 8, 4); x.fill(); x.lineWidth = 1.2; x.stroke();
 }
 function cerimonia(agora) {
   const c = premiacao;
@@ -1373,7 +1417,14 @@ function desenharFim(p) {
   if (!festa) {
     festa = true;
     const q = p.times.find((t) => t.id === primeiros[0].id).quinteto;
-    $('foto-oficial').innerHTML = `<svg viewBox="0 52 600 278" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${CHAO}</svg><div>${POSICOES.map(([id]) => boneco(q[id].nome, timeDe(primeiros[0].id), 'festa')).join('')}</div>`;
+    $('foto-oficial').innerHTML = `<svg viewBox="0 52 600 278" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${CHAO}</svg><div>${POSICOES.map(([id], i) => {
+      const quem = (pose) => boneco(q[id].nome, timeDe(primeiros[0].id), pose, true);
+      return i === 2 ? `<div class="capitao"><canvas id="taca" width="300" height="480" aria-hidden="true"></canvas>${quem('trofeu')}</div>` : quem('festa');
+    }).join('')}</div>`;
+    const x = $('taca').getContext('2d');
+    x.translate(150, 474);
+    x.scale(3, 3);
+    tacaCampea(x);
     soltarConfete();
   }
   por('craque', craque(p));
