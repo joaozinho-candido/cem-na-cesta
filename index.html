@@ -136,7 +136,7 @@ legend { font: 800 32px/1 var(--t); padding: 0; margin-bottom: 12px; }
 #barra { height: 100%; background: var(--tinta); transform-origin: left; }
 #segundos { font: 800 46px/1 var(--t); min-width: 1.1em; min-height: 46px; text-align: right; }
 .acabando #barra { background: #fff; }
-.figurinha { position: relative; display: grid; grid-template-columns: 46% 1fr; height: 250px; background: #fff; border-radius: 12px; overflow: hidden; margin-top: 8px; }
+.figurinha { position: relative; display: grid; grid-template-columns: 46% 1fr; height: 312px; background: #fff; border-radius: 12px; overflow: hidden; margin-top: 8px; }
 .figurinha .frente { min-width: 0; min-height: 0; background: var(--cor); }
 .figurinha .dados { display: flex; flex-direction: column; justify-content: center; padding: 12px 12px 12px 16px; min-width: 0; gap: 4px; }
 .figurinha .pos { font-weight: 700; color: var(--ferrugem); }
@@ -145,6 +145,14 @@ legend { font: 800 32px/1 var(--t); padding: 0; margin-bottom: 12px; }
 .figurinha .clube { color: var(--apagado); line-height: 1.25; }
 .figurinha .nota { font-size: 58px; margin-top: 6px; display: flex; align-items: baseline; gap: 6px; }
 .figurinha .nota small { font: 600 16px/1 Barlow, Arial, sans-serif; letter-spacing: 0; color: var(--apagado); }
+.figurinha .dados.com-boneco { justify-content: flex-start; padding-bottom: 0; }
+.figurinha .base { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 4px; }
+.figurinha .base .nota { flex-direction: column; align-items: flex-start; gap: 2px; margin: 0 0 14px; }
+.figurinha .base > .clube { margin-bottom: 14px; }
+.figurinha .boneco { width: 94px; height: 141px; flex: none; margin: 0 -14px -4px -12px; }
+.boneco { display: block; object-fit: contain; }
+.arena { position: relative; border: 3px solid var(--tinta); border-radius: 12px; overflow: hidden; background: #2a1c14; }
+.arena canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .figurinha.misterio { background: var(--tinta); color: #fff; }
 .figurinha.misterio .pos { color: var(--ouro); }
 .figurinha.misterio .nota { font-size: 44px; flex-wrap: wrap; row-gap: 0; }
@@ -172,6 +180,8 @@ legend { font: 800 32px/1 var(--t); padding: 0; margin-bottom: 12px; }
 .vaga { border: 2px dashed #a99b90; border-radius: 10px; height: 154px; font-size: 13px; line-height: 1.12; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow: hidden; position: relative; }
 .vaga.cheia { border: 2px solid var(--tinta); justify-content: flex-start; }
 .vaga.agora { border: 3px solid var(--tinta); background: var(--bola); }
+button.vaga { font-family: inherit; color: inherit; background: #fff; padding: 0; cursor: pointer; width: 100%; }
+.vaga .troca { position: absolute; right: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--bola); border: 2px solid var(--tinta); }
 .vaga .retrato { height: 82px; flex: none; }
 .vaga .n { position: absolute; left: 0; top: 58px; background: var(--tinta); color: #fff; font: 800 21px/1 var(--t); padding: 2px 6px 3px; }
 .vaga strong { font-weight: 700; overflow-wrap: anywhere; padding: 4px 2px 0; flex: 1; max-height: 34px; overflow: hidden; }
@@ -199,12 +209,13 @@ legend { font: 800 32px/1 var(--t); padding: 0; margin-bottom: 12px; }
 .estilos { font-weight: 600; font-size: 15px; line-height: 1.2; }
 #jogo { padding-bottom: 48px; }
 .placarzao { border-radius: 16px; padding: 14px 14px 18px; }
-.duelo { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; text-align: center; margin: 12px 0 4px; }
+.duelo { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; text-align: center; margin: 8px 0 10px; }
 .duelo .lado { min-width: 0; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
-.duelo .lado .escudo { width: 54px; height: 62px; display: block; margin: 0 auto 6px; }
-.duelo .lado small { display: block; font-weight: 600; margin-top: 3px; }
-.duelo .pontos { font-size: clamp(54px, 16vw, 84px); white-space: nowrap; }
+.duelo .lado .escudo { width: 40px; height: 46px; display: block; margin: 0 auto 4px; }
+.duelo .lado small { display: block; font-weight: 600; margin-top: 2px; min-height: 2.3em; }
+.duelo .pontos { font-size: clamp(50px, 15vw, 76px); white-space: nowrap; }
 .duelo .pontos i { font-style: normal; opacity: .45; padding: 0 4px; }
+#quadra { display: block; width: 100%; height: auto; }
 .cesta { background: #fff; border-radius: 10px; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 6px 14px 6px 6px; font-weight: 600; line-height: 1.2; margin-top: 10px; }
 .cesta .retrato { width: 46px; height: 54px; border-radius: 6px; flex: none; }
 .cesta > :not(.retrato):first-child { margin-left: 8px; }
@@ -234,7 +245,7 @@ legend { font: 800 32px/1 var(--t); padding: 0; margin-bottom: 12px; }
 .campeao { font-size: clamp(60px, 17vw, 124px); overflow-wrap: anywhere; }
 .podio .time-campeao { font-size: 19px; font-weight: 600; margin: 6px 0 18px; }
 .foto-oficial { display: grid; grid-template-columns: repeat(5, 1fr); max-width: 760px; margin: 0 auto; gap: 5px; }
-.foto-oficial .retrato { height: clamp(112px, 26vw, 230px); border-radius: 10px 10px 0 0; }
+.foto-oficial .boneco { width: 100%; height: clamp(108px, 30vw, 230px); }
 .final { padding: 14px 0 22px; border-top: 3px solid var(--tinta); }
 .final header { display: flex; align-items: center; gap: 12px; }
 .final header .lugar { font: 800 32px/1 var(--t); }
@@ -374,7 +385,7 @@ legend { font: 800 32px/1 var(--t); padding: 0; margin-bottom: 12px; }
       </section>
     </div>
     <div class="mesa">
-      <section><h2 class="com-escudo" id="titulo-quinteto"></h2><div class="album" id="album"></div><p class="dica" id="tatica-leilao"></p></section>
+      <section><h2 class="com-escudo" id="titulo-quinteto"></h2><div class="album" id="album"></div><p class="dica" id="dica-troca">Quem tem as setas joga em duas posições. Toque para trocar.</p><p class="dica" id="tatica-leilao"></p></section>
       <section><h2>Adversários</h2><div id="rivais"></div></section>
       <section><h2>O que já aconteceu</h2><ul id="historico"></ul></section>
     </div>
@@ -395,7 +406,9 @@ legend { font: 800 32px/1 var(--t); padding: 0; margin-bottom: 12px; }
   <div class="topo"><span class="marca"><i class="moeda" aria-hidden="true"></i>Cem na Cesta</span><button type="button" data-sair>Sair</button></div>
   <div class="duas">
     <div>
-      <section class="placarzao quadra" id="painel"></section>
+      <section class="placarzao quadra"><div id="painel"></div>
+        <div class="arena" id="arena"><svg id="quadra" viewBox="0 52 600 278" role="img" aria-label="Quadra com os dois quintetos jogando"></svg><canvas id="gente" width="1200" height="556" aria-hidden="true"></canvas></div>
+        <div id="lance-atual"></div></section>
       <section class="bloco"><h2 id="titulo-tatica"></h2><div class="taticas" id="taticas-jogo"></div>
         <p class="dica">Cada tática leva vantagem sobre outra. Troque quando quiser.</p>
         <button class="botao forte" id="pronto" type="button" style="width:100%;margin-top:12px">Estou pronto</button></section>
@@ -478,6 +491,7 @@ function tratar(msg) {
     if (modoPedido) mandar({ t: 'configurar', modo: modoPedido });
     modoPedido = null;
   } else if (msg.t === 'estado') {
+    ouvir(estado, msg);
     estado = msg;
     if (msg.partida) prazoLocal = performance.now() + msg.partida.restaMs;
     desenhar();
@@ -622,18 +636,115 @@ function quadroCamisa(veste, iniciais) {
   const fundo = veste === SEM_CLUBE ? '#ffe3c7' : claro ? (a === '#ffffff' ? '#d9d2cc' : '#efe9e4') : b;
   return `<svg class="retrato" style="--cor:${fundo}" viewBox="0 0 150 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${camisa(veste, iniciais).replace('class="camisa"', 'x="24" y="32" width="102" height="118"')}</svg>`;
 }
+const SETAS = '<svg class="troca" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h12l-3-3M19 15H7l3 3" fill="none" stroke="#1d130d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+// ---- Bonequinhos ----
+// Estatuetas prontas em bonecos/. O corpo vem em camadas brancas (camisa, calção e
+// gola) que são pintadas aqui com as cores do time.
+let BONECOS = {};
+fetch('/bonecos.json').then((r) => r.json()).then((b) => { BONECOS = b; loteNaTela = ''; if (estado) desenhar(); }).catch(() => {});
+const L_BONECO = 320, A_BONECO = 480;
+const imagens = new Map();
+function imagem(arquivo) {
+  if (!imagens.has(arquivo)) {
+    const img = new Image();
+    imagens.set(arquivo, new Promise((ok) => {
+      img.onload = () => ok(img);
+      img.onerror = () => { imagens.delete(arquivo); ok(null); };
+      img.src = `/bonecos/${arquivo}.webp`;
+    }));
+  }
+  return imagens.get(arquivo);
+}
+function tela(l = L_BONECO, a = A_BONECO) {
+  const c = document.createElement('canvas');
+  c.width = l; c.height = a;
+  return [c, c.getContext('2d')];
+}
+function pintarPano(sombra, pintar) {
+  const [c, x] = tela();
+  pintar(x);
+  x.globalCompositeOperation = 'multiply';
+  x.drawImage(sombra, 0, 0);
+  x.globalCompositeOperation = 'destination-in';
+  x.drawImage(sombra, 0, 0);
+  return c;
+}
+function estampa(x, veste, espelho) {
+  const [a, b, n] = veste.cores;
+  const X = 110, Y = 178, L = 108, A = 146; // onde fica a camisa na imagem
+  x.fillStyle = a; x.fillRect(0, 0, L_BONECO, A_BONECO);
+  x.fillStyle = b;
+  if (veste.desenho === 'listras') for (let i = 0; i < 4; i++) x.fillRect(X + L * (0.08 + i * 0.24), Y, L * 0.12, A);
+  if (veste.desenho === 'faixas') for (let i = 0; i < 4; i++) x.fillRect(X, Y + A * (0.13 + i * 0.25), L, A * 0.125);
+  if (veste.desenho === 'metade') x.fillRect(X + L / 2, Y, L, A);
+  if (veste.desenho === 'diagonal') { x.beginPath(); x.moveTo(X, Y); x.lineTo(X + L * 0.26, Y); x.lineTo(X + L, Y + A * 0.8); x.lineTo(X + L, Y + A); x.lineTo(X + L * 0.88, Y + A); x.lineTo(X, Y + A * 0.2); x.fill(); }
+  if (!veste.sigla) return;
+  x.save();
+  x.translate(171, 232);
+  if (espelho) x.scale(-1, 1);
+  const letras = veste.sigla.slice(0, 4);
+  x.font = `800 ${letras.length > 3 ? 27 : 34}px "Barlow Condensed", "Arial Narrow", Arial, sans-serif`;
+  x.textAlign = 'center';
+  x.lineWidth = 6; x.lineJoin = 'round';
+  x.strokeStyle = veste.desenho === 'lisa' ? a : (n === a || n === b ? '#1d130d' : a);
+  x.strokeText(letras, 0, 0);
+  x.fillStyle = n; x.fillText(letras, 0, 0);
+  x.restore();
+}
+const montados = new Map();
+// Devolve uma promessa com o boneco pronto. Espelho: olhando para a esquerda.
+function montar(nome, veste, pose = 'parado', espelho = false) {
+  const chave = [nome, veste.desenho, veste.cores, veste.sigla, pose, espelho].join('|');
+  if (!montados.has(chave)) {
+    if (montados.size > 400) montados.clear();
+    const [tom, cabeca] = BONECOS[nome] || [0, 'sem-pintura'];
+    const partes = ['short', 'camisa', 'gola', String(tom)].map((c) => imagem(`corpo-${pose}-${c}`));
+    montados.set(chave, Promise.all([...partes, imagem(cabeca)]).then((imgs) => {
+      if (imgs.includes(null)) { montados.delete(chave); return null; }
+      const [short, camisa, gola, pele, rosto] = imgs;
+      const [a, b, n] = veste.cores;
+      const [c, x] = tela();
+      if (espelho) { x.translate(L_BONECO, 0); x.scale(-1, 1); }
+      const camadas = [
+        pintarPano(short, (y) => { y.fillStyle = veste.desenho === 'lisa' ? a : b; y.fillRect(0, 0, L_BONECO, A_BONECO); }),
+        pintarPano(camisa, (y) => estampa(y, veste, espelho)),
+        pintarPano(gola, (y) => { y.fillStyle = b === a ? n : b; y.fillRect(0, 0, L_BONECO, A_BONECO); }), pele];
+      // Duas passadas fecham as emendas entre as camadas.
+      for (const camada of [...camadas, ...camadas]) x.drawImage(camada, 0, 0);
+      x.drawImage(rosto, 0, 0);
+      return c;
+    }));
+  }
+  return montados.get(chave);
+}
+const VESTES = [];
+function boneco(nome, veste) {
+  let v = VESTES.indexOf(veste);
+  if (v < 0) v = VESTES.push(veste) - 1;
+  return `<canvas class="boneco" width="${L_BONECO}" height="${A_BONECO}" data-nome="${esc(nome)}" data-veste="${v}" aria-hidden="true"></canvas>`;
+}
+// Os bonecos entram na página como telas vazias e são pintados em seguida.
+new MutationObserver(() => {
+  for (const c of document.querySelectorAll('canvas.boneco:not([data-ok])')) {
+    c.dataset.ok = '1';
+    montar(c.dataset.nome, VESTES[c.dataset.veste]).then((pronto) => { if (pronto) c.getContext('2d').drawImage(pronto, 0, 0); });
+  }
+}).observe(document.body, { childList: true, subtree: true });
+
 const VULTO = `<svg class="retrato" style="--cor:#35271f" viewBox="0 0 150 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="#5b4a40"><path d="M62 78h26v28q-13 12-26 0z"/><path d="M75 18c21 0 30 14 29 33-1 22-13 38-29 38S47 73 46 51c-1-19 8-33 29-33z"/></g><path d="M14 150C16 118 30 106 52 101Q75 116 98 101C120 106 134 118 136 150z" fill="#1d130d"/><path d="M52 101Q75 122 98 101" fill="none" stroke="#ffd257" stroke-width="6"/><text x="75" y="70" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,Arial,sans-serif" font-weight="800" font-size="52" fill="#ffd257">?</text></svg>`;
 function retrato(nome, clube) {
   const f = FOTOS[nome];
   const iniciais = nome.split(' ').map((x) => x[0]).slice(0, 2).join('');
   return f ? `<img class="retrato" src="/fotos/${f[0]}" alt="" decoding="async">` : quadroCamisa(clubeDe(clube), esc(iniciais));
 }
+const nomesPos = (l) => (l.posicoes || [l.pos]).map((p) => NOME_POS[p]).join(' ou ');
 function htmlFigurinha(l) {
   if (l.nome) {
-    return `<div class="frente">${retrato(l.nome, l.time)}</div><div class="dados"><span class="pos">${NOME_POS[l.pos]}</span><div class="quem titulo${/[^\s-]{10,}/.test(l.nome) ? ' longo' : ''}">${esc(l.nome)}</div>
-      <div class="clube">${esc(l.time)}</div><div class="estilos">${nomesEstilos(l)}</div>${l.nota ? `<div class="nota titulo num">${l.nota}<small>de nota</small></div>` : '<div class="clube">Nota escondida</div>'}</div>`;
+    return `<div class="frente">${retrato(l.nome, l.time)}</div><div class="dados com-boneco"><span class="pos">${nomesPos(l)}</span><div class="quem titulo${/[^\s-]{10,}/.test(l.nome) ? ' longo' : ''}">${esc(l.nome)}</div>
+      <div class="clube">${esc(l.time)}</div><div class="estilos">${nomesEstilos(l)}</div><div class="base">${l.nota ? `<div class="nota titulo num">${l.nota}<small>de nota</small></div>` : '<div class="clube">Nota escondida</div>'}${boneco(l.nome, clubeDe(l.time))}</div></div>`;
   }
-  return `<div class="frente">${VULTO}</div><div class="dados"><span class="pos">${NOME_POS[l.pos]}</span><div class="quem titulo">Começa com&nbsp;${esc(l.letra)}</div>
+  return `<div class="frente">${VULTO}</div><div class="dados"><span class="pos">${nomesPos(l)}</span><div class="quem titulo">Começa com&nbsp;${esc(l.letra)}</div>
     ${l.faixa ? `<div class="nota titulo num">${l.faixa[0]} a ${l.faixa[1]}<small>de nota</small></div>` : ''}<div class="clube">Misterioso até a venda</div></div>`;
 }
 
@@ -666,19 +777,24 @@ function desenharLeilao(p) {
   $('passar').disabled = vendido || !eu.precisa || eu.passou || p.lider === estado.voce;
   $('moedas').innerHTML = moedas(eu.moedas);
   $('recado').textContent = vendido ? 'Martelo batido.'
-    : !eu.precisa ? `Você já tem ${NOME_POS[l.pos].toLowerCase()}.`
+    : !eu.precisa ? 'Este jogador não cabe no seu quinteto.'
     : p.lider === estado.voce ? 'O maior lance é seu.'
     : eu.passou ? 'Você passou neste jogador.'
     : !eu.podeAgir ? 'Seus NBAzitos não cobrem este lance.'
+    : eu.mudancas.length ? `Se levar, ${eu.mudancas.map((m) => `${m.nome} vai para ${NOME_POS[m.para].toLowerCase()}`).join(' e ')}. Máximo: ${eu.maximo}.`
     : `Seu lance máximo agora é ${eu.maximo}.`;
 
   const meu = timeDe(estado.voce);
   $('titulo-quinteto').innerHTML = `${escudo(meu)}<span>Seu quinteto</span>`;
-  $('album').innerHTML = POSICOES.map(([id, nome]) => {
+  por('album', POSICOES.map(([id, nome]) => {
     const j = eu.quinteto[id];
-    return j ? `<div class="vaga cheia">${retrato(j.nome, j.time)}${j.nota ? `<b class="n num">${j.nota}</b>` : ''}<strong>${esc(j.nome)}</strong><span>${moedas(j.preco)}</span></div>`
-      : `<div class="vaga${id === l.pos ? ' agora' : ''}"><strong>${nome}</strong></div>`;
-  }).join('');
+    if (!j) return `<div class="vaga${!vendido && l.posicoes.includes(id) ? ' agora' : ''}"><strong>${nome}</strong></div>`;
+    const dentro = `${retrato(j.nome, j.time)}${j.nota ? `<b class="n num">${j.nota}</b>` : ''}<strong>${esc(j.nome)}</strong><span>${moedas(j.preco)}</span>`;
+    const outra = j.posicoes.find((x) => x !== id);
+    const troca = outra && (!eu.quinteto[outra] || eu.quinteto[outra].posicoes.includes(id));
+    return troca ? `<button type="button" class="vaga cheia" data-mover="${id}" title="Mudar para ${NOME_POS[outra].toLowerCase()}">${dentro}${SETAS}<span class="so-leitor">Mudar para ${NOME_POS[outra].toLowerCase()}</span></button>` : `<div class="vaga cheia">${dentro}</div>`;
+  }).join(''));
+  $('dica-troca').hidden = !$('album').querySelector('[data-mover]');
 
   const minha = TATICAS.find((t) => t.id === estado.tatica);
   $('tatica-leilao').textContent = `Sua tática: ${minha.nome}.${minha.estilo ? ` Procure jogadores com o estilo ${ESTILOS[minha.estilo]}.` : ''}`;
@@ -686,7 +802,7 @@ function desenharLeilao(p) {
   $('rivais').innerHTML = p.times.filter((t) => t.id !== estado.voce).map((t) => {
     const g = lugar(t.id);
     const nota = g.ausente ? 'bot jogando no lugar' : !g.conectado ? 'caiu, esperando voltar' : g.bot ? 'bot' : '';
-    const agora = vendido ? '' : !t.precisa ? 'já tem' : t.passou ? 'passou' : t.id === p.lider ? 'maior lance' : '';
+    const agora = vendido ? '' : !t.precisa ? 'sem vaga' : t.passou ? 'passou' : t.id === p.lider ? 'maior lance' : '';
     return `<div class="rival${t.id === p.lider ? ' lidera' : ''}"><header><span class="com-escudo">${escudo(timeDe(t.id))}<span>${esc(g.nome)} <small>${[esc(timeDe(t.id).nome), nota, agora].filter(Boolean).join(', ')}</small></span></span><span class="num">${moedas(t.moedas)}</span></header><ul>${
       POSICOES.map(([id, nome]) => { const j = t.quinteto[id]; return j ? `<li>${retrato(j.nome, j.time)}${j.nota ? `<b class="num">${j.nota}</b>` : ''}${esc(j.nome)}</li>` : `<li class="vazia">${nome}</li>`; }).join('')}</ul></div>`;
   }).join('');
@@ -727,19 +843,27 @@ function desenharJogo(p) {
   $('titulo-tatica').textContent = p.fase === 'tatica' ? 'Escolha a sua tática' : 'Sua tática';
   desenharTaticas('taticas-jogo', eu.quinteto);
 
+  $('arena').hidden = p.fase === 'tatica';
   if (p.fase === 'tatica') {
+    quadra.chave = null;
+    // Já vai buscando os bonecos que vão entrar em quadra.
+    for (const q of p.times) for (const j of Object.values(q.quinteto)) montar(j.nome, timeDe(q.id));
+    por('lance-atual', '');
     por('painel', `<div class="contagem"><span>Leilão encerrado</span></div><p class="titulo" style="font-size:52px;margin:8px 0">Quinteto fechado!</p>
       <p>Os jogos começam em <b class="num" data-relogio></b> segundos, ou quando todos estiverem prontos.</p>`);
   } else {
+    prepararQuadra(p, jogo);
+    const { pa, pb, jogada } = quadra.placar;
     const lado = (id) => `<div class="lado">${escudo(timeDe(id))}${nome(id)}<small>${nomeTatica(time(id).tatica)}</small></div>`;
-    const cesta = jogo.cesta && Object.values(time(jogo.cesta.id).quinteto).find((j) => j.nome === jogo.cesta.nome);
-    const venceu = jogo.pa > jogo.pb ? jogo.a : jogo.b;
+    const quem = jogada && Object.values(time(jogada.id).quinteto).find((j) => j.nome === jogada.nome);
+    const venceu = pa > pb ? jogo.a : jogo.b;
+    const feito = jogada && (jogada.enterrada ? 'enterrou!' : jogada.pontos ? `fez cesta de ${jogada.pontos}` : 'errou o arremesso');
     const lance = p.fase === 'intervalo' ? `<b>${venceu === eu.id ? 'Você venceu' : `${nome(venceu)} venceu`}${jogo.prorrogacao ? ' na prorrogação' : ''}!</b>`
-      : cesta ? `${retrato(cesta.nome, cesta.time)}<span><b>${esc(cesta.nome)}</b> fez cesta de ${jogo.cesta.pontos}</span>` : '<span>Bola ao alto!</span>';
+      : quem ? `${retrato(quem.nome, quem.time)}<span><b>${esc(quem.nome)}</b> ${feito}</span>` : '<span>Bola ao alto!</span>';
     por('painel', `<div class="contagem"><span>${c.etapa}</span><span>${p.fase === 'intervalo' ? 'Fim de jogo' : `${c.quarto}º quarto`}</span></div>
       ${meuJogo ? '' : '<p>Você não joga agora. Acompanhe:</p>'}
-      <div class="duelo">${lado(jogo.a)}<div class="pontos titulo num">${jogo.pa}<i>x</i>${jogo.pb}</div>${lado(jogo.b)}</div>
-      <div class="cesta">${lance}</div>
+      <div class="duelo">${lado(jogo.a)}<div class="pontos titulo num">${pa}<i>x</i>${pb}</div>${lado(jogo.b)}</div>`);
+    por('lance-atual', `<div class="cesta">${lance}</div>
       ${c.serie ? `<p class="serie">Série: ${nome(c.serie.a)} ${c.serie.va} x ${c.serie.vb} ${nome(c.serie.b)}. Quem vencer 4 leva.</p>` : ''}
       <div class="velocidade"><span>Velocidade${dono ? '' : ' (dono da sala)'}</span>${[1, 2, 4].map((v) => `<button type="button" class="opcao" data-velocidade="${v}" aria-pressed="${v === p.velocidade}"${dono ? '' : ' disabled'}><b>${v}x</b></button>`).join('')}</div>`);
   }
@@ -759,6 +883,242 @@ function desenharJogo(p) {
   por('tabela', `<tr><th>Time</th><th>V</th><th>D</th><th>Saldo</th></tr>${c.tabela.map((l) => `<tr class="${l.id === eu.id ? 'eu' : ''}"><td><span class="com-escudo">${escudo(timeDe(l.id))}<span>${nome(l.id)}</span></span></td><td class="num">${l.v}</td><td class="num">${l.d}</td><td class="num">${l.saldo > 0 ? '+' : ''}${l.saldo}</td></tr>`).join('')}`);
 }
 
+// ---- Sons ----
+// Feitos na hora pelo navegador, sem arquivos de áudio.
+let audio = null;
+let somLigado = memoria.ler('som') !== 'nao';
+// O navegador só libera som depois do primeiro toque na página.
+for (const tipo of ['pointerdown', 'keydown']) {
+  addEventListener(tipo, () => {
+    if (!somLigado) return;
+    audio ||= window.AudioContext && new AudioContext();
+    if (audio?.state === 'suspended') audio.resume();
+  });
+}
+function nota(freq, inicio = 0, dura = 0.12, forma = 'triangle', volume = 0.2, ate = freq) {
+  const t = audio.currentTime + inicio;
+  const onda = audio.createOscillator(), ganho = audio.createGain();
+  onda.type = forma;
+  onda.frequency.setValueAtTime(freq, t);
+  onda.frequency.exponentialRampToValueAtTime(ate, t + dura);
+  ganho.gain.setValueAtTime(volume, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dura);
+  onda.connect(ganho).connect(audio.destination);
+  onda.start(t);
+  onda.stop(t + dura);
+}
+function chiado(inicio, dura, freq, volume) {
+  const t = audio.currentTime + inicio;
+  const dados = audio.createBuffer(1, Math.ceil(audio.sampleRate * dura), audio.sampleRate);
+  const canal = dados.getChannelData(0);
+  for (let i = 0; i < canal.length; i++) canal[i] = (Math.random() * 2 - 1) * (1 - i / canal.length);
+  const fonte = audio.createBufferSource(), filtro = audio.createBiquadFilter(), ganho = audio.createGain();
+  fonte.buffer = dados;
+  filtro.type = 'bandpass';
+  filtro.frequency.value = freq;
+  ganho.gain.value = volume;
+  fonte.connect(filtro).connect(ganho).connect(audio.destination);
+  fonte.start(t);
+}
+const SONS = {
+  // Quanto mais caro, mais agudo.
+  lance: (valor) => { const f = 480 + Math.min(valor, 80) * 7; nota(f, 0, 0.09, 'square', 0.09); nota(f * 1.5, 0.08, 0.16, 'square', 0.09); },
+  passar: () => nota(260, 0, 0.16, 'triangle', 0.16, 170),
+  novo: () => nota(660, 0, 0.08, 'sine', 0.1),
+  vendido: () => { for (const t of [0, 0.17]) { nota(170, t, 0.14, 'sine', 0.5, 70); chiado(t, 0.05, 1800, 0.5); } nota(784, 0.36, 0.25); nota(1047, 0.46, 0.35); },
+  sobrou: () => { nota(330, 0, 0.18, 'triangle', 0.2, 290); nota(247, 0.19, 0.35, 'triangle', 0.2, 185); },
+  misterio: () => [523, 659, 784, 1047].forEach((f, i) => nota(f, 0.4 + i * 0.09, 0.22, 'sine', 0.2)),
+  tique: () => nota(980, 0, 0.05, 'square', 0.06),
+  cesta: () => { chiado(0, 0.28, 3200, 0.35); nota(620, 0.05, 0.12, 'sine', 0.1, 880); },
+  enterrada: () => { nota(120, 0, 0.25, 'sine', 0.5, 50); chiado(0, 0.3, 900, 0.5); },
+  aro: () => { nota(410, 0, 0.2, 'square', 0.05); nota(617, 0, 0.14, 'square', 0.04); },
+  apito: () => { nota(2300, 0, 0.32, 'square', 0.04, 2450); nota(2380, 0, 0.32, 'square', 0.04, 2300); },
+  campeao: () => [523, 523, 523, 698, 880, 1047].forEach((f, i) => nota(f, [0, 0.13, 0.26, 0.4, 0.6, 0.8][i], i === 5 ? 0.7 : 0.18, 'square', 0.09)),
+};
+function tocar(nome, valor) {
+  if (!somLigado || !audio || audio.state !== 'running' || document.hidden) return;
+  SONS[nome](valor);
+}
+// Compara o que mudou entre dois avisos do servidor e escolhe o som.
+function ouvir(antes, depois) {
+  const a = antes?.codigo === depois.codigo && antes.partida, d = depois.partida;
+  if (!a || !d) return;
+  if (d.fase === 'vendido' && a.fase === 'leilao') {
+    if (d.lider && d.lance !== a.lance) tocar('lance', d.lance);
+    tocar(d.lider ? 'vendido' : 'sobrou');
+    if (d.lote.misterio) tocar('misterio');
+  } else if (d.fase === 'leilao') {
+    if (a.lote?.numero !== d.lote.numero) tocar('novo');
+    else if (d.lance !== a.lance) tocar('lance', d.lance);
+    else if (d.times.some((t, i) => t.passou && !a.times[i].passou)) tocar('passar');
+  } else if (d.fase !== a.fase) {
+    if (d.fase === 'fim') tocar('campeao');
+    else tocar('apito');
+  }
+}
+function pintarSom() {
+  for (const b of document.querySelectorAll('[data-som]')) {
+    b.innerHTML = `<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="${somLigado ? 'M16.5 8.5q3 3.5 0 7M19 5.5q6 6.5 0 13' : 'M16 9l6 6M22 9l-6 6'}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+    b.title = somLigado ? 'Desligar o som' : 'Ligar o som';
+    b.setAttribute('aria-label', b.title);
+  }
+}
+for (const sair of document.querySelectorAll('.topo [data-sair]')) {
+  sair.insertAdjacentHTML('beforebegin', '<button type="button" data-som style="margin-left:auto;min-width:44px;display:grid;place-items:center"></button>');
+}
+pintarSom();
+
+// ---- Quadra animada ----
+// O servidor diz qual foi a jogada; aqui ela só é encenada. O placar espera a bola cair.
+const quadra = { chave: null, placar: {}, bonecos: [], cena: null, rastro: [] };
+const PARADO = matchMedia('(prefers-reduced-motion: reduce)');
+const ARO_Y = 120;
+// Distância até a cesta e altura na tela de cada posição no ataque.
+const LUGARES = { ARM: [262, 240], ALA_ARM: [205, 178], ALA: [172, 314], ALA_PIV: [100, 184], PIV: [66, 276] };
+const tabela = (x, dir) => `<path d="M${x - dir * 32} 212V96l${dir * 24}-10" stroke="#1d130d" stroke-width="7" fill="none"/><path d="M${x - dir * 14} 62l${dir * 12} 10v60l${-dir * 12}-10z" fill="#fff" stroke="#f58220" stroke-width="3"/><path d="M${x - dir * 2} 121l${dir * 5} 24h${dir * 12}l${dir * 5}-24M${x + dir * 4} 145l${dir * 14}-22M${x + dir * 14} 145L${x} 123" stroke="#fff" stroke-width="1.8" fill="none"/><path d="M${x - dir * 5} ${ARO_Y}h${dir * 29}" stroke="#d8401f" stroke-width="5" stroke-linecap="round"/>`;
+const CHAO = `<rect width="600" height="330" fill="#2a1c14"/>${Array.from({ length: 66 }, (_, i) => `<circle cx="${(i % 33) * 18.5 + (i > 32 ? 9 : 0) + 4}" cy="${i > 32 ? 104 : 82}" r="7" fill="${['#5a4032', '#6d4c3a', '#4a3327'][i * 7 % 3]}"/>`).join('')}
+  <rect y="116" width="600" height="28" fill="#f58220"/><path d="M0 144h600v186H0z" fill="#e2a869"/><path d="M0 181h600M0 218h600M0 255h600M0 292h600" stroke="#c98d50" stroke-width="1.5"/>
+  <g fill="none" stroke="#fff" stroke-width="3"><path d="M14 156h572v164H14zM300 156v164"/><ellipse cx="300" cy="238" rx="52" ry="32"/><path d="M14 172C250 172 250 304 14 304M586 172C350 172 350 304 586 304"/><path d="M14 206h112v64H14zM586 206H474v64h112z" fill="#f58220" fill-opacity=".45"/></g>`;
+
+function uniformes(a, b) {
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const longe = (x, y) => Math.hypot(...rgb(x).map((v, i) => v - rgb(y)[i])) > 110;
+  if (longe(a.cores[0], b.cores[0])) return [a, b];
+  // Camisas parecidas: o segundo time joga de branco ou de preto.
+  const reserva = longe(a.cores[0], '#ffffff') ? '#ffffff' : '#1d130d';
+  return [a, { sigla: b.sigla, desenho: 'lisa', cores: [reserva, b.cores[0] === reserva ? b.cores[1] : b.cores[0], b.cores[0]] }];
+}
+
+// Versão pequena, para a quadra ficar nítida e leve.
+function miniatura(c) {
+  const [m, x] = tela(200, 300);
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(c, 0, 0, 200, 300);
+  return m;
+}
+
+function prepararQuadra(p, jogo) {
+  const chave = `${p.campeonato.etapa}:${jogo.a}:${jogo.b}`;
+  const nova = quadra.chave !== chave;
+  if (nova) {
+    quadra.chave = chave;
+    const [va, vb] = uniformes(timeDe(jogo.a), timeDe(jogo.b));
+    quadra.bonecos = [[jogo.a, va, 1], [jogo.b, vb, -1]].flatMap(([id, veste, dir]) => {
+      const { quinteto } = p.times.find((t) => t.id === id);
+      return POSICOES.map(([pos], i) => ({ id, nome: quinteto[pos].nome, veste, dir, pos, x: 300 - dir * (40 + (i % 3) * 55), y: LUGARES[pos][1], alto: 0, fase: i * 1.7 }));
+    });
+    $('quadra').innerHTML = `${CHAO}${tabela(50, 1)}${tabela(550, -1)}`;
+    for (const b of quadra.bonecos) {
+      b.poses = {};
+      for (const pose of ['parado', 'corre1', 'corre2', 'chuta', 'defende']) {
+        for (const espelho of [false, true]) montar(b.nome, b.veste, pose, espelho).then((c) => { b.poses[pose + espelho] = c && miniatura(c); if (PARADO.matches && quadra.chave === chave) moverQuadra(performance.now(), 0); });
+      }
+    }
+    quadra.cena = null;
+    quadra.n = jogo.jogada?.n;
+  }
+  const agora = { pa: jogo.pa, pb: jogo.pb, jogada: jogo.jogada };
+  quadra.fim = p.fase === 'intervalo' ? (jogo.pa > jogo.pb ? jogo.a : jogo.b) : null;
+  if (nova || quadra.fim || PARADO.matches) { quadra.placar = agora; quadra.n = jogo.jogada?.n; quadra.cena = null; if (nova || PARADO.matches) moverQuadra(performance.now(), 0); return; }
+  if (jogo.jogada && jogo.jogada.n !== quadra.n) {
+    if (quadra.cena?.depois) quadra.placar = quadra.cena.depois;
+    quadra.n = jogo.jogada.n;
+    quadra.cena = montarCena(jogo.jogada, agora, 1400 / p.velocidade);
+  }
+}
+
+function montarCena(jogada, depois, duracao) {
+  const ataque = quadra.bonecos.filter((b) => b.id === jogada.id);
+  const autor = ataque.find((b) => b.nome === jogada.nome);
+  const passe = ataque.find((b) => b !== autor);
+  const { dir } = autor;
+  const aro = 300 + dir * 236; // time da esquerda ataca a cesta da direita
+  for (const b of quadra.bonecos) {
+    const [d, y] = LUGARES[b.pos];
+    const defende = b.dir !== dir;
+    b.alvo = [aro - dir * (d - (defende ? 50 : 0)) + (Math.random() - 0.5) * 24, y - (defende ? 10 : 0)];
+  }
+  autor.alvo = jogada.enterrada ? [aro - dir * 34, 226] : jogada.deTres ? [aro - dir * 232, autor.pos === 'ALA' ? 306 : 236] : [aro - dir * 112, 246];
+  return { jogada, depois, duracao, inicio: performance.now(), autor, passe, aro, dir };
+}
+
+const mistura = (a, b, t) => a + (b - a) * t;
+const trecho = (t, de, ate) => Math.min(1, Math.max(0, (t - de) / (ate - de)));
+const ALTURA = 124;
+const mao = (b) => [b.x + b.dir * 22, b.y - 38 - b.alto];
+const noAlto = (b) => [b.x + b.dir * 10, b.y - 93 - b.alto];
+
+function moverQuadra(agora, dt) {
+  const { cena } = quadra;
+  const t = cena ? (agora - cena.inicio) / cena.duracao : 0;
+  if (cena?.depois && t >= 0.78) { quadra.placar = cena.depois; cena.depois = null; tocar(!cena.jogada.pontos ? 'aro' : cena.jogada.enterrada ? 'enterrada' : 'cesta'); if (estado?.partida?.campeonato) desenharJogo(estado.partida); }
+  const x = $('gente').getContext('2d');
+  x.setTransform(2, 0, 0, 2, 0, -104);
+  x.clearRect(0, 52, 600, 278);
+  x.imageSmoothingQuality = 'high';
+  // Quem está mais perto da câmera é desenhado por último.
+  for (const b of quadra.bonecos.slice().sort((p, q) => p.y - q.y)) {
+    const antes = [b.x, b.y];
+    if (b.alvo && dt) {
+      const passo = 1 - Math.exp(-dt * 11 / (cena ? cena.duracao : 1400));
+      b.x = mistura(b.x, b.alvo[0], passo);
+      b.y = mistura(b.y, b.alvo[1], passo);
+    }
+    const correndo = dt && Math.hypot(b.x - antes[0], b.y - antes[1]) / dt > 0.035;
+    b.fase += dt * 0.011;
+    const arremessa = cena && b === cena.autor && t > 0.5 && t < 0.88;
+    const festa = quadra.fim === b.id;
+    // Enterrada exagerada, de fliperama; arremesso é um pulo curto.
+    b.alto = festa ? Math.abs(Math.sin(b.fase * 0.6)) * 24
+      : arremessa ? Math.sin(trecho(t, 0.5, 0.88) * Math.PI) * (cena.jogada.enterrada ? 66 : 20) : 0;
+    const marca = cena && b.dir !== cena.dir && b.pos === cena.autor.pos && t > 0.45 && t < 0.8;
+    const pose = festa || arremessa ? 'chuta' : marca ? 'defende' : correndo ? ['corre1', 'parado', 'corre2', 'parado'][Math.floor(b.fase) % 4] : 'parado';
+    // Quem ataca olha para a cesta; quem defende olha para quem ataca.
+    const lado = cena ? cena.dir * (b.dir === cena.dir ? 1 : -1) : b.dir;
+    const img = b.poses[pose + (lado < 0)] || b.poses['parado' + (lado < 0)];
+    const k = 0.86 + (b.y - 180) * 0.0016;
+    x.fillStyle = 'rgb(29 19 13 / .28)';
+    x.beginPath(); x.ellipse(b.x, b.y - 1, 17 * k * (1 - b.alto / 160), 5 * k, 0, 0, 7); x.fill();
+    const a = ALTURA * k, l = a * 2 / 3;
+    if (img) x.drawImage(img, b.x - l / 2, b.y - a * 0.955 - b.alto - (correndo ? Math.abs(Math.sin(b.fase * 1.57)) * 3 : 0), l, a);
+  }
+
+  let bola = [300, 225 - Math.abs(Math.sin(agora / 260)) * (dt ? 26 : 0)];
+  if (cena) {
+    const { autor, passe, aro, dir, jogada } = cena;
+    const cesta = [aro + dir * 2, ARO_Y];
+    const arco = (de, para, u, altura) => [mistura(de[0], para[0], u), mistura(de[1], para[1], u) - Math.sin(u * Math.PI) * altura];
+    if (t < 0.3) { bola = mao(passe); bola[1] += Math.abs(Math.sin(agora / 90)) * 26; } else if (t < 0.44) bola = arco(mao(passe), mao(autor), trecho(t, 0.3, 0.44), 18);
+    else if (t < 0.56) bola = arco(mao(autor), noAlto(autor), trecho(t, 0.48, 0.56), 0);
+    else if (jogada.enterrada && t < 0.78) bola = arco(noAlto(autor), cesta, trecho(t, 0.66, 0.78), 14);
+    else if (t < 0.78) { cena.solta ||= noAlto(autor); bola = arco(cena.solta, jogada.pontos ? cesta : [cesta[0] - dir * 14, ARO_Y - 6], trecho(t, 0.56, 0.78), jogada.deTres ? 72 : 44); } else if (jogada.pontos) bola = [cesta[0], Math.min(250, ARO_Y + trecho(t, 0.78, 1) * 130)];
+    else bola = arco([cesta[0] - dir * 14, ARO_Y - 6], [aro - dir * 95, 250], trecho(t, 0.78, 1), 46);
+  }
+  // Rastro de fogo na enterrada.
+  if (cena?.jogada.enterrada && t > 0.56 && t < 0.8) {
+    quadra.rastro.push(bola.slice());
+    quadra.rastro.splice(0, quadra.rastro.length - 14);
+    quadra.rastro.forEach(([rx, ry], i, todos) => { x.fillStyle = `rgb(255 ${90 + i * 11} 30 / ${0.06 * i})`; x.beginPath(); x.arc(rx, ry, 5 + 9 * i / todos.length, 0, 7); x.fill(); });
+  } else quadra.rastro = [];
+  x.save();
+  x.translate(...bola);
+  x.rotate(agora / 170);
+  x.fillStyle = '#f07a1c'; x.strokeStyle = '#1d130d'; x.lineWidth = 1.4;
+  x.beginPath(); x.arc(0, 0, 8, 0, 7); x.fill(); x.stroke();
+  x.lineWidth = 1;
+  x.beginPath(); x.moveTo(-8, 0); x.lineTo(8, 0); x.moveTo(0, -8); x.lineTo(0, 8);
+  x.moveTo(-5.5, -5.5); x.quadraticCurveTo(0, 0, -5.5, 5.5); x.moveTo(5.5, -5.5); x.quadraticCurveTo(0, 0, 5.5, 5.5); x.stroke();
+  x.restore();
+}
+let ultimoQuadro = 0;
+function animarQuadra(agora) {
+  const fase = estado?.partida?.fase;
+  if (quadra.chave && !PARADO.matches && (fase === 'jogo' || fase === 'intervalo')) moverQuadra(agora, Math.min(60, agora - ultimoQuadro));
+  ultimoQuadro = agora;
+  requestAnimationFrame(animarQuadra);
+}
+requestAnimationFrame(animarQuadra);
+
 // ---- Fim ----
 let festa = false;
 const campanha = (c, p) => {
@@ -774,7 +1134,7 @@ function desenharFim(p) {
   if (!festa) {
     festa = true;
     const q = p.times.find((t) => t.id === primeiros[0].id).quinteto;
-    $('foto-oficial').innerHTML = POSICOES.map(([id]) => retrato(q[id].nome, q[id].time)).join('');
+    $('foto-oficial').innerHTML = POSICOES.map(([id]) => boneco(q[id].nome, timeDe(primeiros[0].id))).join('');
     $('confete').innerHTML = Array.from({ length: 70 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${['#1d130d', '#ffd257', '#f58220', '#fff'][i % 4]};animation-delay:${Math.random() * 1.6}s"></i>`).join('');
   }
   $('finais').innerHTML = p.classificacao.map((c) => {
@@ -799,7 +1159,10 @@ function animar() {
     if (relogio) relogio.textContent = Math.ceil(resta / 1000);
     $('barra').style.transform = `scaleX(${Math.min(1, resta / p.duracaoMs)})`;
     const texto = p.fase === 'leilao' ? String(Math.ceil(resta / 1000)) : '';
-    if ($('segundos').textContent !== texto) $('segundos').textContent = texto;
+    if ($('segundos').textContent !== texto) {
+      $('segundos').textContent = texto;
+      if (texto && texto <= 3 && texto > 0) tocar('tique');
+    }
     $('palco').classList.toggle('acabando', p.fase === 'leilao' && resta < 3000);
   }
   requestAnimationFrame(animar);
@@ -850,6 +1213,12 @@ document.addEventListener('click', (e) => {
   else if (d.ritmo) mandar({ t: 'configurar', ritmo: d.ritmo });
   else if (d.formato) mandar({ t: 'configurar', formato: d.formato });
   else if (d.tatica) mandar({ t: 'tatica', tatica: d.tatica });
+  else if ('som' in d) {
+    somLigado = !somLigado;
+    memoria.gravar('som', somLigado ? 'sim' : 'nao');
+    pintarSom();
+    if (somLigado) tocar('lance', 10);
+  } else if (d.mover) mandar({ t: 'mover', pos: d.mover });
   else if (d.velocidade) mandar({ t: 'velocidade', velocidade: Number(d.velocidade) });
   else if (d.notas) mandar({ t: 'configurar', notas: d.notas === 'sim' });
   else if (d.tirar) mandar({ t: 'tirar', id: Number(d.tirar) });

@@ -8,6 +8,7 @@ const crypto = require('node:crypto');
 const { WebSocketServer } = require('ws');
 const { Partida, RITMOS, MODOS, POSICOES, BOTS } = require('./jogo.js');
 const { TIMES } = require('./jogadores.js');
+const { BONECOS, arquivoDe } = require('./bonecos.js');
 const { TATICAS, ESTILOS, FORMATOS } = require('./campeonato.js');
 
 const PORTA = Number(process.env.PORT) || 3000;
@@ -23,6 +24,11 @@ const pagina = fs.readFileSync(path.join(__dirname, 'index.html'));
 const FOTOS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fotos', 'fotos.json'), 'utf8'));
 const imagens = new Map(FOTOS.map((f) => ['/fotos/' + f.arquivo, fs.readFileSync(path.join(__dirname, 'fotos', f.arquivo))]));
 const listaFotos = JSON.stringify(Object.fromEntries(FOTOS.map((f) => [f.nome, [f.arquivo, f.autor, f.licenca]])));
+// Cada boneco: tom de pele (escolhe o corpo) e arquivo da cabeça.
+const listaBonecos = JSON.stringify(Object.fromEntries(Object.entries(BONECOS).map(([nome, [tom]]) => [nome, [Number(tom), arquivoDe(nome)]])));
+for (const arquivo of fs.readdirSync(path.join(__dirname, 'bonecos'))) {
+  if (arquivo.endsWith('.webp')) imagens.set('/bonecos/' + arquivo, fs.readFileSync(path.join(__dirname, 'bonecos', arquivo)));
+}
 const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const creditos = `<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Créditos das fotos: Cem na Cesta</title>
 <style>body{font:17px/1.5 Barlow,Arial,sans-serif;max-width:760px;margin:0 auto;padding:24px 16px;color:#1d130d}li{margin:8px 0;overflow-wrap:anywhere}a{color:#a93f00}</style>
@@ -45,6 +51,7 @@ const servidor = http.createServer((req, res) => {
   if (caminho === '/saude') return responder(200, 'application/json', '{"ok":true}');
   if (caminho === '/' || caminho === '/index.html') return responder(200, 'text/html', pagina);
   if (caminho === '/fotos.json') return responder(200, 'application/json', listaFotos);
+  if (caminho === '/bonecos.json') return responder(200, 'application/json', listaBonecos);
   if (caminho === '/creditos') return responder(200, 'text/html', creditos);
   if (imagens.has(caminho)) {
     res.writeHead(200, { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=604800', 'X-Content-Type-Options': 'nosniff' });
@@ -246,6 +253,13 @@ const acoesSala = {
     if (erro) return erro;
     lugar.tatica = msg.tatica;
     transmitir(sala);
+  },
+
+  mover(ws, sala, lugar, msg) {
+    if (!sala.partida) return;
+    const erro = sala.partida.mover(lugar.id, String(msg.pos));
+    if (!erro) transmitir(sala);
+    return erro;
   },
 
   velocidade(ws, sala, lugar, msg) {

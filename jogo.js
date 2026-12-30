@@ -96,14 +96,52 @@ class Partida {
       vistos[jogador.pos] = (vistos[jogador.pos] || 0) + 1;
       return vistos[jogador.pos] <= n;
     });
-    embaralhar(garantidos, this.sorte).slice(0, MISTERIOSOS)
+    // Na primeira metade do leilão quase todo jogador ainda cabe em alguém.
+    const cedo = garantidos.filter((l) => lotes.indexOf(l) < lotes.length * 0.5);
+    embaralhar(cedo, this.sorte).slice(0, MISTERIOSOS)
       .forEach((lote) => { lote.misterio = true; });
     return lotes;
   }
 
   time(id) { return this.times.find((t) => t.id === id); }
   vagas(time) { return POSICOES.filter((p) => !time.quinteto[p.id]).length; }
-  precisa(time) { return !time.quinteto[this.lote.jogador.pos]; }
+  precisa(time) { return !!this.encaixe(time, this.lote.jogador); }
+
+  // Acha lugar para o jogador, mudando de posição quem já está no quinteto se
+  // for preciso. Devolve [{ de, para }] na ordem de aplicar (de nulo é o jogador
+  // novo), com o menor número de mudanças, ou null se não couber.
+  encaixe(time, jogador) {
+    const visto = new Set();
+    let fila = jogador.posicoes.map((para) => [{ de: null, para }]);
+    while (fila.length) {
+      const proxima = [];
+      for (const caminho of fila) {
+        const { para } = caminho[0];
+        if (visto.has(para)) continue;
+        const dono = time.quinteto[para];
+        if (!dono) return caminho;
+        visto.add(para);
+        for (const outra of dono.posicoes) if (outra !== para) proxima.push([{ de: para, para: outra }, ...caminho]);
+      }
+      fila = proxima;
+    }
+    return null;
+  }
+
+  // A pessoa muda alguém de posição. Se a outra vaga estiver ocupada, os dois trocam.
+  mover(id, de) {
+    if (this.campeonato) return 'O leilão já acabou.';
+    const { quinteto } = this.time(id);
+    const jogador = Object.hasOwn(quinteto, de) && quinteto[de];
+    if (!jogador) return 'Escolha um jogador do seu quinteto.';
+    const para = jogador.posicoes.find((p) => p !== de);
+    if (!para) return `${jogador.nome} só joga nesta posição.`;
+    const outro = quinteto[para];
+    if (outro && !outro.posicoes.includes(de)) return `${outro.nome} não joga na posição de ${jogador.nome}.`;
+    quinteto[para] = jogador;
+    quinteto[de] = outro;
+    return null;
+  }
   // Guarda 1 moeda para cada vaga que ainda falta depois desta.
   maximo(time) { return Math.max(0, time.moedas - Math.max(0, this.vagas(time) - 1)); }
 
@@ -124,7 +162,8 @@ class Partida {
       if (this.indice >= this.lotes.length) return this.encerrar(agora);
       this.lote = this.lotes[this.indice];
       if (this.times.some((t) => this.precisa(t))) break;
-      this.sobras.push(this.lote); // ninguém precisa mais desta posição
+      this.sobras.push(this.lote); // não cabe mais em nenhum quinteto
+      if (this.lote.misterio) this.passarMisterio();
     }
     this.fase = 'leilao';
     this.lance = 0;
@@ -132,6 +171,15 @@ class Partida {
     this.passaram = new Set();
     this.marcarPrazo(agora, this.ritmo.inicial);
     this.agendarRobos(agora);
+  }
+
+  // O misterioso pulado passa o mistério para um jogador que ainda vem.
+  passarMisterio() {
+    const [novo] = embaralhar(this.lotes.slice(this.indice + 1)
+      .filter((l) => !l.misterio && this.times.some((t) => this.encaixe(t, l.jogador))), this.sorte);
+    if (!novo) return;
+    this.lote.misterio = false;
+    novo.misterio = true;
   }
 
   marcarPrazo(agora, duracao) {
@@ -145,7 +193,7 @@ class Partida {
     if (!time || this.fase !== 'leilao' || agora >= this.prazo) return 'O martelo já bateu.';
     if (loteVisto !== this.indice) return 'Esse jogador já saiu do leilão.';
     if (!INCREMENTOS.includes(aumento)) return 'Lance inválido.';
-    if (!this.precisa(time)) return 'Você já tem jogador nessa posição.';
+    if (!this.precisa(time)) return 'Esse jogador não cabe no seu quinteto.';
     if (this.passaram.has(id)) return 'Você já passou neste jogador.';
     if (this.lider === id) return 'O maior lance já é seu.';
     // Protege quem clicou no mesmo instante em que o preço mudou.
@@ -165,7 +213,7 @@ class Partida {
     if (!time || this.fase !== 'leilao' || agora >= this.prazo) return 'O martelo já bateu.';
     if (loteVisto !== this.indice) return 'Esse jogador já saiu do leilão.';
     if (this.lider === id) return 'O maior lance é seu, não dá para passar.';
-    if (!this.precisa(time)) return 'Você já tem jogador nessa posição.';
+    if (!this.precisa(time)) return 'Esse jogador não cabe no seu quinteto.';
     this.passaram.add(id);
     this.baterSeAcabou(agora);
     return null;
@@ -178,14 +226,13 @@ class Partida {
   baterMartelo(agora) {
     const { lote } = this;
     const time = this.time(this.lider);
+    lote.revelado = true; // vendido ou não, agora todos veem quem era
     if (time) {
       this.contratar(time, lote, this.lance);
       this.anotar(`${time.nome} levou ${lote.jogador.nome} por ${this.lance}`);
     } else {
       this.sobras.push(lote);
-      this.anotar(lote.misterio
-        ? 'Ninguém quis o jogador misterioso'
-        : `Ninguém quis ${lote.jogador.nome}`);
+      this.anotar(`Ninguém quis ${lote.jogador.nome}${lote.misterio ? ', que era o misterioso' : ''}`);
     }
     this.venda = { comprador: this.lider, preco: this.lance };
     this.fase = 'vendido';
@@ -195,8 +242,18 @@ class Partida {
   contratar(time, lote, preco, sobra = false) {
     lote.vendido = true;
     time.moedas -= preco;
-    const { nome, time: clube, nota, pos, estilos } = lote.jogador;
-    time.quinteto[pos] = { nome, time: clube, nota, estilos, preco, sobra, misterio: lote.misterio };
+    const { nome, time: clube, nota, posicoes, estilos } = lote.jogador;
+    for (const { de, para } of this.encaixe(time, lote.jogador)) {
+      if (de) time.quinteto[para] = time.quinteto[de];
+      else time.quinteto[para] = { nome, time: clube, nota, posicoes, estilos, preco, sobra, misterio: lote.misterio };
+    }
+  }
+
+  // Jogadores da posição que não foram sorteados, para o caso de faltar sobra.
+  reservas(pos) {
+    const usados = new Set(this.lotes.map((l) => l.jogador.nome));
+    return MODOS[this.modo].jogadores[pos].filter((j) => !usados.has(j.nome))
+      .sort((a, b) => a.nota - b.nota).map((jogador) => ({ jogador, misterio: false }));
   }
 
   // Vagas vazias recebem as sobras de menor nota, para não valer a pena passar
@@ -205,10 +262,18 @@ class Partida {
     const fila = embaralhar(this.times, this.sorte).sort((a, b) => b.moedas - a.moedas);
     for (const { id: pos } of POSICOES) {
       const precisam = fila.filter((t) => !t.quinteto[pos]);
-      const livres = this.sobras.filter((l) => l.jogador.pos === pos)
+      const livres = this.sobras.filter((l) => !l.vendido && l.jogador.posicoes.includes(pos))
         .sort((a, b) => a.jogador.nota - b.jogador.nota)
-        .slice(0, precisam.length);
-      for (const time of precisam) this.contratar(time, livres.pop(), 1, true);
+        .concat(this.reservas(pos))
+        .slice(0, precisam.length)
+        .sort((a, b) => a.jogador.nota - b.jogador.nota);
+      for (const time of precisam) {
+        const lote = livres.pop();
+        // Aqui a vaga já está certa: ninguém muda de lugar.
+        this.contratar(time, { ...lote, jogador: { ...lote.jogador, posicoes: [pos] } }, 1, true);
+        lote.vendido = true;
+        time.quinteto[pos].posicoes = lote.jogador.posicoes;
+      }
     }
     this.lote = null;
     this.campeonato = new Campeonato(this.times, this.sorte, this.formato);
@@ -324,7 +389,7 @@ class Partida {
     const porVaga = time.moedas / this.vagas(time);
     let valor = porVaga * (0.15 + 2.1 * qualidade ** 1.6) * time.gasto * time.humor;
     // Fica mais disposto quando restam poucos jogadores para quem precisa.
-    const restam = this.lotes.slice(this.indice).filter((l) => l.jogador.pos === jogador.pos).length;
+    const restam = this.lotes.slice(this.indice).filter((l) => l.jogador.posicoes.some((p) => jogador.posicoes.includes(p))).length;
     const querem = this.times.filter((t) => this.precisa(t)).length;
     if (restam <= querem) valor *= 1.2;
     return Math.min(this.maximo(time), Math.max(1, Math.round(valor)));
@@ -354,10 +419,10 @@ class Partida {
   }
 
   loteVisivel() {
-    const { jogador, misterio, vendido } = this.lote;
-    const base = { numero: this.indice, pos: jogador.pos, misterio };
-    // Nome, time e nota do misterioso só saem daqui depois da venda.
-    if (misterio && !vendido) {
+    const { jogador, misterio, revelado } = this.lote;
+    const base = { numero: this.indice, pos: jogador.pos, posicoes: jogador.posicoes, misterio };
+    // Nome, time e nota do misterioso só saem daqui depois da martelada.
+    if (misterio && !revelado) {
       return this.semNota({ ...base, letra: [...jogador.nome][0].toUpperCase(), faixa: faixaDeNota(jogador.nota) });
     }
     return this.semNota({ ...base, nome: jogador.nome, time: jogador.time, estilos: jogador.estilos, nota: jogador.nota });
@@ -385,6 +450,9 @@ class Partida {
         total: this.escondeNota ? null : this.total(t),
         passou: this.passaram.has(t.id),
         precisa: !!this.lote && this.precisa(t),
+        // Quem mudaria de posição para este jogador caber.
+        mudancas: (this.fase === 'leilao' && this.encaixe(t, this.lote.jogador) || [])
+          .filter((m) => m.de).map((m) => ({ nome: t.quinteto[m.de].nome, para: m.para })),
         // A tática dos outros só aparece quando os jogos começam.
         tatica: ['jogo', 'intervalo', 'fim'].includes(this.fase) ? t.tatica : null,
         pronto: t.pronto,

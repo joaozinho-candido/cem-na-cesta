@@ -308,13 +308,24 @@ const ESTILOS_DE = new Map(LISTA_ESTILOS.trim().split('\n').flatMap((linha) => {
   return nomes.split(',').map((n) => [n.trim(), letras.trim()]);
 }));
 
+// Quem também joga em outra posição (opinião do jogo). Quem não está aqui joga só na dele.
+const LISTA_DUPLAS = `
+  ARM+ALA_ARM: Luka Dončić, Shai Gilgeous-Alexander, Cade Cunningham, Tyrese Maxey, Jamal Murray, James Harden, Kyrie Irving, Damian Lillard, Immanuel Quickley, De'Aaron Fox, Donovan Mitchell, Devin Booker, Austin Reaves, Stephon Castle, Dylan Harper, Derrick White, Jalen Suggs, Keyonte George, Tyler Herro, VJ Edgecombe, Cason Wallace, Brandin Podziemski, Magic Johnson, Oscar Robertson, Jason Kidd, Walt Frazier, Russell Westbrook, Gary Payton, Magic Paula, Chauncey Billups, Jerry West, Dwyane Wade, Allen Iverson, Hortência, Dražen Petrović, Leandrinho Barbosa, Larry Taylor, Ricardo Fischer, Georginho de Paula
+  ALA_ARM+ALA: Anthony Edwards, Desmond Bane, Kon Knueppel, Norman Powell, Jalen Green, Max Christie, Jaylen Brown, Jalen Williams, Brandon Miller, AJ Dybantsa, Brandon Ingram, RJ Barrett, Trey Murphy III, Max Strus, Michael Jordan, Kobe Bryant, Clyde Drexler, George Gervin, Manu Ginóbili, Ray Allen, Reggie Miller, Vince Carter, Diana Taurasi, Janeth Arcain, Paul Pierce, Scottie Pippen, John Havlicek, Dominique Wilkins, Marcelinho Machado, Alex Garcia, Shamell, Vítor Benite, David Jackson, Duda Machado, Didi Louzada, Robert Day, Gui Deodato, Betinho
+  ALA+ALA_PIV: Kevin Durant, Cooper Flagg, Kawhi Leonard, LeBron James, Deni Avdija, Franz Wagner, OG Anunoby, Michael Porter Jr., Jaden McDaniels, Cameron Johnson, Jayson Tatum, Scottie Barnes, Paolo Banchero, Jalen Johnson, Lauri Markkanen, Aaron Gordon, Miles Bridges, Kyle Kuzma, Tobias Harris, Larry Bird, Oscar Schmidt, Julius Erving, Elgin Baylor, Wlamir Marques, Rick Barry, Carmelo Anthony, Marquinhos Vieira, Charles Barkley, Léo Meindl, Lucas Dias, Guilherme Giovannoni, Tyrone Curnell
+  ALA_PIV+PIV: Giannis Antetokounmpo, Chet Holmgren, Evan Mobley, Pascal Siakam, Jaren Jackson Jr., Julius Randle, Zion Williamson, Naz Reid, Jabari Smith Jr., Victor Wembanyama, Alperen Şengün, Karl-Anthony Towns, Bam Adebayo, Anthony Davis, Domantas Sabonis, Alex Sarr, Tim Duncan, Kevin Garnett, Dirk Nowitzki, Bob Pettit, Amaury Pasos, Elvin Hayes, Kevin McHale, Dennis Rodman, Pau Gasol, Chris Webber, Chris Bosh, David Robinson, Lisa Leslie, Nenê, Olivinha, Jefferson William, Rafael Mineiro, Lucas Siewert, David Nesbitt, Marcus Toledo, Rafael Hettsheimeir, Murilo Becker, Anderson Varejão, Lucas Mariano, JP Batista, Dikembe André`;
+const DUPLAS_DE = new Map(LISTA_DUPLAS.trim().split('\n').flatMap((linha) => {
+  const [duas, nomes] = linha.split(':');
+  return nomes.split(',').map((n) => [n.trim(), duas.trim().split('+')]);
+}));
+
 const MODOS = {};
 for (const [id, lista] of Object.entries(LISTAS)) {
   const porPosicao = {};
   for (const { id: pos } of POSICOES) {
     porPosicao[pos] = lista[pos].trim().split('\n').map((linha) => {
       const [nome, time, nota] = linha.split('|').map((p) => p.trim());
-      return { nome, time, nota: Number(nota), pos, estilos: ESTILOS_DE.get(nome) || ESTILOS_DA_POSICAO[pos] };
+      return { nome, time, nota: Number(nota), pos, posicoes: [pos, ...(DUPLAS_DE.get(nome) || []).filter((p) => p !== pos)], estilos: ESTILOS_DE.get(nome) || ESTILOS_DA_POSICAO[pos] };
     });
   }
   MODOS[id] = { nome: lista.nome, descricao: lista.descricao, jogadores: porPosicao };

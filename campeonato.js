@@ -21,7 +21,7 @@ const EQUILIBRADA_VALE = 2; // como se dois jogadores combinassem
 const VANTAGEM = 2; // tática que vence a do adversário
 
 const TEMPO_TATICA_MS = 25000;
-const LANCE_MS = 750;
+const LANCE_MS = 1400;
 const LANCES_POR_QUARTO = 6;
 const POSSES_POR_LANCE = 3;
 const PAUSA_QUARTO_MS = 1800;
@@ -98,7 +98,7 @@ class Campeonato {
     this.rodada++;
     this.quarto = 1;
     this.lances = 0;
-    this.jogos = pares.map(([a, b]) => ({ a, b, pa: 0, pb: 0, cesta: null }));
+    this.jogos = pares.map(([a, b]) => ({ a, b, pa: 0, pb: 0, jogada: null }));
     this.pensarRobos();
     return true;
   }
@@ -176,19 +176,24 @@ class Campeonato {
     const a = this.time(jogo.a);
     const b = this.time(jogo.b);
     const diferenca = forca(a, b) - forca(b, a);
+    const jogadas = [];
     for (let i = 0; i < quantas; i++) {
-      this.posse(jogo, 'pa', a, diferenca);
-      this.posse(jogo, 'pb', b, -diferenca);
+      jogadas.push(this.posse(jogo, 'pa', a, diferenca), this.posse(jogo, 'pb', b, -diferenca));
     }
+    // A quadra mostra uma jogada por lance: de preferência, uma cesta.
+    const cestas = jogadas.filter((j) => j.pontos);
+    const lista = cestas.length ? cestas : jogadas;
+    jogo.jogada = { ...lista[Math.floor(this.sorte() * lista.length)], n: (jogo.jogada?.n || 0) + 1 };
   }
 
   posse(jogo, placar, time, diferenca) {
     const deTres = this.sorte() < (time.tatica === 'tres' ? 0.5 : 0.25);
     const chance = (deTres ? 0.36 : 0.54) * (1 + 0.02 * diferenca);
-    if (this.sorte() >= chance) return;
-    const pontos = deTres ? 3 : 2;
+    const pontos = this.sorte() < chance ? (deTres ? 3 : 2) : 0;
     jogo[placar] += pontos;
-    jogo.cesta = { id: time.id, nome: this.cestinha(time, deTres), pontos };
+    const nome = this.cestinha(time, deTres);
+    const alto = Object.values(time.quinteto).find((j) => j.nome === nome).estilos.includes('G');
+    return { id: time.id, nome, pontos, deTres, enterrada: pontos === 2 && alto && this.sorte() < 0.6 };
   }
 
   // Quem faz a cesta: nota alta e estilo certo pesam mais.

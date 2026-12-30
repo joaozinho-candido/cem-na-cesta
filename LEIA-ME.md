@@ -47,6 +47,12 @@ Para testar com duas pessoas no mesmo computador, abra a segunda em uma
 - Quem cai tem 12 segundos para voltar. Depois um bot joga no lugar até a
   pessoa abrir o link de novo.
 
+## Duas posições
+
+Quem está em `LISTA_DUPLAS`, no `jogadores.js`, joga em duas posições. No leilão, dá
+para tocar no jogador e trocar a posição dele. Se um novo jogador só couber mudando
+alguém de lugar, o jogo faz a mudança sozinho.
+
 ## Táticas e campeonato
 
 - Cada jogador tem dois estilos (chute de três, passe, velocidade, garrafão, defesa).
@@ -62,6 +68,9 @@ Para testar com duas pessoas no mesmo computador, abra a segunda em uma
 
 | Arquivo | Para que serve |
 | --- | --- |
+| `bonecos.js` | Aparência de cada bonequinho (pele, cabelo, barba, faixa). |
+| `bonecos/` | Imagens prontas dos bonequinhos. |
+| `ferramentas/bonecos/` | Refaz as imagens dos bonequinhos. O jogo não usa. |
 | `campeonato.js` | Táticas, formatos e jogos depois do leilão. |
 | `jogadores.js` | Nomes, times, notas e cores dos uniformes. É o que você mais deve querer mudar. |
 | `jogo.js` | Regras do leilão e bots |
