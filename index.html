@@ -37,7 +37,10 @@ button:disabled { cursor: not-allowed; }
 .botao { border: 2px solid var(--tinta); border-radius: 10px; padding: 10px 20px; min-height: 52px; font: 700 21px/1.1 var(--t); display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; background: #fff; color: var(--tinta); transition: transform .1s; }
 .botao.forte { background: var(--tinta); color: #fff; }
 .botao:not(:disabled):hover { transform: translateY(-2px); }
-.botao:not(:disabled):active { transform: translateY(1px); }
+.botao:not(:disabled):active, .opcao:not(:disabled):active, .grade button:not(:disabled):active, button.vaga:active { transform: scale(.95); }
+.opcao, .grade button, button.vaga { transition: transform .1s; }
+.arremesso { position: fixed; z-index: 8; width: 0; height: 0; pointer-events: none; }
+.arremesso svg { position: absolute; overflow: visible; }
 .botao:disabled { opacity: .35; }
 label { display: block; font-weight: 700; margin-bottom: 5px; }
 input { width: 100%; padding: 10px 14px; min-height: 52px; font-size: 18px; font-weight: 600; border: 2px solid var(--tinta); border-radius: 10px; background: #fff; }
@@ -152,6 +155,8 @@ legend { font: 800 32px/1 var(--t); padding: 0; margin-bottom: 12px; }
 .figurinha .boneco { width: 94px; height: 141px; flex: none; margin: 0 -14px -4px -12px; }
 .boneco { display: block; object-fit: contain; }
 .arena { position: relative; border: 3px solid var(--tinta); border-radius: 12px; overflow: hidden; background: #2a1c14; }
+.placarzao .arena { margin-inline: -8px; }
+#filme { position: relative; will-change: transform; }
 .arena canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .figurinha.misterio { background: var(--tinta); color: #fff; }
 .figurinha.misterio .pos { color: var(--ouro); }
@@ -241,11 +246,14 @@ button.vaga { font-family: inherit; color: inherit; background: #fff; padding: 0
 
 /* Fim */
 #fim { padding-bottom: 48px; }
-.podio { border-radius: 16px; padding: 24px 18px 0; text-align: center; margin-bottom: 26px; overflow: hidden; }
+.podio { border-radius: 16px; padding: 24px 0 0; text-align: center; margin-bottom: 26px; overflow: hidden; }
+.podio > :not(.foto-oficial) { padding-inline: 18px; }
 .campeao { font-size: clamp(60px, 17vw, 124px); overflow-wrap: anywhere; }
 .podio .time-campeao { font-size: 19px; font-weight: 600; margin: 6px 0 18px; }
-.foto-oficial { display: grid; grid-template-columns: repeat(5, 1fr); max-width: 760px; margin: 0 auto; gap: 5px; }
-.foto-oficial .boneco { width: 100%; height: clamp(108px, 30vw, 230px); }
+.foto-oficial { position: relative; border-top: 3px solid var(--tinta); background: #e2a869; }
+.foto-oficial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.foto-oficial > div { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); max-width: 700px; margin: 0 auto; padding: 26px 4px 8px; }
+.foto-oficial .boneco { transform-origin: bottom; width: 100%; height: clamp(150px, 45vw, 330px); object-fit: cover; }
 .final { padding: 14px 0 22px; border-top: 3px solid var(--tinta); }
 .final header { display: flex; align-items: center; gap: 12px; }
 .final header .lugar { font: 800 32px/1 var(--t); }
@@ -284,6 +292,10 @@ button.vaga { font-family: inherit; color: inherit; background: #fff; padding: 0
   @keyframes entrar { from { transform: scale(1.18); opacity: 0; } }
   .carimbo { animation: carimbar .22s ease-in; }
   @keyframes carimbar { from { transform: rotate(-22deg) scale(2.2); opacity: 0; } }
+  .foto-oficial .boneco { animation: comemorar 1.5s ease-in-out infinite; }
+  .foto-oficial .boneco:nth-child(even) { animation-delay: -.6s; }
+  .foto-oficial .boneco:nth-child(3n) { animation-delay: -1.05s; }
+  @keyframes comemorar { 0%, 45%, 100% { transform: none; } 6% { transform: scaleY(.96); } 24% { transform: translateY(-16px); } }
   #confete i { animation: cair 3.6s linear forwards; }
   @keyframes cair { to { transform: translateY(110vh) rotate(900deg); } }
 }
@@ -407,7 +419,7 @@ button.vaga { font-family: inherit; color: inherit; background: #fff; padding: 0
   <div class="duas">
     <div>
       <section class="placarzao quadra"><div id="painel"></div>
-        <div class="arena" id="arena"><svg id="quadra" viewBox="0 52 600 278" role="img" aria-label="Quadra com os dois quintetos jogando"></svg><canvas id="gente" width="1200" height="556" aria-hidden="true"></canvas></div>
+        <div class="arena" id="arena"><div id="filme"><svg id="quadra" viewBox="0 52 600 278" role="img" aria-label="Quadra com os dois quintetos jogando"></svg><canvas id="gente" width="1200" height="556" aria-hidden="true"></canvas></div></div>
         <div id="lance-atual"></div></section>
       <section class="bloco"><h2 id="titulo-tatica"></h2><div class="taticas" id="taticas-jogo"></div>
         <p class="dica">Cada tática leva vantagem sobre outra. Troque quando quiser.</p>
@@ -972,6 +984,7 @@ pintarSom();
 // O servidor diz qual foi a jogada; aqui ela só é encenada. O placar espera a bola cair.
 const quadra = { chave: null, placar: {}, bonecos: [], cena: null, rastro: [] };
 const PARADO = matchMedia('(prefers-reduced-motion: reduce)');
+const LARGA = matchMedia('(min-width: 860px)');
 const ARO_Y = 120;
 // Distância até a cesta e altura na tela de cada posição no ataque.
 const LUGARES = { ARM: [262, 240], ALA_ARM: [205, 178], ALA: [172, 314], ALA_PIV: [100, 184], PIV: [66, 276] };
@@ -1094,6 +1107,12 @@ function moverQuadra(agora, dt) {
     else if (t < 0.78) { cena.solta ||= noAlto(autor); bola = arco(cena.solta, jogada.pontos ? cesta : [cesta[0] - dir * 14, ARO_Y - 6], trecho(t, 0.56, 0.78), jogada.deTres ? 72 : 44); } else if (jogada.pontos) bola = [cesta[0], Math.min(250, ARO_Y + trecho(t, 0.78, 1) * 130)];
     else bola = arco([cesta[0] - dir * 14, ARO_Y - 6], [aro - dir * 95, 250], trecho(t, 0.78, 1), 46);
   }
+  // A câmera chega perto e acompanha a bola.
+  const zoom = PARADO.matches ? 1 : LARGA.matches ? 1.22 : 1.42;
+  const mira = Math.max(0, Math.min(1 - 1 / zoom, bola[0] / 600 - 0.5 / zoom));
+  quadra.camera = dt ? mistura(quadra.camera ?? mira, mira, 1 - Math.exp(-dt / ((cena ? cena.duracao : 1400) * 0.13))) : mira;
+  $('filme').style.width = `${zoom * 100}%`;
+  $('filme').style.transform = `translateX(${-quadra.camera * 100}%)`;
   // Rastro de fogo na enterrada.
   if (cena?.jogada.enterrada && t > 0.56 && t < 0.8) {
     quadra.rastro.push(bola.slice());
@@ -1134,7 +1153,7 @@ function desenharFim(p) {
   if (!festa) {
     festa = true;
     const q = p.times.find((t) => t.id === primeiros[0].id).quinteto;
-    $('foto-oficial').innerHTML = POSICOES.map(([id]) => boneco(q[id].nome, timeDe(primeiros[0].id))).join('');
+    $('foto-oficial').innerHTML = `<svg viewBox="0 52 600 278" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${CHAO}</svg><div>${POSICOES.map(([id]) => boneco(q[id].nome, timeDe(primeiros[0].id))).join('')}</div>`;
     $('confete').innerHTML = Array.from({ length: 70 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${['#1d130d', '#ffd257', '#f58220', '#fff'][i % 4]};animation-delay:${Math.random() * 1.6}s"></i>`).join('');
   }
   $('finais').innerHTML = p.classificacao.map((c) => {
@@ -1200,6 +1219,40 @@ $('copiar').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(link); avisar('Link copiado!'); }
   catch { prompt('Copie o link:', link); }
 });
+// Todo botão clicado faz uma cestinha: a bola sobe do dedo e cai no aro.
+const ARO = '<svg width="44" height="34" viewBox="0 0 44 34" style="left:-22px;top:0"><path d="M5 5l6 26M39 5l-6 26M15 5l12 26M29 5L17 31M8 17h28M11 29h22" stroke="#fff" stroke-width="5" fill="none"/><path d="M5 5l6 26M39 5l-6 26M15 5l12 26M29 5L17 31M8 17h28M11 29h22" stroke="#1d130d" stroke-width="1.6" fill="none"/></svg>';
+const FRENTE = '<svg width="44" height="10" viewBox="0 0 44 10" style="left:-22px;top:0"><path d="M3 5h38" stroke="#1d130d" stroke-width="9" stroke-linecap="round"/><path d="M3 5h38" stroke="#e8371c" stroke-width="5" stroke-linecap="round"/></svg>';
+const BOLINHA = '<svg width="22" height="22" viewBox="-11 -11 22 22" style="left:-11px;top:-11px"><circle r="9.5" fill="#f58220" stroke="#1d130d" stroke-width="2"/><path d="M-9 0H9M0-9V9M-6.5-6.5Q0 0-6.5 6.5M6.5-6.5Q0 0 6.5 6.5" stroke="#1d130d" stroke-width="1.4" fill="none"/></svg>';
+function arremessar(e) {
+  const b = e.target.closest('button, a.botao');
+  if (!b || b.disabled || PARADO.matches || !b.animate) return;
+  b.animate([{ transform: 'scale(.93)' }, { transform: 'scale(1.05)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
+  if (!b.matches('.botao, .opcao, .grade button, .vaga')) return;
+  const c = b.getBoundingClientRect();
+  // Pelo teclado não há ponto de clique: sai do meio do botão.
+  const x = e.detail ? e.clientX : c.left + c.width / 2, y = e.detail ? e.clientY : c.top + c.height / 2;
+  const lado = x > innerWidth / 2 ? -1 : 1;
+  const ax = Math.max(26, Math.min(innerWidth - 26, x + lado * 30)), ay = Math.max(40, c.top - 14);
+  document.querySelectorAll('.arremesso').forEach((velho, i, todos) => { if (i < todos.length - 2) velho.remove(); });
+  const jogada = document.createElement('div');
+  jogada.className = 'arremesso';
+  jogada.style.cssText = `left:${ax}px;top:${ay}px`;
+  jogada.innerHTML = `<div>${ARO}</div><div>${BOLINHA}</div><div>${FRENTE}</div>`;
+  document.body.append(jogada);
+  const [aro, bola, frente] = jogada.children;
+  const dura = { duration: 620, fill: 'both' };
+  const some = [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }];
+  aro.animate(some, dura);
+  frente.animate(some, dura);
+  const passos = Array.from({ length: 13 }, (_, i) => {
+    const t = i / 12, sobe = Math.min(1, t / 0.62);
+    const bx = (x - ax) * (1 - sobe);
+    const by = t <= 0.62 ? (y - ay) * (1 - sobe) - 4 * 34 * sobe * (1 - sobe) : (t - 0.62) / 0.38 * 34;
+    return { transform: `translate(${bx}px, ${by}px) rotate(${lado * t * 400}deg)`, opacity: t > 0.9 ? 0 : 1 };
+  });
+  bola.animate(passos, dura).onfinish = () => jogada.remove();
+}
+document.addEventListener('click', arremessar, true);
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
