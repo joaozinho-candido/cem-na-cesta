@@ -18,6 +18,15 @@ const SALA_VAZIA_MS = 10 * 60 * 1000;
 const LETRAS = 'BCDFGHJKLMNPQRSTVWXZ'; // sem vogais, para não formar palavras
 
 const pagina = fs.readFileSync(path.join(__dirname, 'index.html'));
+// Fotos livres dos jogadores. Só sai daqui o que está na lista de fotos.json.
+const FOTOS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fotos', 'fotos.json'), 'utf8'));
+const imagens = new Map(FOTOS.map((f) => ['/fotos/' + f.arquivo, fs.readFileSync(path.join(__dirname, 'fotos', f.arquivo))]));
+const listaFotos = JSON.stringify(Object.fromEntries(FOTOS.map((f) => [f.nome, [f.arquivo, f.autor, f.licenca]])));
+const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const creditos = `<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Créditos das fotos: Cem na Cesta</title>
+<style>body{font:17px/1.5 Barlow,Arial,sans-serif;max-width:760px;margin:0 auto;padding:24px 16px;color:#1d130d}li{margin:8px 0;overflow-wrap:anywhere}a{color:#a93f00}</style>
+<h1>Créditos das fotos</h1><p>As fotos vêm da Wikimedia Commons, com licença livre. Foram recortadas e reduzidas para o jogo; cada recorte segue a mesma licença da foto original. Os jogadores e fotógrafos não têm ligação com o jogo.</p>
+<ul>${FOTOS.map((f) => `<li><b>${esc(f.nome)}</b>: <a href="${esc(f.pagina)}">foto</a> de ${esc(f.autor)}, ${f.licencaUrl ? `<a href="${esc(f.licencaUrl)}">${esc(f.licenca)}</a>` : esc(f.licenca)}</li>`).join('')}</ul><p><a href="/">Voltar ao jogo</a></p></html>`;
 const salas = new Map();
 
 const servidor = http.createServer((req, res) => {
@@ -34,6 +43,12 @@ const servidor = http.createServer((req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return responder(405, 'text/plain', 'Método não permitido');
   if (caminho === '/saude') return responder(200, 'application/json', '{"ok":true}');
   if (caminho === '/' || caminho === '/index.html') return responder(200, 'text/html', pagina);
+  if (caminho === '/fotos.json') return responder(200, 'application/json', listaFotos);
+  if (caminho === '/creditos') return responder(200, 'text/html', creditos);
+  if (imagens.has(caminho)) {
+    res.writeHead(200, { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=604800', 'X-Content-Type-Options': 'nosniff' });
+    return res.end(req.method === 'HEAD' ? undefined : imagens.get(caminho));
+  }
   return responder(404, 'text/plain', 'Página não encontrada');
 });
 

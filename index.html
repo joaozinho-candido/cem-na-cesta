@@ -5,237 +5,304 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cem na Cesta</title>
 <meta name="description" content="Leilão de basquete em tempo real: 100 NBAzitos para montar o melhor quinteto.">
-<meta name="theme-color" content="#17594a">
+<meta name="theme-color" content="#f58220">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23d9642c'/><path d='M1 16h30M16 1v30M5 5q11 11 0 22M27 5q-11 11 0 22' fill='none' stroke='%23222' stroke-width='2'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@500;600;700&display=swap">
 <style>
-/* Quadra de rua pintada + álbum de figurinhas */
+/* Laranja de bola de basquete, costuras pretas e a moeda do LeBron */
 :root {
-  --quadra: #17594a; --quadra-funda: #0f4337; --garrafao: #b9482a;
-  --linha: #f4f1e6; --papel: #fbfaf4; --tinta: #14231f; --apagado: #55655f;
-  --ouro: #f2b92c; --borda: #cfd6cd; --erro: #9d2a1c;
+  --bola: #f58220; --bola-2: #e86f0c; --tinta: #1d130d; --papel: #fff; --cinza: #f3f1ef; --borda: #ddd6d0;
+  --apagado: #6a5d54; --ouro: #ffd257; --ferrugem: #a93f00; --erro: #b3203a;
+  --costura: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420' viewBox='0 0 420 420'%3E%3Cg fill='none' stroke='%23dd6707' stroke-width='5'%3E%3Cpath d='M0 210H420M210 0V420M70 0Q190 210 70 420M350 0Q230 210 350 420'/%3E%3C/g%3E%3C/svg%3E");
+  --t: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0; min-height: 100vh; color: var(--linha); background: var(--quadra);
-  font: 400 16px/1.45 Archivo, "Arial", sans-serif;
-}
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; min-height: 100vh; color: var(--tinta); background: var(--papel); font: 500 17px/1.45 Barlow, Arial, sans-serif; }
 h1, h2, h3, p { margin: 0; }
+h2 { font: 800 32px/1 var(--t); letter-spacing: -.01em; }
+a { color: inherit; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
 button:disabled { cursor: not-allowed; }
-:focus-visible { outline: 3px solid var(--ouro); outline-offset: 2px; }
+:focus-visible { outline: 3px solid #1557d6; outline-offset: 2px; }
 [hidden] { display: none !important; }
-.titulo { font-weight: 900; font-stretch: 125%; line-height: .95; letter-spacing: -.02em; }
+.titulo { font-family: var(--t); font-weight: 800; line-height: .92; letter-spacing: -.015em; }
 .num { font-variant-numeric: tabular-nums; }
-.tela { max-width: 1080px; margin: 0 auto; padding: 16px 16px 40px; }
+.miolo, .tela > * { width: min(1080px, 100% - 32px); margin-inline: auto; }
+.quadra { background: var(--costura) center top / 420px, var(--bola); }
 
-.botao { border: 0; border-radius: 6px; padding: 13px 18px; min-height: 48px; font-weight: 700; background: var(--tinta); color: #fff; }
-.botao.forte { background: var(--ouro); color: var(--tinta); }
-.botao.claro { background: transparent; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
-.botao:not(:disabled):hover { filter: brightness(1.1); }
-.botao:disabled { opacity: .45; }
-.papel { background: var(--papel); color: var(--tinta); border-radius: 10px; padding: 20px; }
+.botao { border: 2px solid var(--tinta); border-radius: 10px; padding: 10px 20px; min-height: 52px; font: 700 21px/1.1 var(--t); display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; background: #fff; color: var(--tinta); transition: transform .1s; }
+.botao.forte { background: var(--tinta); color: #fff; }
+.botao:not(:disabled):hover { transform: translateY(-2px); }
+.botao:not(:disabled):active { transform: translateY(1px); }
+.botao:disabled { opacity: .35; }
+label { display: block; font-weight: 700; margin-bottom: 5px; }
+input { width: 100%; padding: 10px 14px; min-height: 52px; font-size: 18px; font-weight: 600; border: 2px solid var(--tinta); border-radius: 10px; background: #fff; }
+.linha { display: flex; gap: 8px; }
+.linha > input { flex: 1; min-width: 0; }
 
 /* NBAzito: a moeda do jogo, com um desenho do LeBron */
 .grana { white-space: nowrap; }
 .moeda { display: inline-block; width: 1.3em; height: 1.3em; margin-right: .22em; vertical-align: -.3em; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Ccircle cx='50' cy='50' r='39'/%3E%3C/clipPath%3E%3C/defs%3E%3Ccircle cx='50' cy='50' r='49' fill='%238a5a00'/%3E%3Ccircle cx='50' cy='50' r='46' fill='%23ffd257'/%3E%3Ccircle cx='50' cy='50' r='40' fill='%23f7b52e' stroke='%238a5a00' stroke-width='2.5'/%3E%3Cg clip-path='url(%23c)'%3E%3Cpath d='M12 100Q14 79 38 74h24q24 5 26 26z' fill='%23c07d17'/%3E%3Cpath d='M24 100l6-23 9-4q11 12 22 0l9 4 6 23z' fill='%236a2338'/%3E%3Cpath d='M39 73q11 12 22 0' fill='none' stroke='%23ffd257' stroke-width='3'/%3E%3Cpath d='M40 60h20v14q-10 9-20 0z' fill='%23a5670f'/%3E%3Cellipse cx='30' cy='45' rx='4' ry='6.5' fill='%23b06f12'/%3E%3Cellipse cx='70' cy='45' rx='4' ry='6.5' fill='%23b06f12'/%3E%3Cpath d='M31 38Q30 15 50 15T69 38L68 54Q64 72 50 73 36 72 32 54z' fill='%23c98419'/%3E%3Cpath d='M31 32Q31 14 50 14T69 32z' fill='%233b2503'/%3E%3Cpath d='M30.5 27Q50 21 69.5 27L69.5 36Q50 30 30.5 36z' fill='%23fff6d8'/%3E%3Cpath d='M31 43L32 56Q36 75 50 76T68 56L69 43 65 53Q62 58 57 57 50 53 43 57 38 58 35 53z' fill='%233b2503'/%3E%3Cpath d='M43 62q7 4 14 0-2 4-7 4t-7-4z' fill='%23e8b070'/%3E%3Cpath d='M36 41q4-3 9-1M55 40q5-2 9 1' fill='none' stroke='%233b2503' stroke-width='2.5'/%3E%3Ccircle cx='41' cy='44.5' r='2' fill='%233b2503'/%3E%3Ccircle cx='59' cy='44.5' r='2' fill='%233b2503'/%3E%3Cpath d='M48 45l-3 8q5 3 10 0l-3-8' fill='%23a5670f'/%3E%3C/g%3E%3C/svg%3E"); }
-.moedona { width: 132px; height: 132px; margin: 0 0 14px; display: block; }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-/* Entrada */
-#inicio { min-height: 100vh; display: grid; align-content: center; gap: 28px; max-width: 460px; }
-#inicio h1 { font-size: clamp(56px, 19vw, 92px); }
-#inicio .lema { font-size: 18px; margin-top: 14px; max-width: 34ch; }
-label { display: block; font-weight: 700; margin-bottom: 6px; }
-input { width: 100%; padding: 12px; min-height: 48px; font-size: 18px; border: 2px solid var(--borda); border-radius: 6px; background: #fff; color: var(--tinta); }
-#inicio form { display: grid; gap: 16px; }
-.ou { border-top: 1px solid var(--borda); padding-top: 16px; }
-.linha { display: flex; gap: 10px; }
-.linha > input { flex: 1; min-width: 0; }
-#codigo { text-transform: uppercase; letter-spacing: .2em; font-weight: 800; }
-#codigo::placeholder { letter-spacing: .1em; font-weight: 400; color: #7b8982; }
-
 /* Topo */
-.topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-.topo .titulo { font-size: 22px; }
-.topo button { background: none; border: 0; min-height: 44px; padding: 0 4px; text-decoration: underline; text-underline-offset: 3px; }
+.topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 68px; }
+.marca { display: flex; align-items: center; gap: 8px; font: 800 26px/1 var(--t); }
+.marca .moeda { width: 40px; height: 40px; margin: 0; transform: rotate(-10deg); }
+.topo nav { display: flex; gap: 20px; font-weight: 600; }
+.topo nav a { text-decoration: none; padding: 10px 0; }
+.topo nav a:hover { text-decoration: underline; }
+.topo button { background: none; border: 0; min-height: 44px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Entrada */
+.abertura { overflow: hidden; }
+.abertura .miolo { display: grid; gap: 8px; padding: 22px 0 36px; }
+.abertura h1 { font-size: clamp(58px, 17vw, 112px); }
+.abertura .lema { font-size: 20px; line-height: 1.35; margin: 14px 0 22px; max-width: 34ch; }
+#formulario { display: grid; gap: 14px; max-width: 460px; }
+#codigo { text-transform: uppercase; letter-spacing: .16em; }
+#codigo::placeholder { text-transform: none; letter-spacing: 0; color: #75675d; }
+.moedona { width: min(64vw, 400px); height: auto; aspect-ratio: 1; margin: 0; justify-self: center; display: block; transform: rotate(-9deg); overflow: visible; }
+.modos-casa { padding: 48px 0 8px; }
+.cartoes { display: grid; gap: 18px; margin-top: 20px; }
+.cartao { border: 2px solid var(--tinta); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; background: #fff; }
+.cartao .trio { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--bola); height: 170px; border-bottom: 2px solid var(--tinta); }
+.cartao .corpo { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.cartao h3 { font: 800 34px/1 var(--t); }
+.cartao p { color: var(--apagado); flex: 1; }
+.cartao .botao { margin-top: 10px; }
+.passos { display: grid; gap: 26px; padding: 44px 0 40px; }
+.passos h3 { font: 800 27px/1.05 var(--t); border-top: 3px solid var(--tinta); padding-top: 12px; margin-bottom: 4px; }
+.passos p { color: var(--apagado); }
+.rodape { background: var(--tinta); color: #f0e6de; font-size: 15px; padding: 22px 0; }
+
+/* Retrato do jogador */
+.retrato { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; background: #d9d2cc; }
+svg.retrato { background: var(--cor, #ffb676); }
 
 /* Sala */
-.duas { display: grid; gap: 16px; }
-.codigo-grande { font-size: 64px; letter-spacing: .06em; }
-.convite .linha { margin-top: 14px; flex-wrap: wrap; }
-.convite .botao { flex: 1 1 140px; text-align: center; text-decoration: none; }
-.lista { list-style: none; margin: 12px 0; padding: 0; }
-.lista li { display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--borda); }
-.lista .nome { font-weight: 700; overflow-wrap: anywhere; }
-.lista small { color: var(--apagado); }
+#sala { padding-bottom: 48px; }
+.duas { display: grid; gap: 28px; }
+.convite { border-radius: 14px; padding: 20px; }
+.codigo-grande { font-size: 104px; letter-spacing: .03em; }
+.convite .linha { margin-top: 12px; flex-wrap: wrap; }
+.convite .botao { flex: 1 1 140px; }
+.bloco { margin-top: 28px; }
+.duas > div > .bloco:first-child { margin-top: 0; }
+.lista { list-style: none; margin: 10px 0 14px; padding: 0; }
+.lista li { display: flex; align-items: center; gap: 12px; min-height: 60px; border-bottom: 1px solid var(--borda); line-height: 1.2; }
+.lista .nome { font-weight: 700; font-size: 18px; overflow-wrap: anywhere; }
+.lista small { color: var(--apagado); display: block; font-size: 15px; }
 .lista button { margin-left: auto; min-height: 44px; border: 0; background: none; color: var(--erro); font-weight: 700; }
-fieldset { border: 0; padding: 0; margin: 0 0 18px; display: grid; gap: 8px; }
-legend { font-weight: 800; padding: 0; margin-bottom: 8px; }
-.opcao { text-align: left; border: 2px solid var(--borda); border-radius: 8px; background: #fff; color: var(--tinta); padding: 10px 14px; min-height: 48px; }
-.opcao b { display: block; }
-.opcao small { color: var(--apagado); }
-.opcao[aria-pressed=true] { border-color: var(--quadra); background: #dcebe2; }
+fieldset { border: 0; padding: 0; margin: 0 0 22px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+legend { font: 800 32px/1 var(--t); padding: 0; margin-bottom: 12px; }
+.opcao { border: 2px solid var(--borda); border-radius: 10px; background: #fff; padding: 10px 6px; min-height: 52px; text-align: center; line-height: 1.2; }
+.opcao b { display: block; font: 800 23px/1.1 var(--t); }
+.opcao small { color: var(--apagado); font-size: 14px; }
+.opcao[aria-pressed=true] { border-color: var(--tinta); background: var(--bola); }
+.opcao[aria-pressed=true] small { color: var(--tinta); }
 .opcao:disabled { opacity: 1; }
-.ritmos { grid-template-columns: repeat(3, 1fr); }
-.ritmos .opcao { padding: 10px; }
-#comecar { width: 100%; font-size: 18px; }
-.dica { margin-top: 10px; font-size: 14px; color: var(--apagado); }
+#comecar { width: 100%; font-size: 26px; min-height: 64px; }
+.dica { margin-top: 10px; font-size: 15px; color: var(--apagado); }
 
 /* Times */
-.escudo { width: 30px; height: 34px; flex: none; vertical-align: middle; }
+.escudo { width: 34px; height: 39px; flex: none; vertical-align: middle; }
 .camisa { width: 100%; height: auto; display: block; }
-.com-escudo { display: flex; align-items: center; gap: 8px; }
-.meu-time { display: flex; align-items: center; gap: 14px; margin: 10px 0 14px; }
-.meu-time .escudo { width: 62px; height: 70px; }
-.meu-time .camisa { width: 76px; }
-.meu-time b { font-size: 20px; line-height: 1.15; }
-#times { max-height: 330px; overflow-y: auto; border: 2px solid var(--borda); border-radius: 8px; padding: 0 8px 8px; }
-#times h3 { position: sticky; top: 0; background: var(--papel); padding: 8px 0; font-size: 15px; z-index: 1; }
-.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
-.grade button { border: 2px solid transparent; border-radius: 8px; background: #eef1ea; color: var(--tinta); padding: 8px 4px; font-size: 13px; line-height: 1.15; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.grade .escudo { width: 40px; height: 46px; }
-.grade button[aria-pressed=true] { border-color: var(--quadra); background: #dcebe2; font-weight: 700; }
+.com-escudo { display: flex; align-items: center; gap: 10px; }
+.meu-time { display: flex; align-items: center; gap: 16px; margin: 12px 0 14px; }
+.meu-time .escudo { width: 72px; height: 83px; }
+.meu-time .camisa { width: 88px; flex: none; }
+.meu-time b { font: 800 36px/.95 var(--t); }
+#times { max-height: 330px; overflow-y: auto; border: 2px solid var(--borda); border-radius: 12px; padding: 0 8px 8px; }
+#times h3 { position: sticky; top: 0; background: #fff; padding: 10px 2px 8px; font: 800 22px/1 var(--t); z-index: 1; }
+.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; }
+.grade button { border: 2px solid transparent; border-radius: 10px; background: var(--cinza); padding: 8px 4px; font-size: 14px; font-weight: 600; line-height: 1.15; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.grade .escudo { width: 42px; height: 48px; }
+.grade button[aria-pressed=true] { border-color: var(--tinta); background: var(--bola); }
 .grade button:disabled { opacity: .35; }
-.vaga .camisa { width: min(100%, 62px); margin: 0 auto 4px; }
 
 /* Leilão */
-#leilao { padding-bottom: 210px; }
-.palco { background: var(--garrafao); border: 3px solid var(--linha); border-radius: 0 0 160px 160px / 0 0 60px 60px; padding: 14px 14px 26px; }
+#leilao { padding-bottom: 200px; }
+.campo { display: grid; gap: 26px; }
+.palco { border-radius: 16px; padding: 14px 14px 18px; }
+.contagem { font-weight: 700; display: flex; justify-content: space-between; }
 .relogio { display: flex; align-items: center; gap: 12px; }
-.trilho { flex: 1; height: 12px; background: rgb(0 0 0 / .3); border-radius: 6px; overflow: hidden; }
-#barra { height: 100%; background: var(--linha); transform-origin: left; }
-.acabando #barra { background: var(--ouro); }
-#segundos { font-size: 30px; font-weight: 900; min-width: 1.6em; text-align: right; line-height: 1; }
-.contagem { font-size: 14px; margin-bottom: 6px; display: flex; justify-content: space-between; }
-.figurinha { position: relative; background: var(--papel); color: var(--tinta); border-radius: 8px; padding: 16px; margin: 14px auto 0; max-width: 420px; min-height: 168px; display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-content: center; box-shadow: 0 0 0 5px #fff, 0 8px 18px rgb(0 0 0 / .3); }
-.figurinha .pos { grid-column: 1 / -1; font-weight: 800; color: var(--garrafao); }
-.figurinha .quem { font-size: clamp(26px, 7.5vw, 38px); overflow-wrap: anywhere; align-self: center; }
-.figurinha .nota { font-size: 52px; align-self: center; text-align: right; }
-.figurinha .nota small { display: block; font: 600 13px/1.2 Archivo, Arial, sans-serif; letter-spacing: 0; color: var(--apagado); }
-.figurinha .clube { grid-column: 1 / -1; color: var(--apagado); }
-.figurinha.misterio { background: var(--tinta); color: var(--papel); }
+.trilho { flex: 1; height: 12px; background: rgb(29 19 13 / .25); border-radius: 6px; overflow: hidden; }
+#barra { height: 100%; background: var(--tinta); transform-origin: left; }
+#segundos { font: 800 46px/1 var(--t); min-width: 1.1em; min-height: 46px; text-align: right; }
+.acabando #barra { background: #fff; }
+.figurinha { position: relative; display: grid; grid-template-columns: 46% 1fr; height: 250px; background: #fff; border-radius: 12px; overflow: hidden; margin-top: 8px; }
+.figurinha .frente { min-width: 0; min-height: 0; background: var(--cor); }
+.figurinha .dados { display: flex; flex-direction: column; justify-content: center; padding: 12px 12px 12px 16px; min-width: 0; gap: 4px; }
+.figurinha .pos { font-weight: 700; color: var(--ferrugem); }
+.figurinha .quem { font-size: clamp(30px, 8.6vw, 50px); overflow-wrap: break-word; }
+.figurinha .quem.longo { font-size: clamp(24px, 6.6vw, 38px); }
+.figurinha .clube { color: var(--apagado); line-height: 1.25; }
+.figurinha .nota { font-size: 58px; margin-top: 6px; display: flex; align-items: baseline; gap: 6px; }
+.figurinha .nota small { font: 600 16px/1 Barlow, Arial, sans-serif; letter-spacing: 0; color: var(--apagado); }
+.figurinha.misterio { background: var(--tinta); color: #fff; }
 .figurinha.misterio .pos { color: var(--ouro); }
-.figurinha.misterio .clube, .figurinha.misterio .nota small { color: #c3cec8; }
-.figurinha.misterio .nota { font-size: 36px; white-space: nowrap; }
-.placar { text-align: center; margin-top: 16px; min-height: 76px; }
-.placar .valor { font-size: 44px; }
-.placar.vendido { color: #fff; }
-.controles { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; background: var(--quadra-funda); border-top: 3px solid var(--linha); padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
+.figurinha.misterio .nota { font-size: 44px; flex-wrap: wrap; row-gap: 0; }
+.figurinha.misterio .quem { font-size: clamp(28px, 7.6vw, 44px); }
+.figurinha.misterio .clube, .figurinha.misterio .nota small { color: #d9cdc4; }
+.credito { font-size: 13px; line-height: 1.3; margin-top: 6px; min-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.placar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 72px; margin-top: 6px; font-size: 18px; line-height: 1.2; }
+.placar .quem-lidera { display: flex; align-items: center; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+.placar b { font-weight: 700; }
+.placar .valor { font-size: 68px; }
+.placar .valor.texto { font-size: 38px; }
+.carimbo { position: absolute; z-index: 2; left: 10px; bottom: 12px; font: 800 38px/1 var(--t); color: var(--tinta); background: var(--ouro); border: 3px solid var(--tinta); border-radius: 8px; padding: 5px 14px 7px; transform: rotate(-7deg); }
+.carimbo.nada { background: #fff; }
+.controles { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; width: auto !important; background: var(--tinta); color: #fff; padding: 8px 14px calc(14px + env(safe-area-inset-bottom)); }
 .controles > div { max-width: 640px; margin: 0 auto; }
-#situacao { font-size: 15px; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-#situacao b { white-space: nowrap; font-size: 18px; }
-.lances { display: grid; grid-template-columns: repeat(3, 1fr) 1.2fr; gap: 8px; }
-.lances .botao { padding: 6px; min-height: 60px; font-size: 22px; font-weight: 900; line-height: 1.1; }
-.lances small { display: block; font-size: 13px; font-weight: 600; }
-.lances #passar { font-size: 17px; font-weight: 700; }
-.mesa { margin-top: 18px; display: grid; gap: 16px; }
-.mesa h2 { font-size: 18px; margin-bottom: 8px; }
+#situacao { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#situacao b { white-space: nowrap; font: 800 34px/1 var(--t); }
+.lances { display: grid; grid-template-columns: repeat(3, 1fr) 1.1fr; gap: 8px; }
+.lances .botao { padding: 6px 2px; min-height: 66px; font-size: 32px; font-weight: 800; flex-direction: column; background: var(--bola); border-color: var(--bola); }
+.lances small { display: block; font: 600 14px/1.1 Barlow, Arial, sans-serif; }
+.lances #passar { font-size: 24px; background: #fff; border-color: #fff; }
+.mesa { display: grid; gap: 28px; }
+.mesa h2 { margin-bottom: 12px; }
 .album { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.vaga { justify-content: flex-start; border: 2px dashed rgb(244 241 230 / .55); border-radius: 6px; min-height: 128px; padding: 6px; font-size: 12px; line-height: 1.2; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
-.vaga.cheia { background: var(--papel); color: var(--tinta); border: 2px solid #fff; }
-.vaga.agora { border: 2px solid var(--ouro); }
-.vaga strong { font-size: 12px; overflow-wrap: anywhere; hyphens: auto; }
-.vaga .n { font-size: 20px; font-weight: 900; line-height: 1; }
-.rival { background: var(--quadra-funda); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; border-left: 6px solid transparent; }
-.rival.lidera { border-left-color: var(--ouro); }
-.rival header { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; }
-.rival header span:first-child { overflow-wrap: anywhere; }
-.rival small { font-weight: 400; color: #cfe0d8; }
-.rival ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; font-size: 12px; line-height: 1.2; }
-.rival li { background: rgb(255 255 255 / .1); border-radius: 4px; padding: 4px 5px; min-height: 40px; overflow: hidden; overflow-wrap: anywhere; }
-.rival li.vazia { background: none; color: #b5cdc3; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .25); }
-#historico { margin: 0; padding: 0; list-style: none; font-size: 14px; }
-#historico li { padding: 5px 0; border-bottom: 1px solid rgb(255 255 255 / .18); }
-.opiniao { font-size: 14px; margin-top: 18px; color: #dbe8e1; }
+.vaga { border: 2px dashed #a99b90; border-radius: 10px; height: 154px; font-size: 13px; line-height: 1.12; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow: hidden; position: relative; }
+.vaga.cheia { border: 2px solid var(--tinta); justify-content: flex-start; }
+.vaga.agora { border: 3px solid var(--tinta); background: var(--bola); }
+.vaga .retrato { height: 82px; flex: none; }
+.vaga .n { position: absolute; left: 0; top: 58px; background: var(--tinta); color: #fff; font: 800 21px/1 var(--t); padding: 2px 6px 3px; }
+.vaga strong { font-weight: 700; overflow-wrap: anywhere; padding: 4px 2px 0; flex: 1; max-height: 34px; overflow: hidden; }
+.vaga .grana { font-weight: 700; font-size: 15px; padding-bottom: 4px; }
+.rival { border-top: 2px solid var(--tinta); padding: 10px 0 16px; }
+.rival header { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; line-height: 1.15; }
+.rival header .com-escudo { overflow-wrap: anywhere; min-width: 0; }
+.rival small { font-weight: 500; font-size: 15px; color: var(--apagado); display: block; }
+.rival.lidera small { color: var(--ferrugem); font-weight: 700; }
+.rival ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; font-size: 12.5px; line-height: 1.12; }
+.rival li { min-width: 0; overflow-wrap: anywhere; position: relative; }
+.rival li .retrato { height: 68px; border-radius: 6px; margin-bottom: 3px; }
+.rival li b { position: absolute; left: 0; top: 49px; background: var(--tinta); color: #fff; font: 800 16px/1 var(--t); padding: 1px 4px 2px; border-radius: 0 4px 0 6px; }
+.rival li.vazia { border: 2px dashed #c9beb5; border-radius: 6px; min-height: 68px; display: grid; place-items: center; text-align: center; color: var(--apagado); }
+#historico { margin: 0; padding: 0; list-style: none; }
+#historico li { padding: 7px 0; border-bottom: 1px solid var(--borda); }
+.opiniao { font-size: 15px; margin-top: 20px; color: var(--apagado); }
+.opiniao:empty { display: none; }
 
 /* Fim */
-.campeao { font-size: clamp(40px, 11vw, 76px); overflow-wrap: anywhere; margin: 4px 0 18px; }
-.final { margin-bottom: 12px; padding: 16px; }
-.final header small { display: block; font-size: 14px; font-weight: 400; color: var(--apagado); }
+#fim { padding-bottom: 48px; }
+.podio { border-radius: 16px; padding: 24px 18px 0; text-align: center; margin-bottom: 26px; overflow: hidden; }
+.campeao { font-size: clamp(60px, 17vw, 124px); overflow-wrap: anywhere; }
+.podio .time-campeao { font-size: 19px; font-weight: 600; margin: 6px 0 18px; }
+.foto-oficial { display: grid; grid-template-columns: repeat(5, 1fr); max-width: 760px; margin: 0 auto; gap: 5px; }
+.foto-oficial .retrato { height: clamp(112px, 26vw, 230px); border-radius: 10px 10px 0 0; }
+.final { padding: 14px 0 22px; border-top: 3px solid var(--tinta); }
 .final header { display: flex; align-items: center; gap: 12px; }
-.final header .nome { font-size: 20px; font-weight: 800; flex: 1; overflow-wrap: anywhere; }
-.final header .total { font-size: 34px; }
-.final table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
-.final td { padding: 5px 0; border-top: 1px solid var(--borda); vertical-align: top; }
-.final td:first-child { color: var(--apagado); width: 88px; }
+.final header .lugar { font: 800 32px/1 var(--t); }
+.final header small { display: block; font-size: 15px; font-weight: 500; color: var(--apagado); }
+.final header .nome { font-size: 20px; font-weight: 700; line-height: 1.15; flex: 1; overflow-wrap: anywhere; }
+.final header .total { font-size: 54px; }
+.final table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 15px; }
+.final td { padding: 7px 0; border-top: 1px solid var(--borda); vertical-align: top; }
+.final td b { font-weight: 700; }
+.final td:first-child { color: var(--apagado); width: 96px; }
 .final td:nth-child(n+3) { text-align: right; white-space: nowrap; padding-left: 10px; }
-.acoes { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+.acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 20px; }
+.acoes .botao { flex: 1 1 200px; }
+#confete { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 7; }
+#confete i { position: absolute; top: -20px; width: 9px; height: 15px; }
 
-#aviso { position: fixed; z-index: 9; top: 12px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); background: var(--tinta); color: #fff; padding: 12px 18px; border-radius: 8px; box-shadow: 0 0 0 2px var(--linha); font-weight: 600; }
-#conexao { position: sticky; top: 0; z-index: 8; background: var(--ouro); color: var(--tinta); text-align: center; padding: 8px 16px; font-weight: 700; }
+#aviso { position: fixed; z-index: 9; top: 12px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); background: var(--tinta); color: #fff; padding: 12px 18px; border-radius: 10px; border: 2px solid #fff; font-weight: 700; }
+#conexao { position: sticky; top: 0; z-index: 8; background: var(--ouro); text-align: center; padding: 8px 16px; font-weight: 700; }
 
 @media (min-width: 860px) {
-  .duas { grid-template-columns: 1fr 1fr; align-items: start; }
-  .campo { display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px; align-items: start; }
-  .mesa { margin-top: 0; }
-  #leilao { padding-bottom: 170px; }
-  .finais { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
-  .final { margin: 0; }
+  .abertura .miolo { grid-template-columns: 1.15fr 1fr; align-items: center; padding: 44px 0 56px; gap: 40px; }
+  .moedona { order: 2; width: 100%; max-width: 430px; }
+  .cartoes, .passos { grid-template-columns: repeat(3, 1fr); }
+  .cartao .trio { height: 200px; }
+  .duas { grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+  .campo { grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: start; }
+  .palco { position: sticky; top: 14px; padding: 18px 18px 20px; }
+  .figurinha { height: 330px; }
+  #leilao { padding-bottom: 180px; }
+  .finais { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 40px; }
 }
-@media (max-width: 380px) { .ritmos .opcao { font-size: 14px; } }
+@media (max-width: 480px) { .topo nav a:first-child { display: none; } }
 @media (prefers-reduced-motion: no-preference) {
-  .figurinha.nova { animation: colar .28s ease-out; }
-  @keyframes colar { from { transform: rotate(-3deg) scale(1.08); opacity: 0; } }
+  .figurinha.nova .frente > * { animation: entrar .35s ease-out; }
+  @keyframes entrar { from { transform: scale(1.18); opacity: 0; } }
+  .carimbo { animation: carimbar .22s ease-in; }
+  @keyframes carimbar { from { transform: rotate(-22deg) scale(2.2); opacity: 0; } }
+  #confete i { animation: cair 3.6s linear forwards; }
+  @keyframes cair { to { transform: translateY(110vh) rotate(900deg); } }
 }
+@media (prefers-reduced-motion: reduce) { #confete { display: none; } }
 </style>
 </head>
 <body>
 <div id="conexao" role="status" hidden>Sem conexão. Tentando voltar…</div>
 <div id="aviso" role="alert" hidden></div>
+<div id="confete" aria-hidden="true"></div>
 
-<main id="inicio" class="tela">
-  <div>
-    <i class="moeda moedona" role="img" aria-label="Moeda de NBAzito com o LeBron"></i>
-    <h1 class="titulo">Cem na Cesta</h1>
-    <p class="lema">Cada um tem <b class="grana"><i class="moeda" aria-hidden="true"></i>100 NBAzitos</b>. Dispute os craques no leilão e monte o melhor quinteto.</p>
-  </div>
-  <form id="formulario" class="papel">
+<main id="inicio">
+  <div class="topo miolo"><span class="marca"><i class="moeda" aria-hidden="true"></i>Cem na Cesta</span><nav><a href="#modos-casa">Modos</a><a href="#como">Como jogar</a></nav></div>
+  <section class="abertura quadra"><div class="miolo">
+    <i class="moeda moedona" role="img" aria-label="Moeda de NBAzito com um desenho do LeBron"></i>
     <div>
-      <label for="nome">Seu nome</label>
-      <input id="nome" maxlength="16" autocomplete="nickname" required>
+      <h1 class="titulo">100 NBAzitos.<br>Um quinteto.</h1>
+      <p class="lema">Leilão de basquete ao vivo com a galera. Dê o maior lance, leve o craque e some mais nota que todo mundo.</p>
+      <form id="formulario">
+        <div>
+          <label for="nome">Seu nome</label>
+          <input id="nome" maxlength="16" autocomplete="nickname" required>
+        </div>
+        <button class="botao forte" id="criar" type="submit">Criar sala</button>
+        <div>
+          <label for="codigo">Já tem um código?</label>
+          <div class="linha">
+            <input id="codigo" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="4 letras">
+            <button class="botao" id="entrar" type="button">Entrar</button>
+          </div>
+        </div>
+      </form>
     </div>
-    <button class="botao forte" id="criar" type="submit">Criar uma sala</button>
-    <div class="ou" id="bloco-codigo">
-      <label for="codigo">Já tem um código?</label>
-      <div class="linha">
-        <input id="codigo" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="4 letras">
-        <button class="botao" id="entrar" type="button">Entrar</button>
-      </div>
-    </div>
-  </form>
+  </div></section>
+  <section class="modos-casa miolo" id="modos-casa"><h2>Escolha a sua liga</h2><div class="cartoes" id="cartoes"></div></section>
+  <section class="passos miolo" id="como">
+    <div><h3>Escolha o time</h3><p>Flamengo, Franca, Lakers, Celtics: o escudo e o uniforme são seus durante a partida.</p></div>
+    <div><h3>Dispute no lance</h3><p>Os jogadores aparecem um por vez. Três deles são misteriosos: você só vê a posição e a primeira letra.</p></div>
+    <div><h3>Feche o quinteto</h3><p>Do armador ao pivô, uma vaga de cada. Vence quem somar mais nota.</p></div>
+  </section>
+  <footer class="rodape"><div class="miolo">Jogo de fãs, sem ligação com a NBA, a LNB ou os clubes. As notas são opinião do jogo. <a href="/creditos">Créditos das fotos</a></div></footer>
 </main>
 
 <main id="sala" class="tela" hidden>
-  <div class="topo"><span class="titulo">Cem na Cesta</span><button type="button" data-sair>Sair da sala</button></div>
+  <div class="topo"><span class="marca"><i class="moeda" aria-hidden="true"></i>Cem na Cesta</span><button type="button" data-sair>Sair da sala</button></div>
   <div class="duas">
     <div>
-      <section class="convite">
+      <section class="convite quadra">
         <h2>Código da sala</h2>
         <p class="titulo codigo-grande" id="codigo-sala"></p>
         <div class="linha">
           <a class="botao forte" id="whats" target="_blank" rel="noopener">Chamar no WhatsApp</a>
-          <button class="botao claro" id="copiar" type="button">Copiar link</button>
+          <button class="botao" id="copiar" type="button">Copiar link</button>
         </div>
       </section>
-      <section class="papel" style="margin-top:20px">
+      <section class="bloco">
         <h2 id="quantos"></h2>
         <ul class="lista" id="pessoas"></ul>
         <button class="botao" id="por-bot" type="button">Pôr um bot</button>
       </section>
     </div>
     <div>
-    <section class="papel" style="margin-bottom:20px">
+    <section class="bloco">
       <h2>Seu time</h2>
       <div class="meu-time" id="meu-time"></div>
       <div id="times"></div>
       <p class="dica">Você joga com este escudo e uniforme. Os jogadores você compra no leilão.</p>
     </section>
-    <section class="papel">
+    <section class="bloco">
       <fieldset id="modos"><legend>Modo</legend></fieldset>
       <fieldset id="ritmos" class="ritmos"><legend>Ritmo do cronômetro</legend></fieldset>
       <button class="botao forte" id="comecar" type="button">Começar o leilão</button>
@@ -247,10 +314,10 @@ legend { font-weight: 800; padding: 0; margin-bottom: 8px; }
 </main>
 
 <main id="leilao" class="tela" hidden>
-  <div class="topo"><span class="titulo">Cem na Cesta</span><button type="button" data-sair>Sair</button></div>
+  <div class="topo"><span class="marca"><i class="moeda" aria-hidden="true"></i>Cem na Cesta</span><button type="button" data-sair>Sair</button></div>
   <div class="campo">
     <div>
-      <section class="palco" id="palco">
+      <section class="palco quadra" id="palco">
         <div class="contagem"><span id="contagem"></span><span id="fase-texto"></span></div>
         <div class="relogio"><div class="trilho"><div id="barra"></div></div><span id="segundos" class="num" role="timer"></span></div>
         <div id="figurinha"></div>
@@ -270,22 +337,21 @@ legend { font-weight: 800; padding: 0; margin-bottom: 8px; }
       <button class="botao forte" type="button" data-lance="1">+1<small></small></button>
       <button class="botao forte" type="button" data-lance="5">+5<small></small></button>
       <button class="botao forte" type="button" data-lance="10">+10<small></small></button>
-      <button class="botao claro" type="button" id="passar">Passar</button>
+      <button class="botao" type="button" id="passar">Passar</button>
     </div>
   </div></div>
 </main>
 
 <main id="fim" class="tela" hidden>
-  <div class="topo"><span class="titulo">Cem na Cesta</span><button type="button" data-sair>Sair da sala</button></div>
-  <h2 id="rotulo-campeao"></h2>
-  <p class="titulo campeao" id="campeao"></p>
+  <div class="topo"><span class="marca"><i class="moeda" aria-hidden="true"></i>Cem na Cesta</span><button type="button" data-sair>Sair da sala</button></div>
+  <div class="podio quadra"><h2 id="rotulo-campeao"></h2><p class="titulo campeao" id="campeao"></p><p class="time-campeao" id="time-campeao"></p><div class="foto-oficial" id="foto-oficial"></div></div>
   <div class="finais" id="finais"></div>
   <div class="acoes">
     <button class="botao forte" id="denovo" type="button">Jogar de novo</button>
-    <a class="botao claro" id="contar" target="_blank" rel="noopener" style="text-decoration:none">Contar no WhatsApp</a>
+    <a class="botao" id="contar" target="_blank" rel="noopener">Contar no WhatsApp</a>
   </div>
   <p class="opiniao" id="espera-dono"></p>
-  <p class="opiniao">Vence quem somar mais nota. No empate, ganha quem guardou mais NBAzitos. As notas são opinião do jogo.</p>
+  <p class="opiniao">Vence quem somar mais nota. No empate, ganha quem guardou mais NBAzitos. As notas são opinião do jogo. <a href="/creditos">Créditos das fotos</a></p>
 </main>
 
 <script>
@@ -294,7 +360,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const POSICOES = [['ARM', 'Armador'], ['ALA_ARM', 'Ala-armador'], ['ALA', 'Ala'], ['ALA_PIV', 'Ala-pivô'], ['PIV', 'Pivô']];
 const NOME_POS = Object.fromEntries(POSICOES);
-const MODOS = [['nba', 'NBA', 'Só quem joga na temporada atual'], ['nbb', 'NBB', 'Jogadores atuais e ídolos da liga'], ['lendas', 'Lendas', 'Os maiores de todos os tempos']];
+const MODOS = [['nba', 'NBA', 'Temporada atual'], ['nbb', 'NBB', 'Atuais e ídolos'], ['lendas', 'Lendas', 'Os maiores da história']];
 const RITMOS = [['rapido', 'Rápido', '9s e 5s'], ['normal', 'Normal', '13s e 7s'], ['calmo', 'Calmo', '20s e 11s']];
 
 // O navegador pode bloquear a memória; o jogo funciona mesmo assim.
@@ -303,7 +369,7 @@ const memoria = {
   gravar(k, v) { try { localStorage.setItem('cem:' + k, v); } catch {} },
 };
 
-let ws, estado = null, prazoLocal = 0, codigoAtual = null, chaveAtual = null, tentativa = 0, pedido = null, loteNaTela = '';
+let ws, estado = null, prazoLocal = 0, codigoAtual = null, chaveAtual = null, tentativa = 0, pedido = null, loteNaTela = '', modoPedido = null;
 
 function mandar(msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
 
@@ -340,6 +406,8 @@ function tratar(msg) {
     codigoAtual = msg.codigo; chaveAtual = msg.chave;
     memoria.gravar('chave:' + msg.codigo, msg.chave);
     history.replaceState(null, '', '?sala=' + msg.codigo);
+    if (modoPedido) mandar({ t: 'configurar', modo: modoPedido });
+    modoPedido = null;
   } else if (msg.t === 'estado') {
     estado = msg;
     if (msg.partida) prazoLocal = performance.now() + msg.partida.restaMs;
@@ -350,6 +418,8 @@ function tratar(msg) {
 
 function voltarInicio() {
   codigoAtual = chaveAtual = estado = null;
+  festa = false;
+  $('confete').textContent = '';
   mostrar('inicio');
 }
 
@@ -371,7 +441,7 @@ function escudo(t) {
   const id = 'd' + numeroSvg++;
   const forma = 'M50 3L95 14V58Q95 94 50 113 5 94 5 58V14z';
   const letra = t.sigla.length > 3 ? 20 : 30;
-  return `<svg class="escudo" viewBox="0 0 100 116" aria-hidden="true"><clipPath id="${id}"><path d="${forma}"/></clipPath><g clip-path="url(#${id})">${pintura(t)}<rect y="34" width="100" height="38" fill="#fff"/></g><path d="${forma}" fill="none" stroke="#fff" stroke-width="6"/><path d="${forma}" fill="none" stroke="#14231f" stroke-width="2.5"/><text x="50" y="${53 + letra * .36}" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="900" font-size="${letra}" fill="#14231f">${esc(t.sigla)}</text></svg>`;
+  return `<svg class="escudo" viewBox="0 0 100 116" aria-hidden="true"><clipPath id="${id}"><path d="${forma}"/></clipPath><g clip-path="url(#${id})">${pintura(t)}<rect y="34" width="100" height="38" fill="#fff"/></g><path d="${forma}" fill="none" stroke="#fff" stroke-width="6"/><path d="${forma}" fill="none" stroke="#1d130d" stroke-width="2.5"/><text x="50" y="${53 + letra * .36}" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,Arial,sans-serif" font-weight="800" font-size="${letra}" fill="#1d130d">${esc(t.sigla)}</text></svg>`;
 }
 function camisa(t, numero) {
   const id = 'd' + numeroSvg++;
@@ -379,7 +449,7 @@ function camisa(t, numero) {
   const [a, b, n] = t.cores;
   const contorno = t.desenho === 'lisa' ? 'none' : (n === a || n === '#c8102e' ? '#fff' : a);
   const gola = b === n ? b : (t.desenho === 'lisa' ? b : n);
-  return `<svg class="camisa" viewBox="0 0 100 116" aria-hidden="true"><clipPath id="${id}"><path d="${forma}"/></clipPath><g clip-path="url(#${id})">${pintura(t)}<path d="M36 4Q50 30 64 4M26 4Q27 34 8 44M74 4Q73 34 92 44" fill="none" stroke="${gola}" stroke-width="8"/></g><path d="${forma}" fill="none" stroke="#14231f" stroke-width="2.5"/><text x="50" y="90" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="900" font-size="42" fill="${n}" stroke="${contorno}" stroke-width="8" stroke-linejoin="round" paint-order="stroke">${numero}</text></svg>`;
+  return `<svg class="camisa" viewBox="0 0 100 116" aria-hidden="true"><clipPath id="${id}"><path d="${forma}"/></clipPath><g clip-path="url(#${id})">${pintura(t)}<path d="M36 4Q50 30 64 4M26 4Q27 34 8 44M74 4Q73 34 92 44" fill="none" stroke="${gola}" stroke-width="8"/></g><path d="${forma}" fill="none" stroke="#fff" stroke-width="5"/><path d="${forma}" fill="none" stroke="#1d130d" stroke-width="1.5"/><text x="50" y="90" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,Arial,sans-serif" font-weight="800" font-size="42" fill="${n}" stroke="${contorno}" stroke-width="8" stroke-linejoin="round" paint-order="stroke">${numero}</text></svg>`;
 }
 function montarTimes(lista) {
   if ($('times').childElementCount) return;
@@ -410,6 +480,7 @@ const moedas = (n) => `<span class="grana"><i class="moeda" aria-hidden="true"><
 
 function desenhar() {
   const p = estado.partida;
+  if (!p || p.fase !== 'fim') { festa = false; $('confete').textContent = ''; }
   if (!p) { mostrar('sala'); desenharSala(); }
   else if (p.fase === 'fim') { mostrar('fim'); desenharFim(p); }
   else { mostrar('leilao'); desenharLeilao(p); }
@@ -446,15 +517,39 @@ function desenharSala() {
 }
 
 // ---- Leilão ----
+// Cores do clube citado na ficha do jogador.
+const SEM_CLUBE = { desenho: 'lisa', cores: ['#ffb676', '#1d130d', '#1d130d'] };
+function clubeDe(texto) {
+  let melhor = SEM_CLUBE, onde = Infinity;
+  for (const t of Object.values(TIMES)) {
+    const chave = t.liga === 'NBA' ? t.nome.split(' ').pop() : t.nome.replace('Seleção Brasileira', 'Brasil');
+    const i = (texto || '').indexOf(chave);
+    if (i >= 0 && i < onde) { melhor = t; onde = i; }
+  }
+  return melhor;
+}
+// Foto livre do jogador; sem foto, a camisa do clube com as iniciais dele.
+let FOTOS = {};
+fetch('/fotos.json').then((r) => r.json()).then((f) => { FOTOS = f; desenharCartoes(); loteNaTela = ''; if (estado) desenhar(); }).catch(() => {});
+function quadroCamisa(veste, iniciais) {
+  const [a, b] = veste.cores;
+  const claro = b === '#ffffff';
+  const fundo = veste === SEM_CLUBE ? '#ffe3c7' : claro ? (a === '#ffffff' ? '#d9d2cc' : '#efe9e4') : b;
+  return `<svg class="retrato" style="--cor:${fundo}" viewBox="0 0 150 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${camisa(veste, iniciais).replace('class="camisa"', 'x="24" y="32" width="102" height="118"')}</svg>`;
+}
+const VULTO = `<svg class="retrato" style="--cor:#35271f" viewBox="0 0 150 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="#5b4a40"><path d="M62 78h26v28q-13 12-26 0z"/><path d="M75 18c21 0 30 14 29 33-1 22-13 38-29 38S47 73 46 51c-1-19 8-33 29-33z"/></g><path d="M14 150C16 118 30 106 52 101Q75 116 98 101C120 106 134 118 136 150z" fill="#1d130d"/><path d="M52 101Q75 122 98 101" fill="none" stroke="#ffd257" stroke-width="6"/><text x="75" y="70" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,Arial,sans-serif" font-weight="800" font-size="52" fill="#ffd257">?</text></svg>`;
+function retrato(nome, clube) {
+  const f = FOTOS[nome];
+  const iniciais = nome.split(' ').map((x) => x[0]).slice(0, 2).join('');
+  return f ? `<img class="retrato" src="/fotos/${f[0]}" alt="" decoding="async">` : quadroCamisa(clubeDe(clube), esc(iniciais));
+}
 function htmlFigurinha(l) {
   if (l.nome) {
-    return `<div class="pos">${NOME_POS[l.pos]}${l.misterio ? ' (era o misterioso!)' : ''}</div>
-      <div class="quem titulo">${esc(l.nome)}</div><div class="nota titulo num">${l.nota}<small>nota</small></div>
-      <div class="clube">${esc(l.time)}</div>`;
+    return `<div class="frente">${retrato(l.nome, l.time)}</div><div class="dados"><span class="pos">${NOME_POS[l.pos]}</span><div class="quem titulo${/[^\s-]{10,}/.test(l.nome) ? ' longo' : ''}">${esc(l.nome)}</div>
+      <div class="clube">${esc(l.time)}</div><div class="nota titulo num">${l.nota}<small>de nota</small></div></div>`;
   }
-  return `<div class="pos">${NOME_POS[l.pos]}</div>
-    <div class="quem titulo">${esc(l.letra)}…</div><div class="nota titulo num">${l.faixa[0]} a ${l.faixa[1]}<small>faixa de nota</small></div>
-    <div class="clube">Jogador misterioso: o nome só aparece depois da venda.</div>`;
+  return `<div class="frente">${VULTO}</div><div class="dados"><span class="pos">${NOME_POS[l.pos]}</span><div class="quem titulo">Começa com&nbsp;${esc(l.letra)}</div>
+    <div class="nota titulo num">${l.faixa[0]} a ${l.faixa[1]}<small>de nota</small></div><div class="clube">Misterioso até a venda</div></div>`;
 }
 
 function desenharLeilao(p) {
@@ -464,17 +559,19 @@ function desenharLeilao(p) {
   $('contagem').textContent = `Jogador ${l.numero + 1} de ${p.totalLotes}`;
   $('fase-texto').textContent = vendido ? 'Próximo já vem' : '';
 
-  const marca = `${estado.codigo}:${l.numero}:${l.nome || ''}`;
+  const marca = `${estado.codigo}:${l.numero}:${l.nome || ''}:${vendido}`;
   if (marca !== loteNaTela) {
     loteNaTela = marca;
-    $('figurinha').innerHTML = `<div class="figurinha nova${l.nome ? '' : ' misterio'}">${htmlFigurinha(l)}</div>`;
+    const carimbo = !vendido ? '' : p.lider ? '<div class="carimbo">Vendido!</div>' : '<div class="carimbo nada">Sobrou</div>';
+    $('figurinha').innerHTML = `<div class="figurinha${vendido ? '' : ' nova'}${l.nome ? '' : ' misterio'}">${htmlFigurinha(l)}${carimbo}</div>
+      <p class="credito">${l.nome && FOTOS[l.nome] ? `Foto: ${esc(FOTOS[l.nome][1])}, <a href="/creditos" target="_blank">${esc(FOTOS[l.nome][2])}</a>` : ''}</p>`;
   }
 
   const lider = p.lider && lugar(p.lider);
   const quem = lider && (p.lider === estado.voce ? 'você' : esc(lider.nome));
   $('placar').innerHTML = vendido
-    ? (lider ? `<div>Vendido para <b>${quem}</b> por</div><div class="valor titulo num">${moedas(p.lance)}</div>` : '<div class="valor titulo">Ninguém quis</div>')
-    : (lider ? `<div>Maior lance: <b>${quem}</b></div><div class="valor titulo num">${moedas(p.lance)}</div>` : '<div>Ninguém deu lance ainda</div><div class="valor titulo">Quem começa?</div>');
+    ? (lider ? `<div class="quem-lidera">${escudo(timeDe(p.lider))}<span>Vendido para <b>${quem}</b></span></div><div class="valor titulo num">${moedas(p.lance)}</div>` : '<div class="valor texto titulo">Ninguém quis</div>')
+    : (lider ? `<div class="quem-lidera">${escudo(timeDe(p.lider))}<span>Maior lance: <b>${quem}</b></span></div><div class="valor titulo num">${moedas(p.lance)}</div>` : '<div>Ninguém deu lance ainda</div><div class="valor texto titulo">Quem começa?</div>');
 
   for (const b of document.querySelectorAll('[data-lance]')) {
     const valor = p.lance + Number(b.dataset.lance);
@@ -491,11 +588,11 @@ function desenharLeilao(p) {
     : `Seu lance máximo agora é ${eu.maximo}.`;
 
   const meu = timeDe(estado.voce);
-  $('titulo-quinteto').innerHTML = `${escudo(meu)}<span>${esc(meu.nome)}: seu quinteto</span>`;
+  $('titulo-quinteto').innerHTML = `${escudo(meu)}<span>Seu quinteto</span>`;
   $('album').innerHTML = POSICOES.map(([id, nome]) => {
     const j = eu.quinteto[id];
-    return j ? `<div class="vaga cheia">${camisa(meu, j.nota)}<strong>${esc(j.nome)}</strong><span>${moedas(j.preco)}</span></div>`
-      : `<div class="vaga${id === l.pos ? ' agora' : ''}"><strong>${nome}</strong><span>vazia</span></div>`;
+    return j ? `<div class="vaga cheia">${retrato(j.nome, j.time)}<b class="n num">${j.nota}</b><strong>${esc(j.nome)}</strong><span>${moedas(j.preco)}</span></div>`
+      : `<div class="vaga${id === l.pos ? ' agora' : ''}"><strong>${nome}</strong></div>`;
   }).join('');
 
   $('rivais').innerHTML = p.times.filter((t) => t.id !== estado.voce).map((t) => {
@@ -503,20 +600,28 @@ function desenharLeilao(p) {
     const nota = g.ausente ? 'bot jogando no lugar' : !g.conectado ? 'caiu, esperando voltar' : g.bot ? 'bot' : '';
     const agora = vendido ? '' : !t.precisa ? 'já tem' : t.passou ? 'passou' : t.id === p.lider ? 'maior lance' : '';
     return `<div class="rival${t.id === p.lider ? ' lidera' : ''}"><header><span class="com-escudo">${escudo(timeDe(t.id))}<span>${esc(g.nome)} <small>${[esc(timeDe(t.id).nome), nota, agora].filter(Boolean).join(', ')}</small></span></span><span class="num">${moedas(t.moedas)}</span></header><ul>${
-      POSICOES.map(([id, nome]) => { const j = t.quinteto[id]; return j ? `<li><b class="num">${j.nota}</b> ${esc(j.nome)}</li>` : `<li class="vazia">${nome}</li>`; }).join('')}</ul></div>`;
+      POSICOES.map(([id, nome]) => { const j = t.quinteto[id]; return j ? `<li>${retrato(j.nome, j.time)}<b class="num">${j.nota}</b>${esc(j.nome)}</li>` : `<li class="vazia">${nome}</li>`; }).join('')}</ul></div>`;
   }).join('');
   $('historico').innerHTML = p.historico.map((h) => `<li>${esc(h)}</li>`).join('') || '<li>O leilão acabou de começar.</li>';
 }
 
 // ---- Fim ----
+let festa = false;
 function desenharFim(p) {
   const primeiros = p.classificacao.filter((c) => c.lugar === 1);
   const nomes = primeiros.map((c) => lugar(c.id).nome).join(' e ');
   $('rotulo-campeao').textContent = primeiros.length > 1 ? 'Empate no topo' : 'Quinteto campeão';
   $('campeao').textContent = nomes;
+  $('time-campeao').textContent = `${timeDe(primeiros[0].id).nome}, ${primeiros[0].total} de nota somada`;
+  if (!festa) {
+    festa = true;
+    const q = p.times.find((t) => t.id === primeiros[0].id).quinteto;
+    $('foto-oficial').innerHTML = POSICOES.map(([id]) => retrato(q[id].nome, q[id].time)).join('');
+    $('confete').innerHTML = Array.from({ length: 70 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${['#1d130d', '#ffd257', '#f58220', '#fff'][i % 4]};animation-delay:${Math.random() * 1.6}s"></i>`).join('');
+  }
   $('finais').innerHTML = p.classificacao.map((c) => {
     const t = p.times.find((x) => x.id === c.id);
-    return `<section class="papel final"><header><span class="num">${c.lugar}º</span>${escudo(timeDe(c.id))}<span class="nome">${esc(lugar(c.id).nome)}${c.id === estado.voce ? ' (você)' : ''}<small>${esc(timeDe(c.id).nome)}</small></span><span class="total titulo num">${c.total}</span></header>
+    return `<section class="final"><header><span class="lugar num">${c.lugar}º</span>${escudo(timeDe(c.id))}<span class="nome">${esc(lugar(c.id).nome)}${c.id === estado.voce ? ' (você)' : ''}<small>${esc(timeDe(c.id).nome)}</small></span><span class="total titulo num">${c.total}</span></header>
       <table>${POSICOES.map(([id, nome]) => { const j = t.quinteto[id]; return `<tr><td>${nome}</td><td><b>${esc(j.nome)}</b>${j.sobra ? ' (sobrou)' : ''}</td><td class="num">nota ${j.nota}</td><td class="num">${moedas(j.preco)}</td></tr>`; }).join('')}</table>
       <p class="dica">Terminou com ${moedas(c.moedas)}.</p></section>`;
   }).join('');
@@ -573,7 +678,11 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   const d = b.dataset;
-  if (d.time) { memoria.gravar('time', d.time); mandar({ t: 'escolherTime', time: d.time }); }
+  if (d.criar) {
+    if (!$('nome').value.trim()) { $('nome').focus(); return avisar('Primeiro, digite seu nome.'); }
+    modoPedido = d.criar;
+    pedir({ t: 'criar', nome: $('nome').value, time: memoria.ler('time') });
+  } else if (d.time) { memoria.gravar('time', d.time); mandar({ t: 'escolherTime', time: d.time }); }
   else if (d.modo) mandar({ t: 'configurar', modo: d.modo });
   else if (d.ritmo) mandar({ t: 'configurar', ritmo: d.ritmo });
   else if (d.tirar) mandar({ t: 'tirar', id: Number(d.tirar) });
@@ -593,6 +702,17 @@ document.addEventListener('click', (e) => {
 setInterval(() => { if (codigoAtual) mandar({ t: 'oi' }); }, 25000);
 
 // ---- Início ----
+const VITRINE = {
+  nba: [['Luka Dončić', 'Stephen Curry', 'Victor Wembanyama'], 'Quem está jogando nesta temporada.'],
+  nbb: [['Anderson Varejão', 'Marquinhos Vieira', 'Leandrinho Barbosa'], 'Os times de hoje e os ídolos que fizeram a liga.'],
+  lendas: [['Michael Jordan', 'Oscar Schmidt', 'Magic Johnson'], 'Os maiores da história, com Oscar, Hortência e Janeth.'],
+};
+function desenharCartoes() {
+  $('cartoes').innerHTML = MODOS.map(([id, nome]) => `<article class="cartao"><div class="trio">${VITRINE[id][0].map((n) => retrato(n, '')).join('')}</div>
+    <div class="corpo"><h3>${nome}</h3><p>${VITRINE[id][1]}</p><button class="botao forte" type="button" data-criar="${id}">Criar sala ${nome}</button></div></article>`).join('');
+}
+desenharCartoes();
+
 $('nome').value = memoria.ler('nome') || '';
 const convite = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().slice(0, 4);
 if (convite) {

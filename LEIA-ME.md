@@ -68,3 +68,13 @@ arquivo `jogadores.js`.
 As notas são **opinião do jogo**. Os times foram conferidos em 30/12/2026 e
 mudam com as trocas: para atualizar, edite a linha do jogador em
 `jogadores.js`, no formato `Nome | time | nota`. Mantenha de 12 a 18 por posição.
+
+## Fotos dos jogadores
+
+As fotos ficam na pasta `fotos/` e vêm da Wikimedia Commons, com licença livre.
+O arquivo `fotos/fotos.json` guarda o autor e a licença de cada uma, e a página
+`/creditos` do jogo mostra essa lista. Não apague os créditos: a licença exige.
+
+Quem não tem foto livre aparece com a camisa do clube. Para pôr uma foto, salve
+um arquivo `.webp` em pé (360 x 450) na pasta e acrescente a pessoa em `fotos.json`,
+com o nome igual ao de `jogadores.js`.
