@@ -20,6 +20,9 @@ const PONTO_POR_ESTILO = 1; // quanto cada jogador que combina soma na força do
 const EQUILIBRADA_VALE = 2; // como se dois jogadores combinassem
 const VANTAGEM = 2; // tática que vence a do adversário
 
+// Quem joga perto da cesta pega mais rebotes e dá mais tocos.
+const ALTURA = { ALA: 1.4, ALA_PIV: 2.2, PIV: 3 };
+
 const TEMPO_TATICA_MS = 25000;
 const LANCE_MS = 1400;
 const LANCES_POR_QUARTO = 6;
@@ -82,6 +85,7 @@ class Campeonato {
     this.jogos = [];
     this.mataMata = []; // resultados das etapas eliminatórias
     this.tabela = new Map(times.map((t) => [t.id, { v: 0, d: 0, saldo: 0 }]));
+    this.numeros = new Map(); // estatísticas de cada jogador no campeonato
     this.alcance = new Map(times.map((t) => [t.id, 0])); // até onde foi no mata-mata
   }
 
@@ -98,7 +102,7 @@ class Campeonato {
     this.rodada++;
     this.quarto = 1;
     this.lances = 0;
-    this.jogos = pares.map(([a, b]) => ({ a, b, pa: 0, pb: 0, jogada: null }));
+    this.jogos = pares.map(([a, b]) => ({ a, b, pa: 0, pb: 0, jogada: null, numeros: new Map() }));
     this.pensarRobos();
     return true;
   }
@@ -178,22 +182,63 @@ class Campeonato {
     const diferenca = forca(a, b) - forca(b, a);
     const jogadas = [];
     for (let i = 0; i < quantas; i++) {
-      jogadas.push(this.posse(jogo, 'pa', a, diferenca), this.posse(jogo, 'pb', b, -diferenca));
+      jogadas.push(this.posse(jogo, 'pa', a, b, diferenca), this.posse(jogo, 'pb', b, a, -diferenca));
     }
     // A quadra mostra uma jogada por lance: de preferência, uma cesta.
     const cestas = jogadas.filter((j) => j.pontos);
-    const lista = cestas.length ? cestas : jogadas;
+    const arremessos = jogadas.filter((j) => !j.roubo);
+    const lista = cestas.length ? cestas : arremessos.length ? arremessos : jogadas;
     jogo.jogada = { ...lista[Math.floor(this.sorte() * lista.length)], n: (jogo.jogada?.n || 0) + 1 };
   }
 
-  posse(jogo, placar, time, diferenca) {
+  posse(jogo, placar, time, rival, diferenca) {
     const deTres = this.sorte() < (time.tatica === 'tres' ? 0.5 : 0.25);
     const chance = (deTres ? 0.36 : 0.54) * (1 + 0.02 * diferenca);
     const pontos = this.sorte() < chance ? (deTres ? 3 : 2) : 0;
     jogo[placar] += pontos;
     const nome = this.cestinha(time, deTres);
     const alto = Object.values(time.quinteto).find((j) => j.nome === nome).estilos.includes('G');
-    return { id: time.id, nome, pontos, deTres, enterrada: pontos === 2 && alto && this.sorte() < 0.6 };
+    const jogada = { id: time.id, nome, pontos, deTres, enterrada: pontos === 2 && alto && this.sorte() < 0.6 };
+    if (pontos) {
+      this.anotar(jogo, time, nome, 'pts', pontos);
+      if (deTres) this.anotar(jogo, time, nome, 'tres');
+      if (this.sorte() < 0.62) {
+        jogada.passe = this.sortearQuem(time, { P: 4 }, {}, nome);
+        this.anotar(jogo, time, jogada.passe, 'ast');
+      }
+      return jogada;
+    }
+    // Sem cesta: roubo de bola, ou arremesso errado com toco e rebote.
+    const como = this.sorte();
+    if (como < 0.16) {
+      jogada.roubo = this.sortearQuem(rival, { D: 3, V: 1.6 });
+      this.anotar(jogo, rival, jogada.roubo, 'rou');
+      return jogada;
+    }
+    if (como < 0.27) {
+      jogada.toco = this.sortearQuem(rival, { D: 2, G: 2 }, ALTURA);
+      this.anotar(jogo, rival, jogada.toco, 'toc');
+    }
+    const dono = this.sorte() < 0.76 ? rival : time;
+    this.anotar(jogo, dono, this.sortearQuem(dono, { G: 2 }, ALTURA), 'reb');
+    return jogada;
+  }
+
+  // Soma na conta do jogo e na do campeonato.
+  anotar(jogo, time, nome, oque, quanto = 1) {
+    for (const conta of [jogo.numeros, this.numeros]) {
+      if (!conta.has(nome)) conta.set(nome, { id: time.id, nome, pts: 0, ast: 0, reb: 0, rou: 0, toc: 0, tres: 0 });
+      conta.get(nome)[oque] += quanto;
+    }
+  }
+
+  // Sorteia alguém do quinteto; estilo, altura da posição e nota pesam.
+  sortearQuem(time, pesoEstilo, pesoPosicao = {}, menos = null) {
+    const pesos = Object.entries(time.quinteto).filter(([, j]) => j.nome !== menos)
+      .map(([pos, j]) => [j.nome, j.estilos.split('').reduce((p, e) => p * (pesoEstilo[e] || 1), (j.nota - 60) * (pesoPosicao[pos] || 1))]);
+    let alvo = this.sorte() * pesos.reduce((soma, [, p]) => soma + p, 0);
+    for (const [nome, p] of pesos) { alvo -= p; if (alvo <= 0) return nome; }
+    return pesos[0][0];
   }
 
   // Quem faz a cesta: nota alta e estilo certo pesam mais.
@@ -225,7 +270,8 @@ class Campeonato {
       formato: this.formato,
       etapa: this.etapa || '',
       quarto: this.quarto || 0,
-      jogos: this.jogos,
+      jogos: this.jogos.map((j) => ({ ...j, numeros: [...j.numeros.values()] })),
+      numeros: [...this.numeros.values()],
       tabela: this.ordemDaTabela(),
       mataMata: this.mataMata,
       serie: this.serie || null,

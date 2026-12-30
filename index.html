@@ -228,6 +228,24 @@ button.vaga { font-family: inherit; color: inherit; background: #fff; padding: 0
 .cesta { background: #fff; border-radius: 10px; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 6px 14px 6px 6px; font-weight: 600; line-height: 1.2; margin-top: 10px; }
 .cesta .retrato { width: 46px; height: 54px; border-radius: 6px; flex: none; }
 .cesta > :not(.retrato):first-child { margin-left: 8px; }
+.cesta small { display: block; font-size: 14px; color: var(--apagado); }
+.abas { display: flex; gap: 8px; margin: 12px 0; }
+.abas .opcao { min-height: 46px; padding: 6px 16px; }
+.lideres { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lider { border: 2px solid var(--borda); border-radius: 12px; padding: 10px; min-width: 0; }
+.lider h3 { font: 800 21px/1.05 var(--t); margin-bottom: 8px; }
+.lider .primeiro { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 2px 8px; line-height: 1.15; margin-bottom: 6px; }
+.lider .primeiro .retrato { width: 44px; height: 52px; border-radius: 6px; }
+.lider .primeiro span { min-width: 0; overflow-wrap: break-word; }
+.lider .primeiro b { font: 800 17px/1.05 var(--t); display: block; }
+.lider .primeiro strong { grid-column: 1 / -1; font-size: 40px; color: var(--ferrugem); }
+.lider small { color: var(--apagado); font-size: 13px; }
+.lider p:not(.dica) { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--borda); padding: 5px 0; font-size: 14px; line-height: 1.2; }
+.lider p span { min-width: 0; overflow-wrap: break-word; }
+.destaques { margin: 0 auto 28px; }
+.craque { display: flex; align-items: center; gap: 8px; border-radius: 14px; padding: 10px 16px 0 4px; margin: 12px 0; overflow: hidden; }
+.craque .boneco { width: 120px; height: 180px; flex: none; }
+.craque .titulo { font-size: clamp(34px, 9vw, 56px); margin: 4px 0 6px; }
 .serie { text-align: center; font-weight: 700; margin-top: 8px; }
 .velocidade { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
 .velocidade span { font-weight: 700; margin-right: auto; }
@@ -290,6 +308,10 @@ button.vaga { font-family: inherit; color: inherit; background: #fff; padding: 0
   .time-em-quadra .elenco b { align-self: end; font-size: 17px; }
   .placarzao .duelo { margin: 0 0 8px; }
   .placarzao .duelo .lado small { min-height: 0; }
+  .lideres { grid-template-columns: repeat(3, 1fr); }
+  .lider { padding: 14px; }
+  .lider .primeiro { grid-template-columns: 44px 1fr auto; }
+  .lider .primeiro strong { grid-column: auto; font-size: 46px; }
   .resultados { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 0 48px; }
   #pronto { max-width: 360px; }
   .taticas.largas { grid-template-columns: repeat(3, 1fr); }
@@ -438,6 +460,9 @@ button.vaga { font-family: inherit; color: inherit; background: #fff; padding: 0
     <section class="bloco" id="bloco-jogos"><h2 id="titulo-jogos"></h2><div id="jogos"></div></section>
     <section class="bloco" id="bloco-tabela"><h2>Tabela</h2><table class="tabela" id="tabela"></table></section>
   </div>
+  <section class="bloco" id="bloco-numeros"><h2>Estatísticas</h2>
+    <div class="abas"><button type="button" class="opcao" data-numeros="jogo"><b>Este jogo</b></button><button type="button" class="opcao" data-numeros="tudo"><b>Campeonato</b></button></div>
+    <div class="lideres" id="lideres"></div></section>
   <section class="bloco"><h2 id="titulo-tatica"></h2><div class="taticas largas" id="taticas-jogo"></div>
     <p class="dica">Cada tática leva vantagem sobre outra. Troque quando quiser.</p>
     <button class="botao forte" id="pronto" type="button">Estou pronto</button></section>
@@ -446,6 +471,7 @@ button.vaga { font-family: inherit; color: inherit; background: #fff; padding: 0
 <main id="fim" class="tela" hidden>
   <div class="topo"><span class="marca"><i class="moeda" aria-hidden="true"></i>Cem na Cesta</span><button type="button" data-sair>Sair da sala</button></div>
   <div class="podio quadra"><h2 id="rotulo-campeao"></h2><p class="titulo campeao" id="campeao"></p><p class="time-campeao" id="time-campeao"></p><div class="foto-oficial" id="foto-oficial"></div></div>
+  <section class="bloco destaques"><h2>Destaques do campeonato</h2><div id="craque"></div><div class="lideres" id="lideres-fim"></div></section>
   <div class="finais" id="finais"></div>
   <div class="acoes">
     <button class="botao forte" id="denovo" type="button">Jogar de novo</button>
@@ -879,9 +905,9 @@ function desenharJogo(p) {
     const lado = (id) => `<div class="lado">${escudo(timeDe(id))}${nome(id)}<small>${nomeTatica(time(id).tatica)}</small></div>`;
     const quem = jogada && Object.values(time(jogada.id).quinteto).find((j) => j.nome === jogada.nome);
     const venceu = pa > pb ? jogo.a : jogo.b;
-    const feito = jogada && (jogada.enterrada ? 'enterrou!' : jogada.pontos ? `fez cesta de ${jogada.pontos}` : 'errou o arremesso');
+    const feito = jogada && (jogada.enterrada ? 'enterrou!' : jogada.pontos ? `fez cesta de ${jogada.pontos}` : jogada.roubo ? `perdeu a bola para ${esc(jogada.roubo)}` : jogada.toco ? `levou um toco de ${esc(jogada.toco)}` : 'errou o arremesso');
     const lance = p.fase === 'intervalo' ? `<b>${venceu === eu.id ? 'Você venceu' : `${nome(venceu)} venceu`}${jogo.prorrogacao ? ' na prorrogação' : ''}!</b>`
-      : quem ? `${retrato(quem.nome, quem.time)}<span><b>${esc(quem.nome)}</b> ${feito}</span>` : '<span>Bola ao alto!</span>';
+      : quem ? `${retrato(quem.nome, quem.time)}<span><b>${esc(quem.nome)}</b> ${feito}${jogada.passe ? `<small>Passe de ${esc(jogada.passe)}</small>` : ''}</span>` : '<span>Bola ao alto!</span>';
     por('painel', `<div class="contagem"><span>${c.etapa}</span><span>${p.fase === 'intervalo' ? 'Fim de jogo' : `${c.quarto}º quarto`}</span></div>
       ${meuJogo ? '' : '<p>Você não joga agora. Acompanhe:</p>'}
       <div class="duelo">${lado(jogo.a)}<div class="pontos titulo num">${pa}<i>x</i>${pb}</div>${lado(jogo.b)}</div>`);
@@ -889,6 +915,10 @@ function desenharJogo(p) {
       ${c.serie ? `<p class="serie">Série: ${nome(c.serie.a)} ${c.serie.va} x ${c.serie.vb} ${nome(c.serie.b)}. Quem vencer 4 leva.</p>` : ''}
       <div class="velocidade"><span>Velocidade${dono ? '' : ' (dono da sala)'}</span>${[1, 2, 4].map((v) => `<button type="button" class="opcao" data-velocidade="${v}" aria-pressed="${v === p.velocidade}"${dono ? '' : ' disabled'}><b>${v}x</b></button>`).join('')}</div>`);
   }
+
+  $('bloco-numeros').hidden = !c.numeros.length;
+  for (const b of document.querySelectorAll('[data-numeros]')) b.setAttribute('aria-pressed', b.dataset.numeros === quaisNumeros);
+  if (c.numeros.length) por('lideres', lideres(p, quaisNumeros === 'jogo' ? jogo.numeros : c.numeros));
 
   const minha = TATICAS.find((t) => t.id === estado.tatica);
   por('elenco', POSICOES.map(([id]) => {
@@ -903,6 +933,27 @@ function desenharJogo(p) {
   por('jogos', (outros.length ? outros.map((j) => linha(j)) : c.mataMata.slice().reverse().map((j) => linha(j, j.etapa))).join(''));
   $('bloco-tabela').hidden = p.fase === 'tatica' || c.formato === 'serie' || c.formato === 'mata';
   por('tabela', `<tr><th>Time</th><th>V</th><th>D</th><th>Saldo</th></tr>${c.tabela.map((l) => `<tr class="${l.id === eu.id ? 'eu' : ''}"><td><span class="com-escudo">${escudo(timeDe(l.id))}<span>${nome(l.id)}</span></span></td><td class="num">${l.v}</td><td class="num">${l.d}</td><td class="num">${l.saldo > 0 ? '+' : ''}${l.saldo}</td></tr>`).join('')}`);
+}
+
+// ---- Estatísticas ----
+let quaisNumeros = 'jogo';
+const CONTAS = [['pts', 'Pontos'], ['ast', 'Assistências'], ['reb', 'Rebotes'], ['tres', 'Cestas de 3'], ['rou', 'Roubos de bola'], ['toc', 'Tocos']];
+function acharJogador(p, n) { return Object.values(p.times.find((t) => t.id === n.id).quinteto).find((j) => j.nome === n.nome); }
+function lideres(p, numeros) {
+  const dono = (id) => (id === estado.voce ? 'Você' : esc(lugar(id).nome));
+  return CONTAS.map(([conta, titulo]) => {
+    const [um, ...resto] = numeros.filter((n) => n[conta]).sort((a, b) => b[conta] - a[conta]).slice(0, 3);
+    if (!um) return `<section class="lider"><h3>${titulo}</h3><p class="dica">Ninguém ainda.</p></section>`;
+    return `<section class="lider"><h3>${titulo}</h3><div class="primeiro">${retrato(um.nome, acharJogador(p, um).time)}<span><b>${esc(um.nome)}</b><small>${dono(um.id)}</small></span><strong class="titulo num">${um[conta]}</strong></div>
+      ${resto.map((n) => `<p><span>${esc(n.nome)}<small> ${dono(n.id)}</small></span><b class="num">${n[conta]}</b></p>`).join('')}</section>`;
+  }).join('');
+}
+function craque(p) {
+  const vale = (n) => n.pts + 1.2 * n.reb + 1.5 * n.ast + 3 * (n.rou + n.toc);
+  const n = p.campeonato.numeros.slice().sort((a, b) => vale(b) - vale(a))[0];
+  if (!n) return '';
+  return `<div class="craque quadra">${boneco(n.nome, timeDe(n.id))}<div><p>Craque do campeonato</p><p class="titulo">${esc(n.nome)}</p><p>Time de ${esc(lugar(n.id).nome)}</p>
+    <p class="num"><b>${n.pts}</b> pontos, <b>${n.ast}</b> assistências e <b>${n.reb}</b> rebotes</p></div></div>`;
 }
 
 // ---- Sons ----
@@ -1166,6 +1217,8 @@ function desenharFim(p) {
     $('foto-oficial').innerHTML = `<svg viewBox="0 52 600 278" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${CHAO}</svg><div>${POSICOES.map(([id]) => boneco(q[id].nome, timeDe(primeiros[0].id))).join('')}</div>`;
     $('confete').innerHTML = Array.from({ length: 70 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${['#1d130d', '#ffd257', '#f58220', '#fff'][i % 4]};animation-delay:${Math.random() * 1.6}s"></i>`).join('');
   }
+  por('craque', craque(p));
+  por('lideres-fim', lideres(p, p.campeonato.numeros));
   $('finais').innerHTML = p.classificacao.map((c) => {
     const t = p.times.find((x) => x.id === c.id);
     return `<section class="final"><header><span class="lugar num">${c.lugar}º</span>${escudo(timeDe(c.id))}<span class="nome">${esc(lugar(c.id).nome)}${c.id === estado.voce ? ' (você)' : ''}<small>${esc(timeDe(c.id).nome)}</small></span><span class="total titulo num">${c.v}V ${c.d}D</span></header>
@@ -1267,6 +1320,7 @@ document.addEventListener('click', (e) => {
   else if (d.ritmo) mandar({ t: 'configurar', ritmo: d.ritmo });
   else if (d.formato) mandar({ t: 'configurar', formato: d.formato });
   else if (d.tatica) mandar({ t: 'tatica', tatica: d.tatica });
+  else if (d.numeros) { quaisNumeros = d.numeros; desenhar(); }
   else if ('som' in d) {
     somLigado = !somLigado;
     memoria.gravar('som', somLigado ? 'sim' : 'nao');
