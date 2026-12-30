@@ -5,6 +5,10 @@ const { POSICOES, MODOS } = require('./jogadores.js');
 
 const MOEDAS_INICIAIS = 100;
 const MISTERIOSOS = 3;
+const {
+  Campeonato, TATICAS, TEMPO_TATICA_MS, LANCE_MS, PAUSA_QUARTO_MS, PAUSA_RODADA_MS,
+} = require('./campeonato.js');
+
 const PAUSA_VENDA_MS = 3500;
 const INCREMENTOS = [1, 5, 10];
 const RITMOS = {
@@ -53,15 +57,20 @@ function faixaDeNota(nota) {
 
 class Partida {
   // participantes: [{ id, nome, bot, gasto }]
-  constructor({ participantes, modo, ritmo, agora, mostrarNotas = true, sorte = Math.random }) {
+  constructor({ participantes, modo, ritmo, agora, mostrarNotas = true, formato = 'corridos', sorte = Math.random }) {
     this.sorte = sorte;
     this.modo = modo;
     this.ritmo = RITMOS[ritmo];
     this.mostrarNotas = mostrarNotas;
+    this.formato = formato;
+    this.velocidade = 1;
     this.times = participantes.map((p) => ({
       id: p.id,
       nome: p.nome,
       robo: !!p.bot,
+      auto: p.auto ?? !!p.bot, // bot de verdade: também troca a tática sozinho
+      tatica: p.tatica || 'equilibrada',
+      pronto: false,
       gasto: p.gasto || 1,
       moedas: MOEDAS_INICIAIS,
       quinteto: Object.fromEntries(POSICOES.map((q) => [q.id, null])),
@@ -112,7 +121,7 @@ class Partida {
     this.venda = null;
     for (;;) {
       this.indice++;
-      if (this.indice >= this.lotes.length) return this.encerrar();
+      if (this.indice >= this.lotes.length) return this.encerrar(agora);
       this.lote = this.lotes[this.indice];
       if (this.times.some((t) => this.precisa(t))) break;
       this.sobras.push(this.lote); // ninguém precisa mais desta posição
@@ -186,13 +195,13 @@ class Partida {
   contratar(time, lote, preco, sobra = false) {
     lote.vendido = true;
     time.moedas -= preco;
-    const { nome, time: clube, nota, pos } = lote.jogador;
-    time.quinteto[pos] = { nome, time: clube, nota, preco, sobra, misterio: lote.misterio };
+    const { nome, time: clube, nota, pos, estilos } = lote.jogador;
+    time.quinteto[pos] = { nome, time: clube, nota, estilos, preco, sobra, misterio: lote.misterio };
   }
 
   // Vagas vazias recebem as sobras de menor nota, para não valer a pena passar
   // em tudo. Entre elas, quem tem mais moedas fica com a melhor.
-  encerrar() {
+  encerrar(agora) {
     const fila = embaralhar(this.times, this.sorte).sort((a, b) => b.moedas - a.moedas);
     for (const { id: pos } of POSICOES) {
       const precisam = fila.filter((t) => !t.quinteto[pos]);
@@ -201,14 +210,65 @@ class Partida {
         .slice(0, precisam.length);
       for (const time of precisam) this.contratar(time, livres.pop(), 1, true);
     }
+    this.lote = null;
+    this.campeonato = new Campeonato(this.times, this.sorte, this.formato);
+    for (const t of this.times) if (t.auto) t.tatica = this.campeonato.melhorTatica(t);
+    this.fase = 'tatica';
+    this.marcarPrazo(agora, TEMPO_TATICA_MS);
+  }
+
+  // ---- Tática e jogos ----
+  mudarTatica(id, tatica) {
+    if (this.fase === 'fim') return 'O campeonato já acabou.';
+    if (!TATICAS.some((t) => t.id === tatica)) return 'Tática inválida.';
+    this.time(id).tatica = tatica;
+    return null;
+  }
+
+  // 1x, 2x ou 4x: vale para os jogos e as pausas entre eles.
+  mudarVelocidade(velocidade, agora) {
+    if (![1, 2, 4].includes(velocidade)) return 'Velocidade inválida.';
+    if (['jogo', 'intervalo'].includes(this.fase)) {
+      this.marcarPrazo(agora, Math.max(0, this.prazo - agora) * this.velocidade / velocidade);
+    }
+    this.velocidade = velocidade;
+    return null;
+  }
+
+  confirmarTatica(id) {
+    if (this.fase === 'tatica') this.time(id).pronto = true;
+  }
+
+  avancarCampeonato(agora) {
+    if (this.fase === 'tatica') {
+      if (agora < this.prazo && !this.times.every((t) => t.robo || t.pronto)) return false;
+    } else if (agora < this.prazo) return false;
+    if (this.fase === 'jogo') {
+      const fim = this.campeonato.jogar();
+      if (fim === 'rodada') {
+        this.fase = 'intervalo';
+        this.marcarPrazo(agora, PAUSA_RODADA_MS / this.velocidade);
+      } else this.marcarPrazo(agora, (fim === 'quarto' ? PAUSA_QUARTO_MS : LANCE_MS) / this.velocidade);
+      return true;
+    }
+    if (this.campeonato.proximaRodada()) {
+      this.fase = 'jogo';
+      this.marcarPrazo(agora, PAUSA_QUARTO_MS / this.velocidade);
+    } else this.terminar();
+    return true;
+  }
+
+  // Campeão: quem foi mais longe no mata-mata ou, sem ele, mais vitórias; depois saldo de pontos, soma das notas e moedas.
+  terminar() {
     this.fase = 'fim';
     this.prazo = Infinity;
+    const chave = (c) => [c.alcance, c.v, c.saldo, c.total, c.moedas];
+    const comparar = (a, b) => chave(b).map((n, i) => n - chave(a)[i]).find((d) => d) || 0;
     this.classificacao = this.times
-      .map((t) => ({ id: t.id, total: this.total(t), moedas: t.moedas }))
-      .sort((a, b) => b.total - a.total || b.moedas - a.moedas);
+      .map((t) => ({ id: t.id, ...this.campeonato.tabela.get(t.id), alcance: this.campeonato.alcance.get(t.id), total: this.total(t), moedas: t.moedas }))
+      .sort(comparar);
     this.classificacao.forEach((c, i, todos) => {
-      const antes = todos[i - 1];
-      c.lugar = antes && antes.total === c.total && antes.moedas === c.moedas ? antes.lugar : i + 1;
+      c.lugar = i && comparar(todos[i - 1], c) === 0 ? todos[i - 1].lugar : i + 1;
     });
   }
 
@@ -219,9 +279,10 @@ class Partida {
   // Chamado várias vezes por segundo. Devolve true se algo mudou.
   avancar(agora) {
     if (this.fase === 'fim') return false;
+    if (this.campeonato) return this.avancarCampeonato(agora);
     if (agora >= this.prazo) {
       if (this.fase === 'leilao') this.baterMartelo(agora);
-      else if (this.times.every((t) => this.vagas(t) === 0)) this.encerrar();
+      else if (this.times.every((t) => this.vagas(t) === 0)) this.encerrar(agora);
       else this.proximoLote(agora);
       return true;
     }
@@ -299,13 +360,15 @@ class Partida {
     if (misterio && !vendido) {
       return this.semNota({ ...base, letra: [...jogador.nome][0].toUpperCase(), faixa: faixaDeNota(jogador.nota) });
     }
-    return this.semNota({ ...base, nome: jogador.nome, time: jogador.time, nota: jogador.nota });
+    return this.semNota({ ...base, nome: jogador.nome, time: jogador.time, estilos: jogador.estilos, nota: jogador.nota });
   }
 
   visao(agora) {
     return {
       fase: this.fase,
-      lote: this.fase === 'fim' ? null : this.loteVisivel(),
+      lote: this.lote && this.loteVisivel(),
+      campeonato: this.campeonato ? this.campeonato.visao() : null,
+      velocidade: this.velocidade,
       totalLotes: this.lotes.length,
       lance: this.lance,
       lider: this.lider,
@@ -321,7 +384,10 @@ class Partida {
         quinteto: this.quintetoVisivel(t.quinteto),
         total: this.escondeNota ? null : this.total(t),
         passou: this.passaram.has(t.id),
-        precisa: this.fase !== 'fim' && this.precisa(t),
+        precisa: !!this.lote && this.precisa(t),
+        // A tática dos outros só aparece quando os jogos começam.
+        tatica: ['jogo', 'intervalo', 'fim'].includes(this.fase) ? t.tatica : null,
+        pronto: t.pronto,
         podeAgir: this.podeAgir(t),
       })),
     };

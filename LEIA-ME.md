@@ -47,10 +47,22 @@ Para testar com duas pessoas no mesmo computador, abra a segunda em uma
 - Quem cai tem 12 segundos para voltar. Depois um bot joga no lugar até a
   pessoa abrir o link de novo.
 
+## Táticas e campeonato
+
+- Cada jogador tem dois estilos (chute de três, passe, velocidade, garrafão, defesa).
+  Eles estão em `LISTA_ESTILOS`, no `jogadores.js`, e também são opinião do jogo.
+- Cada pessoa escolhe a tática na sala e pode trocar depois do leilão e durante os
+  jogos. Quanto mais jogadores combinam, mais forte o time. Cada tática vence outra.
+- O dono escolhe o formato: pontos corridos (ida e volta), pontos corridos com
+  mata-mata (passam quatro) ou só mata-mata. A final é sempre melhor de 7.
+- Com duas pessoas, o campeonato é direto a final melhor de 7.
+- O dono muda a velocidade dos jogos: 1x, 2x ou 4x.
+
 ## O que tem em cada arquivo
 
 | Arquivo | Para que serve |
 | --- | --- |
+| `campeonato.js` | Táticas, formatos e jogos depois do leilão. |
 | `jogadores.js` | Nomes, times, notas e cores dos uniformes. É o que você mais deve querer mudar. |
 | `jogo.js` | Regras do leilão e bots |
 | `server.js` | Salas e conexão |
@@ -80,3 +92,7 @@ O arquivo `fotos/fotos.json` guarda o autor e a licença de cada uma, e a págin
 Quem não tem foto livre aparece com a camisa do clube. Para pôr uma foto, salve
 um arquivo `.webp` em pé (360 x 450) na pasta e acrescente a pessoa em `fotos.json`,
 com o nome igual ao de `jogadores.js`.
+
+## Inspiração
+
+Inspirado no [100 pra cada](https://100pracada.thefenomeno.com/), o leilão de futebol do thefenomeno.

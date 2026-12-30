@@ -1,0 +1,234 @@
+'use strict';
+// Campeonato depois do leilão: os quintetos se enfrentam ao vivo e cada pessoa
+// pode trocar de tática a qualquer momento. Só regras, sem rede.
+
+// Estilos dos jogadores (letras usadas em jogadores.js).
+const ESTILOS = { T: 'Chute de três', P: 'Passe', V: 'Velocidade', G: 'Garrafão', D: 'Defesa' };
+
+// Cada tática pede um estilo e leva vantagem sobre outra.
+const TATICAS = [
+  { id: 'equilibrada', nome: 'Equilibrada', estilo: null, vence: null, dica: 'Segura: serve para qualquer time' },
+  { id: 'tres', nome: 'Bola de três', estilo: 'T', vence: 'garrafao', dica: 'Para quem tem bons arremessadores' },
+  { id: 'passe', nome: 'Toque de bola', estilo: 'P', vence: 'defesa', dica: 'Para quem tem bons passadores' },
+  { id: 'corrida', nome: 'Contra-ataque', estilo: 'V', vence: 'passe', dica: 'Para times rápidos' },
+  { id: 'garrafao', nome: 'Jogo no garrafão', estilo: 'G', vence: 'corrida', dica: 'Para quem tem pivôs fortes' },
+  { id: 'defesa', nome: 'Defesa forte', estilo: 'D', vence: 'tres', dica: 'Para quem marca bem' },
+];
+const tatica = (id) => TATICAS.find((t) => t.id === id);
+
+const PONTO_POR_ESTILO = 1; // quanto cada jogador que combina soma na força do time
+const EQUILIBRADA_VALE = 2; // como se dois jogadores combinassem
+const VANTAGEM = 2; // tática que vence a do adversário
+
+const TEMPO_TATICA_MS = 25000;
+const LANCE_MS = 750;
+const LANCES_POR_QUARTO = 6;
+const POSSES_POR_LANCE = 3;
+const PAUSA_QUARTO_MS = 1800;
+const PAUSA_RODADA_MS = 6000;
+
+function combinam(quinteto, id) {
+  const { estilo } = tatica(id);
+  return estilo ? Object.values(quinteto).filter((j) => j && j.estilos.includes(estilo)).length : EQUILIBRADA_VALE;
+}
+
+function forca(time, rival) {
+  const notas = Object.values(time.quinteto).map((j) => j.nota);
+  const media = notas.reduce((s, n) => s + n, 0) / notas.length;
+  return media + combinam(time.quinteto, time.tatica) * PONTO_POR_ESTILO
+    + (tatica(time.tatica).vence === rival.tatica ? VANTAGEM : 0);
+}
+
+const FORMATOS = [
+  { id: 'corridos', nome: 'Pontos corridos', dica: 'Todos contra todos, duas vezes' },
+  { id: 'misto', nome: 'Pontos + mata-mata', dica: 'Os 4 melhores vão à semifinal. Final melhor de 7' },
+  { id: 'mata', nome: 'Só mata-mata', dica: 'Perdeu, está fora. Final melhor de 7' },
+];
+const VITORIAS_DA_FINAL = 4; // melhor de 7, como nas Finais da NBA
+
+// Todos contra todos, ida e volta.
+function pontosCorridos(ids) {
+  const roda = ids.length % 2 ? [...ids, null] : ids.slice();
+  const ida = [];
+  for (let r = 0; r < roda.length - 1; r++) {
+    const jogos = [];
+    for (let i = 0; i < roda.length / 2; i++) {
+      const par = [roda[i], roda[roda.length - 1 - i]];
+      if (!par.includes(null)) jogos.push(par);
+    }
+    ida.push(jogos);
+    roda.splice(1, 0, roda.pop());
+  }
+  return [...ida, ...ida.map((jogos) => jogos.map(([a, b]) => [b, a]))];
+}
+
+// Coloca os times em 2, 4 ou 8 lugares; os lugares vazios (null) dão folga aos primeiros.
+function montarChave(ids) {
+  let tamanho = 2;
+  while (tamanho < ids.length) tamanho *= 2;
+  return Array.from({ length: tamanho }, (_, i) => ids[i] ?? null);
+}
+const NOME_DA_ETAPA = { 4: 'Semifinal', 8: 'Quartas de final' };
+
+class Campeonato {
+  constructor(times, sorte, formato = 'corridos') {
+    this.times = times;
+    this.sorte = sorte;
+    this.formato = times.length === 2 ? 'serie' : formato;
+    const ids = times.map((t) => t.id);
+    this.turno = ['corridos', 'misto'].includes(this.formato) ? pontosCorridos(ids) : [];
+    this.chave = this.formato === 'serie' ? ids.slice() : this.formato === 'mata' ? montarChave(ids.sort(() => sorte() - 0.5)) : null;
+    this.rodada = 0;
+    this.jogos = [];
+    this.mataMata = []; // resultados das etapas eliminatórias
+    this.tabela = new Map(times.map((t) => [t.id, { v: 0, d: 0, saldo: 0 }]));
+    this.alcance = new Map(times.map((t) => [t.id, 0])); // até onde foi no mata-mata
+  }
+
+  time(id) { return this.times.find((t) => t.id === id); }
+
+  ordemDaTabela() {
+    return [...this.tabela].map(([id, l]) => ({ id, ...l })).sort((x, y) => y.v - x.v || y.saldo - x.saldo);
+  }
+
+  // Devolve false quando o campeonato acabou.
+  proximaRodada() {
+    const pares = this.sortearPares();
+    if (!pares) return false;
+    this.rodada++;
+    this.quarto = 1;
+    this.lances = 0;
+    this.jogos = pares.map(([a, b]) => ({ a, b, pa: 0, pb: 0, cesta: null }));
+    this.pensarRobos();
+    return true;
+  }
+
+  sortearPares() {
+    if (this.rodada < this.turno.length) {
+      this.etapa = `Rodada ${this.rodada + 1} de ${this.turno.length}`;
+      return this.turno[this.rodada];
+    }
+    if (this.formato === 'corridos') return null;
+    // Com três pessoas, os dois melhores fazem a final.
+    this.chave ||= montarChave(this.ordemDaTabela().map((l) => l.id).slice(0, this.times.length >= 4 ? 4 : 2));
+    if (this.chave.length === 1) return null;
+    this.etapa = NOME_DA_ETAPA[this.chave.length];
+    this.eliminatoria = true;
+    if (this.chave.length === 2) {
+      const [a, b] = this.chave;
+      this.serie ||= { a, b, va: 0, vb: 0 };
+      const jogo = this.serie.va + this.serie.vb;
+      this.etapa = `Final, jogo ${jogo + 1}`;
+      return [jogo % 2 ? [b, a] : [a, b]];
+    }
+    const metade = this.chave.length / 2;
+    return this.chave.slice(0, metade).map((id, i) => [id, this.chave[this.chave.length - 1 - i]])
+      .filter((par) => !par.includes(null));
+  }
+
+  // Um "lance" são algumas posses de cada time. Devolve 'lance', 'quarto' ou 'rodada'.
+  jogar() {
+    for (const jogo of this.jogos) this.posses(jogo, POSSES_POR_LANCE);
+    if (++this.lances < LANCES_POR_QUARTO) return 'lance';
+    this.lances = 0;
+    if (this.quarto < 4) {
+      this.quarto++;
+      this.pensarRobos();
+      return 'quarto';
+    }
+    for (const jogo of this.jogos) {
+      while (jogo.pa === jogo.pb) { this.posses(jogo, 1); jogo.prorrogacao = true; }
+    }
+    if (this.eliminatoria) this.fecharEtapa();
+    if (this.formato !== 'misto' || !this.eliminatoria) this.somarNaTabela();
+    return 'rodada';
+  }
+
+  somarNaTabela() {
+    for (const { a, b, pa, pb } of this.jogos) {
+      for (const [id, saldo] of [[a, pa - pb], [b, pb - pa]]) {
+        const linha = this.tabela.get(id);
+        linha.saldo += saldo;
+        linha[saldo > 0 ? 'v' : 'd']++;
+      }
+    }
+  }
+
+  // Quem ganha (ou folga) segue na chave.
+  fecharEtapa() {
+    const perdedores = new Set();
+    for (const { a, b, pa, pb } of this.jogos) {
+      perdedores.add(pa > pb ? b : a);
+      this.mataMata.push({ etapa: this.etapa, a, b, pa, pb });
+    }
+    if (this.serie) {
+      this.serie[perdedores.has(this.serie.a) ? 'vb' : 'va']++;
+      if (Math.max(this.serie.va, this.serie.vb) < VITORIAS_DA_FINAL) return;
+    }
+    const metade = this.chave.length / 2;
+    this.chave = this.chave.slice(0, metade).map((id, i) => (perdedores.has(id) ? this.chave[this.chave.length - 1 - i] : id));
+    for (const id of this.chave) this.alcance.set(id, this.alcance.get(id) + 1);
+    // Chegar ao mata-mata já vale mais do que ficar fora dele.
+    for (const id of perdedores) this.alcance.set(id, this.alcance.get(id) + 0.5);
+  }
+
+  posses(jogo, quantas) {
+    const a = this.time(jogo.a);
+    const b = this.time(jogo.b);
+    const diferenca = forca(a, b) - forca(b, a);
+    for (let i = 0; i < quantas; i++) {
+      this.posse(jogo, 'pa', a, diferenca);
+      this.posse(jogo, 'pb', b, -diferenca);
+    }
+  }
+
+  posse(jogo, placar, time, diferenca) {
+    const deTres = this.sorte() < (time.tatica === 'tres' ? 0.5 : 0.25);
+    const chance = (deTres ? 0.36 : 0.54) * (1 + 0.02 * diferenca);
+    if (this.sorte() >= chance) return;
+    const pontos = deTres ? 3 : 2;
+    jogo[placar] += pontos;
+    jogo.cesta = { id: time.id, nome: this.cestinha(time, deTres), pontos };
+  }
+
+  // Quem faz a cesta: nota alta e estilo certo pesam mais.
+  cestinha(time, deTres) {
+    const { estilo } = tatica(time.tatica);
+    const pesos = Object.values(time.quinteto).map((j) => [j.nome,
+      (j.nota - 60) * (deTres && j.estilos.includes('T') ? 4 : 1) * (estilo && j.estilos.includes(estilo) ? 1.5 : 1)]);
+    let alvo = this.sorte() * pesos.reduce((s, [, p]) => s + p, 0);
+    for (const [nome, p] of pesos) { alvo -= p; if (alvo <= 0) return nome; }
+    return pesos[0][0];
+  }
+
+  // Bots começam com o que combina mais e, às vezes, respondem ao adversário.
+  pensarRobos() {
+    for (const { a, b } of this.jogos) {
+      for (const [eu, rival] of [[this.time(a), this.time(b)], [this.time(b), this.time(a)]]) {
+        if (eu.auto && (this.quarto === 1 || this.sorte() < 0.4)) eu.tatica = this.melhorTatica(eu, this.quarto > 1 ? rival : null);
+      }
+    }
+  }
+
+  melhorTatica(time, rival) {
+    const vale = (t) => combinam(time.quinteto, t.id) + (rival && t.vence === rival.tatica ? VANTAGEM : 0);
+    return TATICAS.slice().sort((x, y) => vale(y) - vale(x))[0].id;
+  }
+
+  visao() {
+    return {
+      formato: this.formato,
+      etapa: this.etapa || '',
+      quarto: this.quarto || 0,
+      jogos: this.jogos,
+      tabela: this.ordemDaTabela(),
+      mataMata: this.mataMata,
+      serie: this.serie || null,
+    };
+  }
+}
+
+module.exports = {
+  Campeonato, FORMATOS, ESTILOS, TATICAS, tatica, combinam, forca,
+  TEMPO_TATICA_MS, LANCE_MS, PAUSA_QUARTO_MS, PAUSA_RODADA_MS,
+};

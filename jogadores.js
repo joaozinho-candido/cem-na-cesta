@@ -288,13 +288,33 @@ const LISTAS = {
   },
 };
 
+// Estilos de cada jogador, que combinam com as táticas (também são opinião do jogo):
+// T = chute de três, P = passe, V = velocidade, G = garrafão, D = defesa.
+// Quem não está aqui recebe os estilos mais comuns da posição.
+const LISTA_ESTILOS = `
+  TP: Luka Dončić, Stephen Curry, Jamal Murray, Tyrese Haliburton, James Harden, LaMelo Ball, Trae Young, Damian Lillard, Desmond Bane, Devin Booker, Austin Reaves, Kon Knueppel, Brandin Podziemski, Diana Taurasi, Larry Bird, Manu Ginóbili, Steve Nash, Magic Paula, Chauncey Billups, Marcelinho Machado, Fúlvio de Assis, Nícolas Laprovíttola, Nezinho, Franco Balbi, Oscar Robertson, Jerry West, Rick Barry, Helinho Garcia
+  TV: Tyrese Maxey, Kyrie Irving, Immanuel Quickley, Donovan Mitchell, Keyonte George, Tyler Herro, Norman Powell, Jalen Green, Anthony Edwards, Brandon Miller, Shamell, Leandrinho Barbosa, Tim Hardaway, Hortência, Dražen Petrović, Vince Carter, Larry Taylor, Corderro Bennett, Elyjah Clark
+  TD: Derrick White, Jalen Suggs, Kawhi Leonard, OG Anunoby, Trey Murphy III, Cameron Johnson, Max Strus, Max Christie, Jaren Jackson Jr., Jabari Smith Jr., Brook Lopez, Paul Pierce, Arthur Belchor, Robert Day, David Jackson, Didi Louzada, Chet Holmgren, Ray Allen, Reggie Miller
+  TG: Kevin Durant, Michael Porter Jr., Lauri Markkanen, Naz Reid, Karl-Anthony Towns, Dirk Nowitzki, Rafael Hettsheimeir, Lucas Dias, Guilherme Giovannoni, Lucas Siewert, Carmelo Anthony, Oscar Schmidt, Marquinhos Vieira, Jayson Tatum, Kyle Kuzma, Tobias Harris, Chris Bosh, Lucas Mariano, Brandon Ingram, Jefferson William
+  PV: Cade Cunningham, Ja Morant, De'Aaron Fox, Yago Mateus, Deni Avdija, Jalen Johnson, Magic Johnson, Isiah Thomas, Jason Kidd, Bob Cousy, Tony Parker, Dylan Harper, Russell Westbrook, Valtinho, Elinho, Luciano Parodi, Janeth Arcain
+  PD: John Stockton, Chris Paul, Walt Frazier, Scottie Pippen, Scottie Barnes, Davion Mitchell, Scotty Pippen Jr., Georginho de Paula, Ricardo Fischer, John Havlicek, Dontrell Brite
+  PG: Nikola Jokić, Jalen Brunson, Alperen Şengün, Domantas Sabonis, Paolo Banchero, Julius Randle, Arvydas Sabonis, Bill Walton, Pau Gasol, Chris Webber, Isaiah Hartenstein, Wlamir Marques, Amaury Pasos, Tim Duncan
+  VD: Stephon Castle, VJ Edgecombe, Cason Wallace, Jaylen Brown, Jalen Williams, Cooper Flagg, Jaden McDaniels, Michael Jordan, Kobe Bryant, Dwyane Wade, Gary Payton, Allen Iverson, Alex Garcia, Clyde Drexler, Shai Gilgeous-Alexander, Gui Deodato
+  VG: LeBron James, RJ Barrett, AJ Dybantsa, Franz Wagner, Giannis Antetokounmpo, Pascal Siakam, Zion Williamson, Aaron Gordon, Miles Bridges, Julius Erving, Elgin Baylor, Dominique Wilkins, Charles Barkley, Karl Malone, George Gervin, Tyrone Curnell, Léo Meindl
+  GD: Victor Wembanyama, Evan Mobley, Bam Adebayo, Joel Embiid, Anthony Davis, Rudy Gobert, Bill Russell, Hakeem Olajuwon, Kevin Garnett, Dennis Rodman, Dikembe Mutombo, David Robinson, Patrick Ewing, Anderson Varejão, Olivinha, Jerome Meyinsse`;
+const ESTILOS_DA_POSICAO = { ARM: 'PV', ALA_ARM: 'TV', ALA: 'TD', ALA_PIV: 'GD', PIV: 'GD' };
+const ESTILOS_DE = new Map(LISTA_ESTILOS.trim().split('\n').flatMap((linha) => {
+  const [letras, nomes] = linha.split(':');
+  return nomes.split(',').map((n) => [n.trim(), letras.trim()]);
+}));
+
 const MODOS = {};
 for (const [id, lista] of Object.entries(LISTAS)) {
   const porPosicao = {};
   for (const { id: pos } of POSICOES) {
     porPosicao[pos] = lista[pos].trim().split('\n').map((linha) => {
       const [nome, time, nota] = linha.split('|').map((p) => p.trim());
-      return { nome, time, nota: Number(nota), pos };
+      return { nome, time, nota: Number(nota), pos, estilos: ESTILOS_DE.get(nome) || ESTILOS_DA_POSICAO[pos] };
     });
   }
   MODOS[id] = { nome: lista.nome, descricao: lista.descricao, jogadores: porPosicao };

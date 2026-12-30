@@ -8,6 +8,7 @@ const crypto = require('node:crypto');
 const { WebSocketServer } = require('ws');
 const { Partida, RITMOS, MODOS, POSICOES, BOTS } = require('./jogo.js');
 const { TIMES } = require('./jogadores.js');
+const { TATICAS, ESTILOS, FORMATOS } = require('./campeonato.js');
 
 const PORTA = Number(process.env.PORT) || 3000;
 const MAX_LUGARES = 6;
@@ -95,7 +96,7 @@ function acertarTimes(sala) {
 }
 
 function novoLugar(sala, dados) {
-  const lugar = { id: sala.proximoId++, bot: false, gasto: 1, ws: null, saiuEm: null, ausente: false, ...dados };
+  const lugar = { id: sala.proximoId++, bot: false, gasto: 1, ws: null, saiuEm: null, ausente: false, tatica: 'equilibrada', ...dados };
   lugar.nome = nomeLivre(sala, lugar.nome);
   // Time pedido (o último que a pessoa usou) vale em todos os modos em que ele aparece.
   const pedido = TIMES.find((t) => t.id === lugar.time);
@@ -124,7 +125,7 @@ function sentar(ws, sala, lugar) {
   const dono = sala.lugares.find((l) => l.id === sala.dono);
   if (!dono || dono.ausente) sala.dono = lugar.id;
   sala.vaziaDesde = null;
-  enviar(ws, { t: 'entrou', codigo: sala.codigo, chave: lugar.chave, times: TIMES });
+  enviar(ws, { t: 'entrou', codigo: sala.codigo, chave: lugar.chave, times: TIMES, taticas: TATICAS, estilos: ESTILOS, formatos: FORMATOS });
   transmitir(sala);
 }
 
@@ -165,12 +166,13 @@ function transmitir(sala) {
     modo: sala.modo,
     ritmo: sala.ritmo,
     notas: sala.notas,
+    formato: sala.formato,
     lugares: sala.lugares.map((l) => ({
       id: l.id, nome: l.nome, time: l.time, bot: l.bot, conectado: l.bot || !!l.ws, ausente: l.ausente,
     })),
     partida: sala.partida ? sala.partida.visao(agora) : null,
   };
-  for (const l of sala.lugares) if (l.ws) enviar(l.ws, { ...estado, voce: l.id });
+  for (const l of sala.lugares) if (l.ws) enviar(l.ws, { ...estado, voce: l.id, tatica: l.tatica });
 }
 
 const acoes = {
@@ -180,7 +182,7 @@ const acoes = {
     if (salas.size >= MAX_SALAS) return 'Há salas demais abertas. Tente daqui a pouco.';
     const sala = {
       codigo: novoCodigo(), lugares: [], proximoId: 1, dono: null,
-      modo: 'nba', ritmo: 'normal', notas: true, partida: null, vaziaDesde: null,
+      modo: 'nba', ritmo: 'normal', notas: true, formato: 'corridos', partida: null, vaziaDesde: null,
     };
     salas.set(sala.codigo, sala);
     sentar(ws, sala, novoLugar(sala, { nome, time: msg.time, chave: crypto.randomUUID() }));
@@ -223,6 +225,7 @@ const acoesSala = {
     if (Object.hasOwn(MODOS, msg.modo) && msg.modo !== sala.modo) { sala.modo = msg.modo; acertarTimes(sala); }
     if (Object.hasOwn(RITMOS, msg.ritmo)) sala.ritmo = msg.ritmo;
     if (typeof msg.notas === 'boolean') sala.notas = msg.notas;
+    if (FORMATOS.some((f) => f.id === msg.formato)) sala.formato = msg.formato;
     transmitir(sala);
   },
 
@@ -233,6 +236,29 @@ const acoesSala = {
     if (!timeLivre(sala, msg.time, lugar)) return 'Esse time já foi escolhido.';
     lugar.time = msg.time;
     lugar.preferidos[sala.modo] = msg.time;
+    transmitir(sala);
+  },
+
+  // Cada um escolhe a sua, na sala, no leilão ou durante os jogos.
+  tatica(ws, sala, lugar, msg) {
+    if (!TATICAS.some((t) => t.id === msg.tatica)) return 'Tática inválida.';
+    const erro = sala.partida ? sala.partida.mudarTatica(lugar.id, msg.tatica) : null;
+    if (erro) return erro;
+    lugar.tatica = msg.tatica;
+    transmitir(sala);
+  },
+
+  velocidade(ws, sala, lugar, msg) {
+    if (sala.dono !== lugar.id) return 'Só o dono da sala pode mudar a velocidade.';
+    if (!sala.partida) return;
+    const erro = sala.partida.mudarVelocidade(msg.velocidade, Date.now());
+    if (!erro) transmitir(sala);
+    return erro;
+  },
+
+  pronto(ws, sala, lugar) {
+    if (!sala.partida) return;
+    sala.partida.confirmarTatica(lugar.id);
     transmitir(sala);
   },
 
@@ -259,8 +285,8 @@ const acoesSala = {
     if (sala.partida) return 'A partida já começou.';
     if (sala.lugares.length < MIN_LUGARES) return 'Precisa de pelo menos 2 participantes. Chame alguém ou ponha um bot.';
     sala.partida = new Partida({
-      participantes: sala.lugares.map((l) => ({ id: l.id, nome: l.nome, bot: l.bot || l.ausente, gasto: l.gasto })),
-      modo: sala.modo, ritmo: sala.ritmo, mostrarNotas: sala.notas, agora: Date.now(),
+      participantes: sala.lugares.map((l) => ({ id: l.id, nome: l.nome, bot: l.bot || l.ausente, auto: l.bot, tatica: l.tatica, gasto: l.gasto })),
+      modo: sala.modo, ritmo: sala.ritmo, mostrarNotas: sala.notas, formato: sala.formato, agora: Date.now(),
     });
     transmitir(sala);
   },
