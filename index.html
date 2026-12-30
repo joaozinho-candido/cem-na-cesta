@@ -98,6 +98,7 @@ svg.retrato { background: var(--cor, #ffb676); }
 .lista .nome { font-weight: 700; font-size: 18px; overflow-wrap: anywhere; }
 .lista small { color: var(--apagado); display: block; font-size: 15px; }
 .lista button { margin-left: auto; min-height: 44px; border: 0; background: none; color: var(--erro); font-weight: 700; }
+#notas { grid-template-columns: 1fr 1fr; }
 fieldset { border: 0; padding: 0; margin: 0 0 22px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 legend { font: 800 32px/1 var(--t); padding: 0; margin-bottom: 12px; }
 .opcao { border: 2px solid var(--borda); border-radius: 10px; background: #fff; padding: 10px 6px; min-height: 52px; text-align: center; line-height: 1.2; }
@@ -306,6 +307,7 @@ legend { font: 800 32px/1 var(--t); padding: 0; margin-bottom: 12px; }
       <p class="dica">Você joga com este escudo e uniforme. Os jogadores você compra no leilão.</p>
     </section>
     <section class="bloco">
+      <fieldset id="notas"><legend>Nota dos jogadores</legend></fieldset>
       <fieldset id="ritmos" class="ritmos"><legend>Ritmo do cronômetro</legend></fieldset>
       <button class="botao forte" id="comecar" type="button">Começar o leilão</button>
       <p class="dica" id="dica-sala"></p>
@@ -504,6 +506,10 @@ function desenharSala() {
     b.setAttribute('aria-pressed', b.dataset.modo ? b.dataset.modo === estado.modo : b.dataset.ritmo === estado.ritmo);
     b.disabled = !dono;
   }
+  for (const b of document.querySelectorAll('[data-notas]')) {
+    b.setAttribute('aria-pressed', (b.dataset.notas === 'sim') === estado.notas);
+    b.disabled = !dono;
+  }
   const meu = timeDe(estado.voce);
   $('meu-time').innerHTML = `${escudo(meu)}${camisa(meu, 23)}<b>${esc(meu.nome)}</b>`;
   for (const g of document.querySelectorAll('[data-liga]')) {
@@ -552,10 +558,10 @@ function retrato(nome, clube) {
 function htmlFigurinha(l) {
   if (l.nome) {
     return `<div class="frente">${retrato(l.nome, l.time)}</div><div class="dados"><span class="pos">${NOME_POS[l.pos]}</span><div class="quem titulo${/[^\s-]{10,}/.test(l.nome) ? ' longo' : ''}">${esc(l.nome)}</div>
-      <div class="clube">${esc(l.time)}</div><div class="nota titulo num">${l.nota}<small>de nota</small></div></div>`;
+      <div class="clube">${esc(l.time)}</div>${l.nota ? `<div class="nota titulo num">${l.nota}<small>de nota</small></div>` : '<div class="clube">Nota escondida</div>'}</div>`;
   }
   return `<div class="frente">${VULTO}</div><div class="dados"><span class="pos">${NOME_POS[l.pos]}</span><div class="quem titulo">Começa com&nbsp;${esc(l.letra)}</div>
-    <div class="nota titulo num">${l.faixa[0]} a ${l.faixa[1]}<small>de nota</small></div><div class="clube">Misterioso até a venda</div></div>`;
+    ${l.faixa ? `<div class="nota titulo num">${l.faixa[0]} a ${l.faixa[1]}<small>de nota</small></div>` : ''}<div class="clube">Misterioso até a venda</div></div>`;
 }
 
 function desenharLeilao(p) {
@@ -597,7 +603,7 @@ function desenharLeilao(p) {
   $('titulo-quinteto').innerHTML = `${escudo(meu)}<span>Seu quinteto</span>`;
   $('album').innerHTML = POSICOES.map(([id, nome]) => {
     const j = eu.quinteto[id];
-    return j ? `<div class="vaga cheia">${retrato(j.nome, j.time)}<b class="n num">${j.nota}</b><strong>${esc(j.nome)}</strong><span>${moedas(j.preco)}</span></div>`
+    return j ? `<div class="vaga cheia">${retrato(j.nome, j.time)}${j.nota ? `<b class="n num">${j.nota}</b>` : ''}<strong>${esc(j.nome)}</strong><span>${moedas(j.preco)}</span></div>`
       : `<div class="vaga${id === l.pos ? ' agora' : ''}"><strong>${nome}</strong></div>`;
   }).join('');
 
@@ -606,7 +612,7 @@ function desenharLeilao(p) {
     const nota = g.ausente ? 'bot jogando no lugar' : !g.conectado ? 'caiu, esperando voltar' : g.bot ? 'bot' : '';
     const agora = vendido ? '' : !t.precisa ? 'já tem' : t.passou ? 'passou' : t.id === p.lider ? 'maior lance' : '';
     return `<div class="rival${t.id === p.lider ? ' lidera' : ''}"><header><span class="com-escudo">${escudo(timeDe(t.id))}<span>${esc(g.nome)} <small>${[esc(timeDe(t.id).nome), nota, agora].filter(Boolean).join(', ')}</small></span></span><span class="num">${moedas(t.moedas)}</span></header><ul>${
-      POSICOES.map(([id, nome]) => { const j = t.quinteto[id]; return j ? `<li>${retrato(j.nome, j.time)}<b class="num">${j.nota}</b>${esc(j.nome)}</li>` : `<li class="vazia">${nome}</li>`; }).join('')}</ul></div>`;
+      POSICOES.map(([id, nome]) => { const j = t.quinteto[id]; return j ? `<li>${retrato(j.nome, j.time)}${j.nota ? `<b class="num">${j.nota}</b>` : ''}${esc(j.nome)}</li>` : `<li class="vazia">${nome}</li>`; }).join('')}</ul></div>`;
   }).join('');
   $('historico').innerHTML = p.historico.map((h) => `<li>${esc(h)}</li>`).join('') || '<li>O leilão acabou de começar.</li>';
 }
@@ -656,6 +662,8 @@ requestAnimationFrame(animar);
 $('modos').insertAdjacentHTML('beforeend', MODOS.map(([id, n, d]) => `<button type="button" class="opcao" data-modo="${id}"><b>${n}</b><small>${d}</small></button>`).join(''));
 $('ritmos').insertAdjacentHTML('beforeend', RITMOS.map(([id, n, d]) => `<button type="button" class="opcao" data-ritmo="${id}"><b>${n}</b><small>${d}</small></button>`).join(''));
 
+$('notas').insertAdjacentHTML('beforeend', [['sim', 'Mostrar', 'Todo mundo vê'], ['nao', 'Esconder', 'Só aparece no fim']].map(([id, n, d]) => `<button type="button" class="opcao" data-notas="${id}"><b>${n}</b><small>${d}</small></button>`).join(''));
+
 function entrarNaSala() {
   const codigo = $('codigo').value.trim().toUpperCase();
   if (!$('formulario').reportValidity()) return;
@@ -691,6 +699,7 @@ document.addEventListener('click', (e) => {
   } else if (d.time) { memoria.gravar('time', d.time); mandar({ t: 'escolherTime', time: d.time }); }
   else if (d.modo) mandar({ t: 'configurar', modo: d.modo });
   else if (d.ritmo) mandar({ t: 'configurar', ritmo: d.ritmo });
+  else if (d.notas) mandar({ t: 'configurar', notas: d.notas === 'sim' });
   else if (d.tirar) mandar({ t: 'tirar', id: Number(d.tirar) });
   else if (d.lance) {
     const p = estado.partida;

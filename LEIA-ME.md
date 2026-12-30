@@ -42,6 +42,8 @@ Para testar com duas pessoas no mesmo computador, abra a segunda em uma
 - Quem termina com vaga vazia recebe a sobra de menor nota, por 1 NBAzito. Assim
   não vale a pena passar em tudo.
 - No empate de notas, ganha quem guardou mais NBAzitos.
+- O dono da sala pode esconder as notas. Elas só aparecem no fim da partida.
+- Os times seguem o modo: NBA só com times da NBA, NBB só com clubes, Lendas com todos.
 - Quem cai tem 12 segundos para voltar. Depois um bot joga no lugar até a
   pessoa abrir o link de novo.
 

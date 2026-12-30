@@ -53,10 +53,11 @@ function faixaDeNota(nota) {
 
 class Partida {
   // participantes: [{ id, nome, bot, gasto }]
-  constructor({ participantes, modo, ritmo, agora, sorte = Math.random }) {
+  constructor({ participantes, modo, ritmo, agora, mostrarNotas = true, sorte = Math.random }) {
     this.sorte = sorte;
     this.modo = modo;
     this.ritmo = RITMOS[ritmo];
+    this.mostrarNotas = mostrarNotas;
     this.times = participantes.map((p) => ({
       id: p.id,
       nome: p.nome,
@@ -278,14 +279,27 @@ class Partida {
   }
 
   // ---- O que pode ir para o navegador ----
+  // Com a nota escondida, nenhum número de nota sai daqui antes do fim da partida.
+  get escondeNota() { return !this.mostrarNotas && this.fase !== 'fim'; }
+
+  semNota(dados) {
+    if (!this.escondeNota) return dados;
+    const { nota, faixa, ...resto } = dados;
+    return resto;
+  }
+
+  quintetoVisivel(quinteto) {
+    return Object.fromEntries(Object.entries(quinteto).map(([pos, j]) => [pos, j && this.semNota(j)]));
+  }
+
   loteVisivel() {
     const { jogador, misterio, vendido } = this.lote;
     const base = { numero: this.indice, pos: jogador.pos, misterio };
     // Nome, time e nota do misterioso só saem daqui depois da venda.
     if (misterio && !vendido) {
-      return { ...base, letra: [...jogador.nome][0].toUpperCase(), faixa: faixaDeNota(jogador.nota) };
+      return this.semNota({ ...base, letra: [...jogador.nome][0].toUpperCase(), faixa: faixaDeNota(jogador.nota) });
     }
-    return { ...base, nome: jogador.nome, time: jogador.time, nota: jogador.nota };
+    return this.semNota({ ...base, nome: jogador.nome, time: jogador.time, nota: jogador.nota });
   }
 
   visao(agora) {
@@ -304,8 +318,8 @@ class Partida {
         id: t.id,
         moedas: t.moedas,
         maximo: this.maximo(t),
-        quinteto: t.quinteto,
-        total: this.total(t),
+        quinteto: this.quintetoVisivel(t.quinteto),
+        total: this.escondeNota ? null : this.total(t),
         passou: this.passaram.has(t.id),
         precisa: this.fase !== 'fim' && this.precisa(t),
         podeAgir: this.podeAgir(t),

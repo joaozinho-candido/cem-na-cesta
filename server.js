@@ -164,6 +164,7 @@ function transmitir(sala) {
     dono: sala.dono,
     modo: sala.modo,
     ritmo: sala.ritmo,
+    notas: sala.notas,
     lugares: sala.lugares.map((l) => ({
       id: l.id, nome: l.nome, time: l.time, bot: l.bot, conectado: l.bot || !!l.ws, ausente: l.ausente,
     })),
@@ -179,7 +180,7 @@ const acoes = {
     if (salas.size >= MAX_SALAS) return 'Há salas demais abertas. Tente daqui a pouco.';
     const sala = {
       codigo: novoCodigo(), lugares: [], proximoId: 1, dono: null,
-      modo: 'nba', ritmo: 'normal', partida: null, vaziaDesde: null,
+      modo: 'nba', ritmo: 'normal', notas: true, partida: null, vaziaDesde: null,
     };
     salas.set(sala.codigo, sala);
     sentar(ws, sala, novoLugar(sala, { nome, time: msg.time, chave: crypto.randomUUID() }));
@@ -221,6 +222,7 @@ const acoesSala = {
     if (sala.partida) return 'A partida já começou.';
     if (Object.hasOwn(MODOS, msg.modo) && msg.modo !== sala.modo) { sala.modo = msg.modo; acertarTimes(sala); }
     if (Object.hasOwn(RITMOS, msg.ritmo)) sala.ritmo = msg.ritmo;
+    if (typeof msg.notas === 'boolean') sala.notas = msg.notas;
     transmitir(sala);
   },
 
@@ -258,7 +260,7 @@ const acoesSala = {
     if (sala.lugares.length < MIN_LUGARES) return 'Precisa de pelo menos 2 participantes. Chame alguém ou ponha um bot.';
     sala.partida = new Partida({
       participantes: sala.lugares.map((l) => ({ id: l.id, nome: l.nome, bot: l.bot || l.ausente, gasto: l.gasto })),
-      modo: sala.modo, ritmo: sala.ritmo, agora: Date.now(),
+      modo: sala.modo, ritmo: sala.ritmo, mostrarNotas: sala.notas, agora: Date.now(),
     });
     transmitir(sala);
   },
