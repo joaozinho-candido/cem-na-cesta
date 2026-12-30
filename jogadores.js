@@ -60,7 +60,7 @@ const LISTAS = {
       Jalen Williams | Thunder | 91
       Cooper Flagg | Mavericks | 91
       Kawhi Leonard | Raptors | 89
-      LeBron James | 76ers | 88
+      LeBron James | 76ers | 94
       Deni Avdija | Trail Blazers | 88
       Franz Wagner | Magic | 87
       OG Anunoby | Knicks | 86
