@@ -39,8 +39,8 @@ button:disabled { cursor: not-allowed; }
 .botao:not(:disabled):hover { transform: translateY(-2px); }
 .botao:not(:disabled):active, .opcao:not(:disabled):active, .grade button:not(:disabled):active, button.vaga:active { transform: scale(.95); }
 .opcao, .grade button, button.vaga { transition: transform .1s; }
-.arremesso { position: fixed; z-index: 8; width: 0; height: 0; pointer-events: none; }
-.arremesso svg { position: absolute; overflow: visible; }
+.onda { position: fixed; z-index: 8; overflow: hidden; pointer-events: none; }
+.onda i { position: absolute; border-radius: 50%; }
 .botao:disabled { opacity: .35; }
 label { display: block; font-weight: 700; margin-bottom: 5px; }
 input { width: 100%; padding: 10px 14px; min-height: 52px; font-size: 18px; font-weight: 600; border: 2px solid var(--tinta); border-radius: 10px; background: #fff; }
@@ -213,6 +213,10 @@ button.vaga { font-family: inherit; color: inherit; background: #fff; padding: 0
 .taticas .opcao[aria-pressed=true] .bom { color: var(--tinta); }
 .estilos { font-weight: 600; font-size: 15px; line-height: 1.2; }
 #jogo { padding-bottom: 48px; }
+.time-em-quadra { margin-bottom: 16px; }
+.time-em-quadra h2 { font-size: 26px; }
+.time-em-quadra .elenco { margin-top: 10px; }
+#pronto { width: 100%; margin-top: 12px; }
 .placarzao { border-radius: 16px; padding: 14px 14px 18px; }
 .duelo { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; text-align: center; margin: 8px 0 10px; }
 .duelo .lado { min-width: 0; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
@@ -278,6 +282,16 @@ button.vaga { font-family: inherit; color: inherit; background: #fff; padding: 0
   .moedona { order: 2; width: 100%; max-width: 430px; }
   .cartoes, .passos { grid-template-columns: repeat(3, 1fr); }
   .cartao .trio { height: 200px; }
+  /* A quadra cresce até caber na altura da janela. */
+  #jogo > .placarzao { width: min(100% - 32px, 1000px, max(620px, (100vh - 330px) * 2.1)); padding: 12px 18px 14px; }
+  .time-em-quadra .elenco { gap: 10px; }
+  .time-em-quadra .elenco li { display: grid; grid-template-columns: 56px 1fr; column-gap: 10px; align-content: center; }
+  .time-em-quadra .elenco .retrato { width: 56px; height: 62px; margin: 0; grid-row: 1 / 3; }
+  .time-em-quadra .elenco b { align-self: end; font-size: 17px; }
+  .placarzao .duelo { margin: 0 0 8px; }
+  .placarzao .duelo .lado small { min-height: 0; }
+  .resultados { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 0 48px; }
+  #pronto { max-width: 360px; }
   .taticas.largas { grid-template-columns: repeat(3, 1fr); }
   .duas { grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
   .campo { grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: start; }
@@ -416,21 +430,17 @@ button.vaga { font-family: inherit; color: inherit; background: #fff; padding: 0
 
 <main id="jogo" class="tela" hidden>
   <div class="topo"><span class="marca"><i class="moeda" aria-hidden="true"></i>Cem na Cesta</span><button type="button" data-sair>Sair</button></div>
-  <div class="duas">
-    <div>
-      <section class="placarzao quadra"><div id="painel"></div>
-        <div class="arena" id="arena"><div id="filme"><svg id="quadra" viewBox="0 52 600 278" role="img" aria-label="Quadra com os dois quintetos jogando"></svg><canvas id="gente" width="1200" height="556" aria-hidden="true"></canvas></div></div>
-        <div id="lance-atual"></div></section>
-      <section class="bloco"><h2 id="titulo-tatica"></h2><div class="taticas" id="taticas-jogo"></div>
-        <p class="dica">Cada tática leva vantagem sobre outra. Troque quando quiser.</p>
-        <button class="botao forte" id="pronto" type="button" style="width:100%;margin-top:12px">Estou pronto</button></section>
-    </div>
-    <div>
-      <section class="bloco"><h2>Seu quinteto</h2><ul class="elenco" id="elenco"></ul></section>
-      <section class="bloco" id="bloco-jogos"><h2 id="titulo-jogos"></h2><div id="jogos"></div></section>
-      <section class="bloco" id="bloco-tabela"><h2>Tabela</h2><table class="tabela" id="tabela"></table></section>
-    </div>
+  <section class="time-em-quadra"><h2>Seu quinteto</h2><ul class="elenco" id="elenco"></ul></section>
+  <section class="placarzao quadra"><div id="painel"></div>
+    <div class="arena" id="arena"><div id="filme"><svg id="quadra" viewBox="0 52 600 278" role="img" aria-label="Quadra com os dois quintetos jogando"></svg><canvas id="gente" width="1800" height="834" aria-hidden="true"></canvas></div></div>
+    <div id="lance-atual"></div></section>
+  <div class="resultados">
+    <section class="bloco" id="bloco-jogos"><h2 id="titulo-jogos"></h2><div id="jogos"></div></section>
+    <section class="bloco" id="bloco-tabela"><h2>Tabela</h2><table class="tabela" id="tabela"></table></section>
   </div>
+  <section class="bloco"><h2 id="titulo-tatica"></h2><div class="taticas largas" id="taticas-jogo"></div>
+    <p class="dica">Cada tática leva vantagem sobre outra. Troque quando quiser.</p>
+    <button class="botao forte" id="pronto" type="button">Estou pronto</button></section>
 </main>
 
 <main id="fim" class="tela" hidden>
@@ -1004,9 +1014,9 @@ function uniformes(a, b) {
 
 // Versão pequena, para a quadra ficar nítida e leve.
 function miniatura(c) {
-  const [m, x] = tela(200, 300);
+  const [m, x] = tela(300, 450);
   x.imageSmoothingQuality = 'high';
-  x.drawImage(c, 0, 0, 200, 300);
+  x.drawImage(c, 0, 0, 300, 450);
   return m;
 }
 
@@ -1066,7 +1076,7 @@ function moverQuadra(agora, dt) {
   const t = cena ? (agora - cena.inicio) / cena.duracao : 0;
   if (cena?.depois && t >= 0.78) { quadra.placar = cena.depois; cena.depois = null; tocar(!cena.jogada.pontos ? 'aro' : cena.jogada.enterrada ? 'enterrada' : 'cesta'); if (estado?.partida?.campeonato) desenharJogo(estado.partida); }
   const x = $('gente').getContext('2d');
-  x.setTransform(2, 0, 0, 2, 0, -104);
+  x.setTransform(3, 0, 0, 3, 0, -156);
   x.clearRect(0, 52, 600, 278);
   x.imageSmoothingQuality = 'high';
   // Quem está mais perto da câmera é desenhado por último.
@@ -1108,7 +1118,7 @@ function moverQuadra(agora, dt) {
     else bola = arco([cesta[0] - dir * 14, ARO_Y - 6], [aro - dir * 95, 250], trecho(t, 0.78, 1), 46);
   }
   // A câmera chega perto e acompanha a bola.
-  const zoom = PARADO.matches ? 1 : LARGA.matches ? 1.22 : 1.42;
+  const zoom = PARADO.matches ? 1 : LARGA.matches ? 1 : 1.42;
   const mira = Math.max(0, Math.min(1 - 1 / zoom, bola[0] / 600 - 0.5 / zoom));
   quadra.camera = dt ? mistura(quadra.camera ?? mira, mira, 1 - Math.exp(-dt / ((cena ? cena.duracao : 1400) * 0.13))) : mira;
   $('filme').style.width = `${zoom * 100}%`;
@@ -1219,40 +1229,31 @@ $('copiar').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(link); avisar('Link copiado!'); }
   catch { prompt('Copie o link:', link); }
 });
-// Todo botão clicado faz uma cestinha: a bola sobe do dedo e cai no aro.
-const ARO = '<svg width="44" height="34" viewBox="0 0 44 34" style="left:-22px;top:0"><path d="M5 5l6 26M39 5l-6 26M15 5l12 26M29 5L17 31M8 17h28M11 29h22" stroke="#fff" stroke-width="5" fill="none"/><path d="M5 5l6 26M39 5l-6 26M15 5l12 26M29 5L17 31M8 17h28M11 29h22" stroke="#1d130d" stroke-width="1.6" fill="none"/></svg>';
-const FRENTE = '<svg width="44" height="10" viewBox="0 0 44 10" style="left:-22px;top:0"><path d="M3 5h38" stroke="#1d130d" stroke-width="9" stroke-linecap="round"/><path d="M3 5h38" stroke="#e8371c" stroke-width="5" stroke-linecap="round"/></svg>';
-const BOLINHA = '<svg width="22" height="22" viewBox="-11 -11 22 22" style="left:-11px;top:-11px"><circle r="9.5" fill="#f58220" stroke="#1d130d" stroke-width="2"/><path d="M-9 0H9M0-9V9M-6.5-6.5Q0 0-6.5 6.5M6.5-6.5Q0 0 6.5 6.5" stroke="#1d130d" stroke-width="1.4" fill="none"/></svg>';
-function arremessar(e) {
+// Botão clicado afunda, quica como bola e solta uma onda a partir do dedo.
+function quicar(e) {
   const b = e.target.closest('button, a.botao');
   if (!b || b.disabled || PARADO.matches || !b.animate) return;
-  b.animate([{ transform: 'scale(.93)' }, { transform: 'scale(1.05)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
-  if (!b.matches('.botao, .opcao, .grade button, .vaga')) return;
+  b.animate([
+    { transform: 'scale(.92)', offset: 0 },
+    { transform: 'translateY(-5px) scale(1.05, .98)', offset: 0.35 },
+    { transform: 'scale(1.02, .95)', offset: 0.62 },
+    { transform: 'translateY(-2px)', offset: 0.8 },
+    { transform: 'none', offset: 1 }], { duration: 380, easing: 'ease-out' });
+  if (!b.matches('.botao, .opcao, .grade button')) return;
   const c = b.getBoundingClientRect();
-  // Pelo teclado não há ponto de clique: sai do meio do botão.
-  const x = e.detail ? e.clientX : c.left + c.width / 2, y = e.detail ? e.clientY : c.top + c.height / 2;
-  const lado = x > innerWidth / 2 ? -1 : 1;
-  const ax = Math.max(26, Math.min(innerWidth - 26, x + lado * 30)), ay = Math.max(40, c.top - 14);
-  document.querySelectorAll('.arremesso').forEach((velho, i, todos) => { if (i < todos.length - 2) velho.remove(); });
-  const jogada = document.createElement('div');
-  jogada.className = 'arremesso';
-  jogada.style.cssText = `left:${ax}px;top:${ay}px`;
-  jogada.innerHTML = `<div>${ARO}</div><div>${BOLINHA}</div><div>${FRENTE}</div>`;
-  document.body.append(jogada);
-  const [aro, bola, frente] = jogada.children;
-  const dura = { duration: 620, fill: 'both' };
-  const some = [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }];
-  aro.animate(some, dura);
-  frente.animate(some, dura);
-  const passos = Array.from({ length: 13 }, (_, i) => {
-    const t = i / 12, sobe = Math.min(1, t / 0.62);
-    const bx = (x - ax) * (1 - sobe);
-    const by = t <= 0.62 ? (y - ay) * (1 - sobe) - 4 * 34 * sobe * (1 - sobe) : (t - 0.62) / 0.38 * 34;
-    return { transform: `translate(${bx}px, ${by}px) rotate(${lado * t * 400}deg)`, opacity: t > 0.9 ? 0 : 1 };
-  });
-  bola.animate(passos, dura).onfinish = () => jogada.remove();
+  // Pelo teclado não há ponto de clique: a onda sai do meio.
+  const x = e.detail ? e.clientX - c.left : c.width / 2, y = e.detail ? e.clientY - c.top : c.height / 2;
+  const onda = document.createElement('span');
+  onda.className = 'onda';
+  onda.innerHTML = '<i></i>';
+  onda.style.cssText = `left:${c.left}px;top:${c.top}px;width:${c.width}px;height:${c.height}px;border-radius:${getComputedStyle(b).borderRadius}`;
+  const raio = Math.hypot(Math.max(x, c.width - x), Math.max(y, c.height - y));
+  const miolo = onda.firstChild;
+  miolo.style.cssText = `left:${x - raio}px;top:${y - raio}px;width:${raio * 2}px;height:${raio * 2}px;background:${b.matches('.forte') ? '#f58220' : '#1d130d'}`;
+  document.body.append(onda);
+  miolo.animate([{ transform: 'scale(0)', opacity: 0.38 }, { transform: 'scale(1)', opacity: 0 }], { duration: 420, easing: 'ease-out', fill: 'both' }).onfinish = () => onda.remove();
 }
-document.addEventListener('click', arremessar, true);
+document.addEventListener('click', quicar, true);
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
