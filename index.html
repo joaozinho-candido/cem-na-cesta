@@ -114,7 +114,7 @@ legend { font: 800 32px/1 var(--t); padding: 0; margin-bottom: 12px; }
 .dica { margin-top: 10px; font-size: 15px; color: var(--apagado); }
 
 /* Times */
-.escudo { width: 34px; height: 39px; flex: none; vertical-align: middle; }
+.escudo { width: 34px; height: 39px; flex: none; vertical-align: middle; object-fit: contain; }
 .camisa { width: 100%; height: auto; display: block; }
 .com-escudo { display: flex; align-items: center; gap: 10px; }
 .meu-time { display: flex; align-items: center; gap: 16px; margin: 12px 0 14px; }
@@ -810,11 +810,84 @@ function pintura(t) {
     metade: () => `<rect x="50" width="50" height="116" fill="${b}"/>`,
   }[t.desenho] || (() => ''))();
 }
+// Escudos originais (pasta escudos/), só enquanto o jogo é entre amigos: são marcas registradas.
+// Na versão final, mude para false e apague a pasta: entram os desenhos do próprio jogo, abaixo.
+const ESCUDOS_ORIGINAIS = true;
+// Escudos próprios: um símbolo da cidade, do apelido ou do nome de cada time. Cada desenho cabe em x 22-78, y 13-66.
+// C = cor do símbolo, A = cor do fundo.
+const roda = (n, f) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${i * 360 / n} 50 40)">${f}</g>`).join('');
+const estrela = (x, y, r) => `<path d="M${Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5, q = i % 2 ? r * .42 : r; return `${(x + q * Math.sin(a)).toFixed(1)} ${(y - q * Math.cos(a)).toFixed(1)}`; }).join('L')}z"/>`;
+const traco = (d, w = 5, cor = 'C') => `<path d="${d}" fill="none" stroke="${cor}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const SIMBOLOS = {
+  // Brasil
+  'Brasil-FLA': '<path d="M50 60l-7-10Q30 48 20 28q12 6 17 5l-6-11q10 8 15 8-1-9 6-9 4 0 5 4l6 2-6 2q2 2 2 4 6-1 12-10l-3 11q5 1 15-6Q75 47 57 50z"/>',
+  'Brasil-FRA': '<path d="M25 24l17-4q2 9 12 13l17 6q8 3 8 11H23q-2-14 2-26z"/><path d="M22 53h57v6H25q-3-1-3-6z"/>' + traco('M44 33l6-6M51 37l6-6', 3) + traco('M28 44q14-2 20-12', 3.5, 'A'),
+  'Brasil-MOG': traco('M31 58H62q12-2 11-11-2-8-13-8H44q-11-1-11-9 1-9 13-9H60', 9) + '<path d="M56 14q16-2 18 7-3 8-18 5z"/><circle cx="66" cy="19" r="2" fill="A"/>' + traco('M74 21l7 3', 2),
+  'Brasil-MIN': '<circle cx="62" cy="25" r="9"/><path d="M18 62l22-36 12 19 8-9 22 26z"/><path d="M40 26l8 13-6-2-4 4-6-2z" fill="A"/>',
+  'Brasil-PIN': '<path d="M47 32h6l2 32H45z"/><path d="M20 22q6 14 30 14t30-14q-6 5-13 5 3-5 2-10-7 9-19 9t-19-9q-1 5 2 10-7 0-13-5z"/>' + traco('M50 45Q38 45 32 39M50 45q12 0 18-6', 4),
+  'Brasil-BAU': '<path d="M24 34q2-18 26-18t26 18z"/><path d="M22 37h56l-6 7-7-4-8 5-8-5-8 5-8-5-6 4z"/><path d="M24 48h52v5q-1 9-10 9H34q-9 0-10-9z"/><path d="M38 24l4-2M50 22h4M61 26l3 2" stroke="A" stroke-width="3" stroke-linecap="round"/>',
+  'Brasil-SJO': '<path d="M50 12q5 5 5 14l24 15v7l-24-7-1 13 8 6v5l-12-3-12 3v-5l8-6-1-13-24 7v-7l24-15q0-9 5-14z"/>',
+  'Brasil-COR': '<path d="M20 37q30-14 60 0-8 9-30 9t-30-9z"/><path d="M34 33q0-17 16-17t16 17q-16-5-32 0z"/><path d="M58 28q2-16 20-14-3 3-1 6-5 0-5 5-4-1-6 5z"/>' + traco('M50 60q-6-8-20-4M50 60q6-8 20-4', 5),
+  'Brasil-PAU': '<g transform="rotate(35 50 40)"><ellipse cx="50" cy="40" rx="18" ry="26"/>' + traco('M50 14q-9 13 0 26t0 26', 4.5, 'A') + '</g>',
+  'Brasil-BRA': traco('M26 62Q46 44 38 14M37 62Q48 42 46 14M74 62Q54 44 62 14M63 62Q52 42 54 14', 4.5) + '<path d="M22 60h56v5H22z"/>',
+  'Brasil-UNI': traco('M20 17q30 12 60 0', 3) + '<path d="M22 20l15 4-1 26-7-6-8 4zM43 25h14v29l-7-7-7 7zM78 20l-15 4 1 26 7-6 8 4z"/>',
+  'Brasil-CEA': '<path d="M46 12q30 14 28 38H46z"/><path d="M40 12h4v40h-4z"/><path d="M22 54h56l-7 7H29z"/>',
+  'Brasil-PAT': '<path d="M36 14q13 0 13 13 0 6-3 10 8 5 18 2 7-2 13-8 3 28-22 29-26 0-26-16 0-5 4-9-5-1-6-4l-12-1q2-6 10-7 2-9 11-9z"/><circle cx="37" cy="23" r="2.8" fill="A"/>' + traco('M46 47q9 5 17-2', 3, 'A'),
+  'Brasil-VAS': roda(8, '<path d="M48 12h4v26h-4z"/>') + '<circle cx="50" cy="40" r="17" fill="none" stroke="C" stroke-width="6"/><circle cx="50" cy="40" r="6"/>',
+  'Brasil-BOT': '<path d="M44 60q0-40 13-40 14 0 17 40z"/><path d="M22 60q2-19 11-19t11 19z"/>' + traco('M22 29l36-9', 2) + '<path d="M31 28h11v7H31z"/>',
+  'Brasil-CAX': [[36, 32], [50, 32], [64, 32], [43, 44], [57, 44], [50, 56]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7.4"/>`).join('') + '<path d="M50 23q1-12 17-10 0 11-17 10z"/>' + traco('M50 25q0-8-6-11', 3),
+  'Brasil-BRASIL': estrela(50, 20, 9) + estrela(32, 36, 7) + estrela(67, 33, 8) + estrela(57, 44, 5) + estrela(50, 58, 10),
+  // NBA
+  'NBA-ATL': '<path d="M72 13q4 26-13 39-8 6-16 5l-8 9-4-3 7-9q-3-9 4-19 11-15 30-22z"/>' + traco('M66 22L40 54M55 36l-1-9M49 43l11-1', 2.5, 'A'),
+  'NBA-BOS': roda(3, '<path d="M50 40Q34 26 50 12q16 14 0 28z" fill="none" stroke="C" stroke-width="5.5" stroke-linejoin="round"/>') + '<circle cx="50" cy="40" r="14" fill="none" stroke="C" stroke-width="3.5"/>',
+  'NBA-BKN': '<ellipse cx="50" cy="20" rx="26" ry="6" fill="none" stroke="C" stroke-width="5"/>' + traco('M26 24l9 38M74 24l-9 38M35 62L58 26M65 62L42 26M42 62l28-24M58 62L30 38M34 62h32', 3),
+  'NBA-CHA': [[50, 25], [36, 48], [64, 48]].map(([x, y]) => `<path d="M${x} ${y - 14}l12 7v14l-12 7-12-7V${y - 7}z"/><path d="M${x} ${y - 7}l6 3.5v7L${x} ${y + 7}l-6-3.500v-7z" fill="A"/>`).join(''),
+  'NBA-CHI': traco('M34 48Q16 40 24 16M66 48q18-8 10-32', 8) + '<circle cx="50" cy="48" r="17"/>' + traco('M50 31v34M33 48h34', 2.500, 'A'),
+  'NBA-CLE': '<path d="M30 62V34q0-20 20-20t20 20v28l-14 4V44h-12v22z"/><path d="M33 34h34v5H33z" fill="A"/><path d="M48 8h4v26h-4z"/>',
+  'NBA-DAL': '<path d="M37 62q-16-12-14-28 2-20 27-20t27 20q2 16-14 28l-9-6q12-10 11-20-1-11-15-11t-15 11q-1 10 11 20z"/>' + '<path d="M29 32h.1M33 45h.1M42 20h.1M58 20h.1M71 32h.1M67 45h.1" stroke="A" stroke-width="4.500" stroke-linecap="round"/>',
+  'NBA-DEN': '<path d="M35 18h30l14 16-29 31-29-31z"/>' + traco('M22 34h56M35 18l5 16 10 29 10-29 5-16M40 34l10-15 10 15', 2.500, 'A'),
+  'NBA-DET': roda(8, '<path d="M45 13h10v10H45z"/>') + '<circle cx="50" cy="40" r="20"/><circle cx="50" cy="40" r="8" fill="A"/>',
+  'NBA-GSW': '<path d="M30 40a20 20 0 0 1 40 0z"/>' + traco('M50 12v3M27 21l3 3M73 21l-3 3', 4) + traco('M20 49q7-6 15 0t15 0 15 0 15 0M26 60q6-6 12 0t12 0 12 0 12 0', 4.500),
+  'NBA-HOU': '<path d="M50 10q14 12 14 30l-4 12H40l-4-12q0-18 14-30z"/><path d="M34 40l-9 12v8l12-6zM66 40l9 12v8l-12-6zM44 55h12l-6 12z"/><circle cx="50" cy="32" r="6" fill="A"/>',
+  'NBA-IND': '<path d="M26 14h5v52h-5z"/>' + [0, 1, 2, 3].flatMap((l) => [0, 1, 2, 3].filter((c) => (l + c) % 2 === 0).map((c) => `<path d="M${33 + c * 11.5} ${15 + l * 9}h11.500v9h-11.500z"/>`)).join('') + '<path d="M33 15h46v36H33z" fill="none" stroke="C" stroke-width="2.500"/>',
+  'NBA-LAC': '<circle cx="50" cy="19" r="6" fill="none" stroke="C" stroke-width="4.500"/>' + traco('M50 26v36M38 33h24M26 45q2 18 24 18t24-18', 5.500) + '<path d="M20 50l6-12 8 10zM80 50l-6-12-8 10z"/>',
+  'NBA-LAL': '<path d="M49 32q8 14 4 32h-8q5-16 0-31z"/><path d="M48 33Q32 24 23 40 22 20 40 22 34 14 26 15q15-7 23 7 8-13 23-6-8 0-13 7 18-1 18 18-10-16-29-8z"/>',
+  'NBA-MEM': '<path d="M50 38q17 0 19 15 0 11-10 10-9-3-18 0-10 1-10-10 2-15 19-15z"/><ellipse cx="29" cy="34" rx="6" ry="8"/><ellipse cx="42" cy="23" rx="6" ry="9"/><ellipse cx="58" cy="23" rx="6" ry="9"/><ellipse cx="71" cy="34" rx="6" ry="8"/>',
+  'NBA-MIA': '<path d="M42 19a8 8 0 0 1 16 0v23a13 13 0 1 1-16 0z"/><path d="M48 24h4v22a7 7 0 1 1-4 0z" fill="A"/>' + traco('M64 20h9M64 29h6M64 38h9', 4),
+  'NBA-MIL': traco('M46 62Q46 46 34 41 22 34 25 16M34 41q4-9 2-20M27 32l-8-5M54 62q0-16 12-21 12-7 9-25M66 41q-4-9-2-20M73 32l8-5', 5.500),
+  'NBA-MIN': '<path d="M50 11l12 16h-6l11 14h-7l13 16H54v9h-8v-9H27l13-16h-7l11-14h-6z"/>',
+  'NBA-NOP': '<path d="M58 12a27 27 0 1 0 17 38 22 22 0 0 1-17-38z"/>' + estrela(66, 32, 9),
+  'NBA-NYK': '<path d="M48.500 9h3v10h4v7h5v36H40V26h4v-7h4.500zM22 38h14v24H22zM64 32h14v30H64z"/>' + '<path d="M27 45h4M27 53h4M69 40h4M69 49h4M48 34h4M48 43h4M48 52h4" stroke="A" stroke-width="3.500"/>',
+  'NBA-OKC': '<path d="M58 10L28 43h17l-7 24 34-35H54z"/>',
+  'NBA-ORL': '<path d="M33 34h34l4 28H29z"/><ellipse cx="50" cy="34" rx="27" ry="5"/><path d="M31 42h38l1 6H30z" fill="A"/>' + estrela(50, 19, 8) + estrela(33, 22, 5) + estrela(67, 22, 5),
+  'NBA-PHI': '<path d="M42 13h16v6H42zM50 18q13 0 15 16 1 12 9 20H26q8-8 9-20 2-16 15-16z"/><circle cx="50" cy="60" r="5.500"/>' + traco('M56 53l-4-9 5-6', 2.500, 'A'),
+  'NBA-PHX': '<path d="M28 50a22 22 0 0 1 44 0z"/>' + traco('M50 13v9M24 24l6 6M76 24l-6 6', 5) + '<path d="M18 54h64v4H18zM28 61h44v4H28z"/>',
+  'NBA-POR': '<path d="M52 10q20 18 17 34-2 14-19 14T31 44q-1-10 9-18 0 7 5 9 8-10 7-25z"/><path d="M50 38q9 7 6 14-6 5-12 0-2-7 6-14z" fill="A"/>' + traco('M31 64h38', 5),
+  'NBA-SAC': '<path d="M47 9h6v5h5v5h-5v5h-6v-5h-5v-5h5zM36 26q14-7 28 0l-6 22H42zM38 50h24l4 7H34zM30 59h40v6H30z"/>',
+  'NBA-SAS': '<path d="M36 40q0-24 7-24 4 0 7 3 3-3 7-3 7 0 7 24z"/><path d="M18 42q7 5 18 4h28q11 1 18-4-3 17-32 17T18 42z"/><path d="M36 38h28v4H36z" fill="A"/>',
+  'NBA-TOR': '<path d="M50 66q-10-2-9-14L25 34l2-9 9 6 9 11 1-20 4-11 4 11 1 20 9-11 9-6 2 9-16 18q1 12-9 14z"/>',
+  'NBA-UTA': '<path d="M24 18h52v44H24z"/><path d="M37 18v44M50 18v44M63 18v44" stroke="A" stroke-width="2.500"/><path d="M33 18h8v26h-8zM46 18h8v26h-8zM59 18h8v26h-8z" fill="A"/>',
+  'NBA-WAS': traco('M28 62l26-28', 7) + estrela(61, 26, 14) + estrela(33, 26, 6) + estrela(70, 53, 6),
+};
+const FORMAS = [
+  'M50 3L95 14V58Q95 94 50 113 5 94 5 58V14z',
+  'M50 8a47 50 0 1 1 0 100 47 50 0 1 1 0-100z',
+  'M50 3L95 26V88L50 113 5 88V26z',
+  'M5 9Q28 15 50 4 72 15 95 9V70Q95 92 50 113 5 92 5 70z',
+  'M20 5H80Q95 5 95 20V92Q95 98 88 99L50 112 12 99Q5 98 5 92V20Q5 5 20 5z',
+];
+const brilho = (cor) => [1, 3, 5].map((i) => parseInt(cor.slice(i, i + 2), 16) / 255).map((v) => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0);
+const contraste = (x, y) => { const [a, b] = [brilho(x), brilho(y)].sort((m, n) => n - m); return (a + .05) / (b + .05); };
 function escudo(t) {
+  if (ESCUDOS_ORIGINAIS) return `<img class="escudo" src="/escudos/${t.id}.webp?v={{VERSAO}}" alt="" decoding="async">`;
   const id = 'd' + numeroSvg++;
-  const forma = 'M50 3L95 14V58Q95 94 50 113 5 94 5 58V14z';
-  const letra = t.sigla.length > 3 ? 20 : 30;
-  return `<svg class="escudo" viewBox="0 0 100 116" aria-hidden="true"><clipPath id="${id}"><path d="${forma}"/></clipPath><g clip-path="url(#${id})">${pintura(t)}<rect y="34" width="100" height="38" fill="#fff"/></g><path d="${forma}" fill="none" stroke="#fff" stroke-width="6"/><path d="${forma}" fill="none" stroke="#1d130d" stroke-width="2.5"/><text x="50" y="${53 + letra * .36}" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,Arial,sans-serif" font-weight="800" font-size="${letra}" fill="#1d130d">${esc(t.sigla)}</text></svg>`;
+  const forma = FORMAS[Object.keys(SIMBOLOS).indexOf(t.id) * 2 % FORMAS.length] || FORMAS[0];
+  const a = t.cores[0];
+  const c = [t.cores[1], t.cores[2], '#ffffff'].find((x) => contraste(a, x) >= 4.5) || '#ffffff';
+  const simbolo = (SIMBOLOS[t.id] || estrela(50, 40, 24)).replace(/"A"/g, `"${a}"`).replace(/"C"/g, `"${c}"`);
+  const disco = t.desenho === 'lisa' ? '' : `<circle cx="50" cy="40" r="35" fill="${a}"/>`;
+  const letra = t.sigla.length > 3 ? 19 : 25;
+  return `<svg class="escudo" viewBox="0 0 100 116" aria-hidden="true"><clipPath id="${id}"><path d="${forma}"/></clipPath><g clip-path="url(#${id})">${pintura(t)}${disco}<g fill="${c}">${simbolo}</g><rect y="71" width="100" height="25" fill="${c}"/></g><path d="${forma}" fill="none" stroke="#fff" stroke-width="6"/><path d="${forma}" fill="none" stroke="#1d130d" stroke-width="2.5"/><text x="50" y="${(83.5 + letra * .36).toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,Arial,sans-serif" font-weight="800" font-size="${letra}" fill="${a}">${esc(t.sigla)}</text></svg>`;
 }
 function camisa(t, numero) {
   const id = 'd' + numeroSvg++;

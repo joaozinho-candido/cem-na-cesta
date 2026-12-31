@@ -25,8 +25,11 @@ const imagens = new Map(FOTOS.map((f) => ['/fotos/' + f.arquivo, fs.readFileSync
 const listaFotos = JSON.stringify(Object.fromEntries(FOTOS.map((f) => [f.nome, [f.arquivo, f.autor, f.licenca]])));
 // Cada boneco: tom de pele (escolhe o corpo) e arquivo da cabeça.
 const listaBonecos = JSON.stringify(Object.fromEntries(Object.entries(BONECOS).map(([nome, [tom]]) => [nome, [tom + (MULHERES.includes(nome) ? 'f' : ''), arquivoDe(nome), fs.existsSync(path.join(__dirname, 'bonecos', `${arquivoDe(nome)}-feliz.webp`))]])));
-for (const arquivo of fs.readdirSync(path.join(__dirname, 'bonecos'))) {
-  if (arquivo.endsWith('.webp')) imagens.set('/bonecos/' + arquivo, fs.readFileSync(path.join(__dirname, 'bonecos', arquivo)));
+for (const pasta of ['bonecos', 'escudos']) {
+  if (!fs.existsSync(path.join(__dirname, pasta))) continue;
+  for (const arquivo of fs.readdirSync(path.join(__dirname, pasta))) {
+    if (arquivo.endsWith('.webp')) imagens.set(`/${pasta}/${arquivo}`, fs.readFileSync(path.join(__dirname, pasta, arquivo)));
+  }
 }
 // Os navegadores guardam as imagens por uma semana. A versão no endereço muda
 // quando alguma imagem muda, para ninguém misturar imagem antiga com nova.

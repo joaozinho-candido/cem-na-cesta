@@ -95,8 +95,13 @@ Os arquivos `package.json` e `package-lock.json` dizem ao Node.js o que instalar
 
 ## Sobre os escudos
 
-Escudos e uniformes são desenhos do próprio jogo, com as cores de cada time. Não
-são os oficiais, que são marcas registradas dos clubes. As cores ficam no fim do
+Por enquanto, o jogo mostra os escudos originais, que ficam na pasta `escudos/`. Eles são
+marcas registradas dos clubes: use só para jogar entre amigos.
+
+**Antes da versão final:** em `index.html`, troque `ESCUDOS_ORIGINAIS = true` por `false` e
+apague a pasta `escudos/`. O jogo passa a usar os escudos próprios, já prontos.
+
+Os uniformes são desenhos do jogo. As cores ficam no fim do
 arquivo `jogadores.js`.
 
 ## Sobre as listas
