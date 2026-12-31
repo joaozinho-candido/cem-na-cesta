@@ -87,6 +87,9 @@ alguém de lugar, o jogo faz a mudança sozinho.
   mata-mata (passam quatro) ou só mata-mata. A final é sempre melhor de 7.
 - Com duas pessoas, o campeonato é direto a final melhor de 7.
 - As estatísticas (pontos, assistências, rebotes, cestas de 3, roubos e tocos) aparecem durante os jogos e na tela final.
+- Os bonecos têm esqueleto: braços e pernas dobram nas juntas (`POSES` e `GESTOS`, no `index.html`).
+- Às vezes a cesta vem de falta: quem sofreu a falta cobra os lances livres (`CHANCE_DE_FALTA`, no `campeonato.js`).
+- No leilão, a carta fica dourada para nota acima de 95. No Lendas, todas são douradas (`dourado`, no `index.html`).
 - Na quadra, cada jogada é encenada de um jeito: bandeja, enterrada, ponte aérea, passo para trás, passe, toco, roubo e rebote.
 - Antes do resultado final tem a premiação: garçom, rei dos rebotes, melhor defensor, cestinha e MVP.
 - O dono muda a velocidade dos jogos: 1x, 2x ou 4x.

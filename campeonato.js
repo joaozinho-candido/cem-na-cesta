@@ -48,6 +48,8 @@ const TEMPO_TATICA_MS = 40000;
 const LANCE_MS = 1400;
 const LANCES_POR_QUARTO = 6;
 const POSSES_POR_LANCE = 3;
+const LANCE_LIVRE_MS = 4200; // a falta demora mais para ser mostrada
+const CHANCE_DE_FALTA = 0.09; // em cada posse
 const PAUSA_QUARTO_MS = 1800;
 const PAUSA_RODADA_MS = 6000;
 
@@ -166,6 +168,8 @@ class Campeonato {
 
   // Um "lance" são algumas posses de cada time. Devolve 'lance', 'quarto' ou 'rodada'.
   jogar() {
+    // No último lance da partida não dá tempo de mostrar uma falta; e só um jogo por vez mostra.
+    this.podeMostrarFalta = this.quarto < 4 || this.lances < LANCES_POR_QUARTO - 1;
     for (const jogo of this.jogos) this.posses(jogo, POSSES_POR_LANCE);
     if (++this.lances < LANCES_POR_QUARTO) return 'lance';
     this.lances = 0;
@@ -181,6 +185,9 @@ class Campeonato {
     if (this.formato !== 'misto' || !this.eliminatoria) this.somarNaTabela();
     return 'rodada';
   }
+
+  // Quanto tempo a quadra precisa para mostrar o lance que acabou de sair.
+  get duracaoDoLance() { return Math.max(LANCE_MS, ...this.jogos.map((j) => j.jogada?.dura || 0)); }
 
   somarNaTabela() {
     for (const { a, b, pa, pb } of this.jogos) {
@@ -226,14 +233,35 @@ class Campeonato {
       jogadas.push(this.posse(jogo, 'pa', a, b, diferenca), this.posse(jogo, 'pb', b, a, -diferenca));
     }
     // A quadra mostra uma jogada por lance: quase sempre uma cesta, às vezes um roubo ou um toco.
-    const cestas = jogadas.filter((j) => j.pontos);
-    const arremessos = jogadas.filter((j) => !j.roubo);
+    const falta = jogadas.find((j) => j.falta);
+    if (falta && this.podeMostrarFalta && this.sorte() < 0.2) {
+      this.podeMostrarFalta = false;
+      jogo.jogada = { ...falta, dura: LANCE_LIVRE_MS, n: (jogo.jogada?.n || 0) + 1 };
+      return;
+    }
+    const bola = jogadas.filter((j) => !j.falta);
+    if (!bola.length) return;
+    const cestas = bola.filter((j) => j.pontos);
+    const arremessos = bola.filter((j) => !j.roubo);
     const defesas = jogadas.filter((j) => j.roubo || j.toco);
-    const lista = defesas.length && this.sorte() < 0.2 ? defesas : cestas.length ? cestas : arremessos.length ? arremessos : jogadas;
+    const lista = defesas.length && this.sorte() < 0.2 ? defesas : cestas.length ? cestas : arremessos.length ? arremessos : bola;
     jogo.jogada = { ...lista[Math.floor(this.sorte() * lista.length)], n: (jogo.jogada?.n || 0) + 1 };
   }
 
+  // Falta: quem sofreu cobra dois lances livres. Nota alta e bom chute acertam mais.
+  lancesLivres(jogo, placar, time, rival) {
+    const nome = this.cestinha(time, false);
+    const { nota, estilos } = Object.values(this.emQuadra(time)).find((j) => j.nome === nome);
+    const chance = Math.min(0.94, 0.52 + (nota - 70) * 0.012 + (estilos.includes('T') ? 0.08 : 0));
+    const livres = [this.sorte() < chance, this.sorte() < chance];
+    const pontos = livres.filter(Boolean).length;
+    jogo[placar] += pontos;
+    if (pontos) this.anotar(jogo, time, nome, 'pts', pontos);
+    return { id: time.id, nome, pontos, deTres: false, enterrada: false, falta: this.sortearQuem(rival, { D: 1.5 }, ALTURA), livres };
+  }
+
   posse(jogo, placar, time, rival, diferenca) {
+    if (this.sorte() < CHANCE_DE_FALTA) return this.lancesLivres(jogo, placar, time, rival);
     const ataque = achar(ATAQUES, time.ataque), defesa = achar(DEFESAS, rival.defesa);
     const deTres = this.sorte() < (time.tatica === 'tres' ? 0.5 : 0.25) + ataque.tres;
     const chance = (deTres ? 0.36 * defesa.tres : 0.54 * defesa.dois) * (1 + 0.02 * diferenca);

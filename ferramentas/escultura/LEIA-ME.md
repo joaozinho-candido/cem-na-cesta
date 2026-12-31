@@ -13,3 +13,5 @@ A cabeça de base e os ajustes de forma do MakeHuman são CC0 (uso livre).
 - `cor.py saida ../../bonecos`: leva as cabeças prontas para o jogo e acerta a cor dos rostos claros.
 
 Os rostos antigos estão no ramo `rostos-antigos`.
+
+`pescoco.py` esfuma a ponta do pescoço das cabeças novas, para encaixar no corpo. Rode uma vez só depois de refazer as cabeças: repetir corta demais. Os corpos e as peças do esqueleto saem de `ferramentas/bonecos/gerar.js` (`corpos` e `pecas`).

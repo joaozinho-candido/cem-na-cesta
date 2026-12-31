@@ -6,7 +6,7 @@ const { POSICOES, MODOS } = require('./jogadores.js');
 const MOEDAS_INICIAIS = 100;
 const MISTERIOSOS = 3;
 const {
-  Campeonato, TATICAS, ATAQUES, DEFESAS, TEMPO_TATICA_MS, LANCE_MS, PAUSA_QUARTO_MS, PAUSA_RODADA_MS,
+  Campeonato, TATICAS, ATAQUES, DEFESAS, TEMPO_TATICA_MS, PAUSA_QUARTO_MS, PAUSA_RODADA_MS,
 } = require('./campeonato.js');
 
 const PAUSA_VENDA_MS = 3500;
@@ -538,7 +538,7 @@ class Partida {
       if (fim === 'rodada') {
         this.fase = 'intervalo';
         this.marcarPrazo(agora, PAUSA_RODADA_MS / this.velocidade);
-      } else this.marcarPrazo(agora, (fim === 'quarto' ? PAUSA_QUARTO_MS : LANCE_MS) / this.velocidade);
+      } else this.marcarPrazo(agora, Math.max(fim === 'quarto' ? PAUSA_QUARTO_MS : 0, this.campeonato.duracaoDoLance) / this.velocidade);
       return true;
     }
     if (this.campeonato.proximaRodada()) {

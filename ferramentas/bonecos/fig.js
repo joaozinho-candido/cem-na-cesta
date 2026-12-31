@@ -234,7 +234,7 @@ function mao(G,m,p,d,n,abre=1,lado=1,cur=.25){ // p pulso, d direção dos dedos
   G.add(membro([at(.03,-.06,0),at(.09,-.125,-.01),at(.155,-.16-.02*abre,-.03),at(.19,-.165-.03*abre,-.05)],v=>pontas(.031-.006*v,v),m,24,14))}
 function tronco(fem){const f=fem?.88:1;return (x0,y,z)=>{const x=Math.abs(x0);let d=ell(x,y,z,0,1.45,0,.335*f,.46,.235);d=smin(d,ell(x,y,z,0,1.92,-.01,.45*f,.36,.275),.16);
   d=smin(d,ell(x,y,z,.18,1.97,.17,.20,.155,fem?.15:.125),.10);d=smin(d,cps(x,y,z,.06,2.42,-.05,.42*f,2.20,-.03,.115,.115),.14);d=smin(d,bol(x,y,z,.52*f,2.13,-.01,fem?.135:.168),.12);
-  d=smin(d,cps(x,y,z,0,2.15,-.03,0,2.70,.05,.150*f,.142*f),.10);return smax(d,-(cps(x,y,z,.03,2.30,.17,.25,2.33,.12,.012,.01)-.004),.05)}}
+  d=smin(d,cps(x,y,z,0,2.12,-.10,0,2.72,-.17,.215*f,.205*f),.14);return smax(d,-(cps(x,y,z,.03,2.30,.17,.25,2.33,.12,.012,.01)-.004),.05)}}
 function cores(tom,time,fem,masc){const c=document.createElement('canvas');c.width=c.height=2048;const x=c.getContext('2d');const X=v=>1024+v*1500,Y=v=>2048-(v-1.0)*1180; // x em ±.68, y de 1.0 a 2.73
   const pele='#'+PELE[tom].getHexString();if(!masc){x.fillStyle=pele;x.fillRect(0,0,2048,2048)}const f=fem?.88:1;
   const forma=()=>{x.beginPath();x.moveTo(X(-.70),Y(.98));x.lineTo(X(-.70),Y(1.80));x.lineTo(X(-.475*f),Y(1.86));x.bezierCurveTo(X(-.37*f),Y(1.98),X(-.35*f),Y(2.15),X(-.345*f),Y(2.50));x.lineTo(X(-.215*f),Y(2.50));x.bezierCurveTo(X(-.20*f),Y(2.25),X(-.10),Y(2.10),X(0),Y(1.97));x.bezierCurveTo(X(.10),Y(2.10),X(.20*f),Y(2.25),X(.215*f),Y(2.50));x.lineTo(X(.345*f),Y(2.50));x.bezierCurveTo(X(.35*f),Y(2.15),X(.37*f),Y(1.98),X(.475*f),Y(1.86));x.lineTo(X(.70),Y(1.80));x.lineTo(X(.70),Y(.98));x.closePath()};
@@ -256,6 +256,7 @@ function bola(){const G=new T.Group();const m=mat({color:'#c4581f',roughness:.62
 // Cada braço: ombro, cotovelo, pulso, direção dos dedos, costas da mão, dedos abertos, dedos dobrados.
 // Cada perna: joelho, tornozelo, ponta do pé. x cresce para fora do corpo.
 const POSES={
+  reto:{be:[[.46,2.02,-.01],[.46,1.51,-.01],[.46,1.0,-.01],[0,-1,0],[.6,0,-.8],.35,.8],bd:[[.46,2.02,-.01],[.46,1.51,-.01],[.46,1.0,-.01],[0,-1,0],[1,0,0],1.1,.15],pe:[[.17,.44,.01],[.17,-.26,.01],[.12,-.04,1]],pd:[[.17,.44,.01],[.17,-.26,.01],[.12,-.04,1]]},
   trofeu:{be:[[.55,2.26,.02],[.70,2.86,.10],[.42,3.50,.14],[-.12,.9,.05],[.9,.1,-.2],.3,.7],bd:[[.55,2.26,.02],[.70,2.86,.10],[.42,3.50,.14],[-.12,.9,.05],[.9,.1,-.2],.3,.7],pe:[[.26,.54,.10],[.32,-.16,.02],[.18,-.04,1]],pd:[[.26,.54,.10],[.32,-.16,.02],[.18,-.04,1]]},
   festa:{be:[[.57,2.24,.02],[.80,2.56,.10],[.70,3.06,.16],[-.02,.9,.15],[0,.1,-1],.3,1.3],bd:[[.57,2.24,.02],[.80,2.56,.10],[.70,3.06,.16],[-.02,.9,.15],[0,.1,-1],.3,1.3],pe:[[.26,.54,.10],[.32,-.16,.02],[.18,-.04,1]],pd:[[.26,.54,.10],[.32,-.16,.02],[.18,-.04,1]]},
   drible:{bola:1,be:[[.58,2.10,0],[.92,1.64,.08],[1.13,1.35,.44],[.25,-.10,.55],[0,1,.25],1,.55],bd:[[.58,2.10,0],[.88,1.62,-.06],[.74,1.33,.34],[-.25,-.35,.6],[.75,.45,.35],.4,.9],pe:[[.37,.56,.38],[.33,-.16,.10],[.30,-.04,1]],pd:[[.31,.46,.05],[.50,-.08,-.36],[.42,-.5,1]]},
@@ -313,13 +314,49 @@ export function fazCabeca(ap,extra,vistas=['frente','lado']){limpa();mirar();con
 export function fazCorpo(tom,fem,pose){limpa();mirar();const b=atleta(tom,['#fff','#fff','#fff','#fff'],fem,pose);
   const s=new T.Mesh(new T.SphereGeometry(.78,30,20),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}));s.castShadow=true;s.scale.set(TAM*.95,TAM*1.15,TAM);s.position.set(...POSICAO);b.add(s);
   giro.add(b);giro.rotation.y=VIRADA[DE_FRENTE.includes(pose)?'frente':'lado'];return foto()}
-export function fazMascara(fem,pose){limpa();mirar();const b=atleta(0,['#f00','#0f0','#00f','#000'],fem,pose,true);const tm=re.toneMapping;re.toneMapping=T.NoToneMapping;
+function mascarar(b){
   b.traverse(o=>{if(!o.isMesh)return;const a=o.material,h=a.color.getHex(),puro=[0xff0000,0x00ff00,0x0000ff,0].includes(h);const n={transparent:true,blending:T.NoBlending,side:a.side,toneMapped:false};
     if(o.userData.po){const cor=o.geometry.attributes.color,k=[];for(let i=0;i<cor.count;i++)k.push(cor.getX(i),cor.getY(i),cor.getZ(i),cor.getX(i)>.5?0:1);for(let i=0;i<cor.count;i++)if(k[i*4+3]===0)k[i*4]=k[i*4+1]=k[i*4+2]=0;o.geometry.setAttribute('color',new T.Float32BufferAttribute(k,4));o.material=new T.MeshBasicMaterial({...n,vertexColors:true})}
     else if(a.map)o.material=new T.MeshBasicMaterial({...n,map:a.map});
     else if(puro&&!a.userData.nada)o.material=new T.MeshBasicMaterial({...n,color:a.color});
-    else o.material=new T.MeshBasicMaterial({...n,color:0,opacity:0})});
+    else o.material=new T.MeshBasicMaterial({...n,color:0,opacity:0})})}
+export function fazMascara(fem,pose){limpa();mirar();const b=atleta(0,['#f00','#0f0','#00f','#000'],fem,pose,true);const tm=re.toneMapping;re.toneMapping=T.NoToneMapping;mascarar(b);
   giro.add(b);giro.rotation.y=VIRADA[DE_FRENTE.includes(pose)?'frente':'lado'];const d=foto(480,1);re.toneMapping=tm;return d}
+// ---- peças soltas para a animação esquelética ----
+// Cada peça: quais partes do corpo, a vista, o ponto do corpo que fica no canto da célula e o tamanho dela.
+// Medidas em unidades do corpo; a folha tem PONTOS por unidade. Quem lê isto no jogo é PECAS, em index.html.
+const PONTOS=220;
+const PECAS=[ // nome, vista, centro da peça no corpo, [esquerda, cima, largura, altura] em volta do centro, posição na folha
+  ['tronco','lado',[0,1.8,0],[-.55,.95,1.1,1.82],[0,0]],
+  ['troncoF','frente',[0,1.8,0],[-.72,.95,1.44,1.82],[242,0]],
+  ['braco','lado',[-.46,2.17,-.01],[-.22,.2,.44,1.5],[560,0]],
+  ['perna','lado',[-.17,1.17,.01],[-.24,.2,.48,1.76],[658,0]],
+  ['calcao','lado',[-.17,1.17,.01],[-.36,.26,.72,1.1],[764,0]],
+  ['quadril','lado',[0,1.13,0],[-.42,.3,.84,.6],[764,244]],
+  ['quadrilF','frente',[0,1.13,0],[-.42,.3,.84,.6],[950,244]],
+  ['mao','lado',[-.46,1.0,-.01],[-.25,.06,.5,.5],[924,0]],
+  ['aberta','lado',[.46,1.0,-.01],[-.25,.06,.5,.5],[1036,0]],
+  ['tenis','lado',[-.17,-.32,.01],[-.32,.32,.92,.56],[924,120]],
+  ['tenisF','frente',[-.17,-.32,.01],[-.32,.32,.72,.56],[0,404]],
+];
+const FOLHA=[1160,532];
+export function fazPecas(tom,fem,masc){
+  const c=document.createElement('canvas');[c.width,c.height]=FOLHA;const x=c.getContext('2d');const tm=re.toneMapping;if(masc)re.toneMapping=T.NoToneMapping;
+  limpa();mirar();const w=fem?.88:1;
+  const b=masc?atleta(0,['#f00','#0f0','#00f','#000'],fem,'reto',true):atleta(tom,['#fff','#fff','#fff','#fff'],fem,'reto');if(masc)mascarar(b);
+  const cima=b.userData.cima,[tr,...a]=cima.children,[,qd,...l]=b.children;
+  // a munhequeira só existe no braço direito: vai para o esquerdo, que é o que aparece na folha
+  const tira=a[14];tira.position.x=-.92*w;
+  const partes={tronco:[tr],braco:[a[0],tira],mao:a.slice(1,7),aberta:a.slice(8,14),quadril:[qd],perna:[l[0],l[2]],calcao:[l[1]],tenis:[l[3]]};
+  const tudo=[tr,...a,qd,...l];giro.add(b);
+  const o=new T.OrthographicCamera(-1,1,1,-1,1,60);o.position.set(0,0,17);
+  for(const [nome,vista,[px,py,pz],[ex,ci,la,al],[fx,fy]] of PECAS){
+    const quais=partes[nome.replace('F','')];tudo.forEach(m=>{m.visible=quais.includes(m)});
+    giro.rotation.y=VIRADA[vista];giro.updateMatrixWorld(true);const p=new T.Vector3(px*(nome.startsWith('tenis')||nome.startsWith('perna')||nome.startsWith('calcao')?1:w),py,pz).applyMatrix4(giro.matrixWorld);
+    // a célula é desenhada no alto da tela de trabalho (800 x 1200), com o dobro dos pontos
+    const L=800/(PONTOS*2),A=1200/(PONTOS*2);o.left=p.x+ex;o.right=o.left+L;o.top=p.y+ci;o.bottom=o.top-A;o.updateProjectionMatrix();
+    re.render(cena,o);x.imageSmoothingQuality='high';const W=Math.round(la*PONTOS),H=Math.round(al*PONTOS);x.drawImage(re.domElement,0,0,W*2,H*2,fx,fy,W,H)}
+  re.toneMapping=tm;return c.toDataURL('image/webp',masc?1:.9)}
 // Onde fica o peito na imagem: centro e os vetores "para o lado" e "para cima".
 export function peito(vista){mirar();giro.rotation.y=VIRADA[vista];giro.updateMatrixWorld();const p=(x,y,z)=>{const v=new T.Vector3(x,y,z).applyMatrix4(giro.matrixWorld).project(cam);return [(v.x+1)*160,(1-v.y)*240]};return [p(0,1.62,.27),p(.2,1.62,.24),p(0,1.82,.27)]}
-window.fig={fazCabeca,fazCorpo,fazMascara,peito,poses:Object.keys(POSES)};
+window.fig={fazPecas,PELE,fazCabeca,fazCorpo,fazMascara,peito,poses:Object.keys(POSES)};

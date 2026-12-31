@@ -33,7 +33,7 @@ const TRES = path.dirname(path.dirname(require.resolve('three', { paths: [proces
 
   const pedidos = process.argv.slice(2);
   const corpos = (!pedidos.length && !process.env.FELIZ) || pedidos.includes('corpos');
-  const nomes = pedidos.length ? pedidos.filter((p) => p !== 'corpos') : ['', ...Object.keys(BONECOS)];
+  const nomes = pedidos.length ? pedidos.filter((p) => !['corpos', 'pecas'].includes(p)) : ['', ...Object.keys(BONECOS)];
   const tarefas = nomes.map((nome) => async () => {
     const visual = (BONECOS[nome] || [0, 'curto', 'cru', '-']).slice(0, 5);
     visual[0] = Number(visual[0]);
@@ -50,6 +50,14 @@ const TRES = path.dirname(path.dirname(require.resolve('three', { paths: [proces
       salvar(`${arquivoDe(nome)}-feliz`, feliz.frente);
     }
   });
+  // Peças soltas do corpo, para a animação esquelética.
+  if (corpos || pedidos.includes('pecas')) {
+    for (const fem of [false, true]) {
+      const fim = fem ? 'f' : '';
+      tarefas.push(async () => salvar(`pecas-mascara${fim}`, await pagina.evaluate((a) => fig.fazPecas(...a), [0, fem, true])));
+      for (let tom = 0; tom <= 6; tom++) tarefas.push(async () => salvar(`pecas-${tom}${fim}`, await pagina.evaluate((a) => fig.fazPecas(...a), [tom, fem, false])));
+    }
+  }
   if (corpos) {
     const delas = new Set(MULHERES.map((n) => Number(BONECOS[n][0])));
     for (const pose of await pagina.evaluate(() => fig.poses)) {
