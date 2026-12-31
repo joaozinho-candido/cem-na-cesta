@@ -17,6 +17,8 @@ const MIN_LUGARES = 2;
 const MAX_SALAS = 500;
 const TEMPO_FORA_MS = 12000; // depois disso um bot assume
 const SALA_VAZIA_MS = 10 * 60 * 1000;
+const LUGARES_ONLINE = 4;
+const ESPERA_ONLINE_MS = Number(process.env.ESPERA_ONLINE_MS) || 30000;
 const LETRAS = 'BCDFGHJKLMNPQRSTVWXZ'; // sem vogais, para não formar palavras
 
 // Fotos livres dos jogadores. Só sai daqui o que está na lista de fotos.json.
@@ -137,7 +139,7 @@ function sentar(ws, sala, lugar) {
     if (sala.partida) sala.partida.assumirRobo(lugar.id, false, Date.now());
   }
   const dono = sala.lugares.find((l) => l.id === sala.dono);
-  if (!dono || dono.ausente) sala.dono = lugar.id;
+  if (!sala.publica && (!dono || dono.ausente)) sala.dono = lugar.id;
   sala.vaziaDesde = null;
   enviar(ws, { t: 'entrou', codigo: sala.codigo, chave: lugar.chave, times: TIMES, taticas: TATICAS, ataques: ATAQUES, defesas: DEFESAS, estilos: ESTILOS, formatos: FORMATOS });
   transmitir(sala);
@@ -150,6 +152,7 @@ function marcarAusente(sala, lugar) {
 }
 
 function passarDono(sala) {
+  if (sala.publica) return; // na partida online ninguém manda na sala
   const dono = sala.lugares.find((l) => l.id === sala.dono);
   if (dono && !dono.ausente) return;
   const novo = sala.lugares.find((l) => l.ws);
@@ -181,6 +184,8 @@ function transmitir(sala) {
     ritmo: sala.ritmo,
     notas: sala.notas,
     formato: sala.formato,
+    publica: !!sala.publica,
+    comecaMs: sala.publica && !sala.partida ? Math.max(0, sala.comecaEm - agora) : null,
     lugares: sala.lugares.map((l) => ({
       id: l.id, nome: l.nome, time: l.time, bot: l.bot, conectado: l.bot || !!l.ws, ausente: l.ausente,
     })),
@@ -189,16 +194,66 @@ function transmitir(sala) {
   for (const l of sala.lugares) if (l.ws) enviar(l.ws, { ...estado, voce: l.id, tatica: l.tatica, ataque: l.ataque, defesa: l.defesa });
 }
 
+function novaSala(dados) {
+  const sala = {
+    codigo: novoCodigo(), lugares: [], proximoId: 1, dono: null,
+    modo: 'nba', ritmo: 'normal', notas: true, formato: 'corridos', partida: null, vaziaDesde: null, ...dados,
+  };
+  salas.set(sala.codigo, sala);
+  return sala;
+}
+
+function porBotNaSala(sala) {
+  const usados = new Set(sala.lugares.map((l) => l.nome));
+  const livres = BOTS.filter((b) => !usados.has(b.nome));
+  novoLugar(sala, { ...livres[crypto.randomInt(livres.length)], bot: true });
+}
+
+function iniciarPartida(sala) {
+  sala.partida = new Partida({
+    participantes: sala.lugares.map((l) => ({ id: l.id, nome: l.nome, bot: l.bot || l.ausente, auto: l.bot, tatica: l.tatica, ataque: l.ataque, defesa: l.defesa, gasto: l.gasto })),
+    modo: sala.modo, ritmo: sala.ritmo, mostrarNotas: sala.notas, formato: sala.formato, agora: Date.now(),
+  });
+}
+
+// ---- Partida online ----
+// Quem clica em "Jogar online" cai em uma sala pública do mesmo modo. Ela começa
+// sozinha, e os lugares que sobram ficam com bots.
+function acertarRelogioOnline(sala) {
+  const agora = Date.now();
+  const cheia = sala.lugares.length >= LUGARES_ONLINE;
+  sala.comecaEm = cheia ? Math.min(sala.comecaEm, agora + 5000) : Math.max(sala.comecaEm, agora + 12000);
+}
+
+function comecarOnline(sala) {
+  // Quem saiu antes do começo não ocupa lugar.
+  sala.lugares = sala.lugares.filter((l) => l.ws);
+  while (sala.lugares.length < LUGARES_ONLINE) porBotNaSala(sala);
+  iniciarPartida(sala);
+  sala.partida.mudarVelocidade(2, Date.now());
+}
+
 const acoes = {
+  online(ws, msg) {
+    const nome = limparNome(msg.nome);
+    if (!nome) return 'Digite seu nome.';
+    const modo = Object.hasOwn(MODOS, msg.modo) ? msg.modo : 'nba';
+    let sala = [...salas.values()].find((s) => s.publica && !s.partida && s.modo === modo
+      && s.lugares.length < LUGARES_ONLINE && s.lugares.some((l) => l.ws));
+    if (!sala) {
+      if (salas.size >= MAX_SALAS) return 'Há salas demais abertas. Tente daqui a pouco.';
+      sala = novaSala({ modo, publica: true, ritmo: 'rapido', formato: 'mata', comecaEm: Date.now() + ESPERA_ONLINE_MS });
+    }
+    const lugar = novoLugar(sala, { nome, time: msg.time, chave: crypto.randomUUID() });
+    acertarRelogioOnline(sala);
+    sentar(ws, sala, lugar);
+  },
+
   criar(ws, msg) {
     const nome = limparNome(msg.nome);
     if (!nome) return 'Digite seu nome.';
     if (salas.size >= MAX_SALAS) return 'Há salas demais abertas. Tente daqui a pouco.';
-    const sala = {
-      codigo: novoCodigo(), lugares: [], proximoId: 1, dono: null,
-      modo: 'nba', ritmo: 'normal', notas: true, formato: 'corridos', partida: null, vaziaDesde: null,
-    };
-    salas.set(sala.codigo, sala);
+    const sala = novaSala();
     sentar(ws, sala, novoLugar(sala, { nome, time: msg.time, chave: crypto.randomUUID() }));
   },
 
@@ -211,8 +266,10 @@ const acoes = {
     const nome = limparNome(msg.nome);
     if (!nome) return recusar('Digite seu nome para entrar.');
     if (sala.partida) return recusar('A partida já começou. Espere a próxima!');
-    if (sala.lugares.length >= MAX_LUGARES) return recusar('A sala está cheia.');
-    sentar(ws, sala, novoLugar(sala, { nome, time: msg.time, chave: crypto.randomUUID() }));
+    if (sala.lugares.length >= (sala.publica ? LUGARES_ONLINE : MAX_LUGARES)) return recusar('A sala está cheia.');
+    const lugar = novoLugar(sala, { nome, time: msg.time, chave: crypto.randomUUID() });
+    if (sala.publica) acertarRelogioOnline(sala);
+    sentar(ws, sala, lugar);
   },
 };
 
@@ -281,6 +338,14 @@ const acoesSala = {
     return erro;
   },
 
+  // Troca o sexto homem com um titular da posição dele.
+  usarBanco(ws, sala, lugar, msg) {
+    if (!sala.partida) return;
+    const erro = sala.partida.usarBanco(lugar.id, String(msg.pos));
+    if (!erro) transmitir(sala);
+    return erro;
+  },
+
   velocidade(ws, sala, lugar, msg) {
     if (sala.dono !== lugar.id) return 'Só o dono da sala pode mudar a velocidade.';
     if (!sala.partida) return;
@@ -299,9 +364,7 @@ const acoesSala = {
     if (sala.dono !== lugar.id) return 'Só o dono da sala pode pôr bots.';
     if (sala.partida) return 'A partida já começou.';
     if (sala.lugares.length >= MAX_LUGARES) return 'A sala está cheia.';
-    const usados = new Set(sala.lugares.map((l) => l.nome));
-    const livres = BOTS.filter((b) => !usados.has(b.nome));
-    novoLugar(sala, { ...livres[crypto.randomInt(livres.length)], bot: true });
+    porBotNaSala(sala);
     transmitir(sala);
   },
 
@@ -317,10 +380,7 @@ const acoesSala = {
     if (sala.dono !== lugar.id) return 'Só o dono da sala pode começar.';
     if (sala.partida) return 'A partida já começou.';
     if (sala.lugares.length < MIN_LUGARES) return 'Precisa de pelo menos 2 participantes. Chame alguém ou ponha um bot.';
-    sala.partida = new Partida({
-      participantes: sala.lugares.map((l) => ({ id: l.id, nome: l.nome, bot: l.bot || l.ausente, auto: l.bot, tatica: l.tatica, ataque: l.ataque, defesa: l.defesa, gasto: l.gasto })),
-      modo: sala.modo, ritmo: sala.ritmo, mostrarNotas: sala.notas, formato: sala.formato, agora: Date.now(),
-    });
+    iniciarPartida(sala);
     transmitir(sala);
   },
 
@@ -416,6 +476,7 @@ setInterval(() => {
           mudou = true;
         }
       }
+      if (sala.publica && !sala.partida && agora >= sala.comecaEm && sala.lugares.some((l) => l.ws)) { comecarOnline(sala); mudou = true; }
       if (sala.partida && sala.partida.avancar(agora)) mudou = true;
       if (mudou) transmitir(sala);
       if (sala.vaziaDesde && agora - sala.vaziaDesde > SALA_VAZIA_MS) salas.delete(sala.codigo);

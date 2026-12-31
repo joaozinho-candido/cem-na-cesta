@@ -45,13 +45,26 @@ Para testar com duas pessoas no mesmo computador, abra a segunda em uma
 - Quem termina com vaga vazia recebe a sobra de menor nota, por 1 NBAzito. Assim
   não vale a pena passar em tudo.
 - Depois do leilão vêm 3 rodadas de trocas, cada uma com 3 jogadores que não
-  apareceram, os três ao mesmo tempo. Quem leva escolhe quem sai do quinteto, e as
-  moedas pagas pelo que saiu não voltam. Quem não quiser trocar passa.
+  apareceram, os três ao mesmo tempo. Quem leva pode deixar o jogador no banco,
+  como **sexto homem**, ou escolher quem sai. As moedas pagas pelo que saiu não voltam. Quem não quiser trocar passa.
 - No empate de notas, ganha quem guardou mais NBAzitos.
 - O dono da sala pode esconder as notas. Elas só aparecem no fim da partida.
 - Os times seguem o modo: NBA só com times da NBA, NBB só com clubes, Lendas com todos.
 - Quem cai tem 12 segundos para voltar. Depois um bot joga no lugar até a
   pessoa abrir o link de novo.
+
+## Sexto homem
+
+- Joga no 2º e no 4º quarto, no lugar do titular de menor nota da posição dele, e entra nas
+  estatísticas. Quanto maior a nota dele, mais força o time ganha (`NOTA_DO_BANCO`, no `campeonato.js`).
+- Entre as trocas e antes dos jogos, dá para trocar o sexto homem com um titular da mesma posição.
+- Quem não contratar ninguém recebe, de graça, a sobra de menor nota.
+
+## Partida online
+
+- Na tela inicial, **Jogar online** junta quem estiver esperando no mesmo modo, até 4 pessoas.
+- A partida começa sozinha em cerca de 30 segundos, e os bots completam os 4 times.
+- São sempre ritmo rápido e mata-mata. Os números ficam no começo do `server.js`.
 
 ## Duas posições
 

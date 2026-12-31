@@ -13,6 +13,7 @@ const PAUSA_VENDA_MS = 3500;
 const PAUSA_TROCA_MS = 4500;
 const RODADAS_TROCA = 3;
 const JOGADORES_POR_TROCA = 3;
+const BANCO = 'banco'; // no lugar de quem sai: ninguém sai, o jogador vira o sexto homem
 const RITMOS = {
   rapido: { nome: 'Rápido', inicial: 9000, lance: 5000, troca: 25000 },
   normal: { nome: 'Normal', inicial: 13000, lance: 7000, troca: 35000 },
@@ -78,6 +79,7 @@ class Partida {
       gasto: p.gasto || 1,
       moedas: MOEDAS_INICIAIS,
       quinteto: Object.fromEntries(POSICOES.map((q) => [q.id, null])),
+      sexto: null,
     }));
     this.sobras = [];
     this.historico = [];
@@ -326,19 +328,20 @@ class Partida {
     const outros = this.liderando(time, lote);
     const combinacoes = outros.reduce((todas, l) => todas.concat(todas.map((c) => [...c, l])), [[]]);
     const direto = (pos) => (lote.jogador.posicoes.includes(pos) ? 0 : 1);
-    return POSICOES.map((p) => p.id).sort((a, b) => direto(a) - direto(b))
-      .map((pos) => time.quinteto[pos].nome)
+    const titulares = POSICOES.map((p) => p.id).sort((a, b) => direto(a) - direto(b)).map((pos) => time.quinteto[pos].nome);
+    return [...titulares, time.sexto ? time.sexto.nome : BANCO]
       .filter((nome) => !outros.some((l) => l.sai === nome)
         && combinacoes.every((c) => this.cabemTodos(time, [...c, { jogador: lote.jogador, sai: nome }])));
   }
 
   cabemTodos(time, mudancas) {
-    const copia = { quinteto: { ...time.quinteto } };
+    const copia = { quinteto: { ...time.quinteto }, sexto: time.sexto };
     return mudancas.every(({ jogador, sai }) => this.trocar(copia, sai, jogador));
   }
 
   // Tira um e põe o outro, mudando a posição de alguém se precisar.
   trocar(time, sai, jogador, novo = jogador) {
+    if (sai === (time.sexto ? time.sexto.nome : BANCO)) { time.sexto = novo; return true; }
     const vaga = Object.keys(time.quinteto).find((pos) => time.quinteto[pos]?.nome === sai);
     if (!vaga) return false;
     time.quinteto[vaga] = null;
@@ -398,7 +401,7 @@ class Partida {
     const { nome, time: clube, nota, posicoes, estilos } = lote.jogador;
     this.trocar(time, lote.sai, lote.jogador, { nome, time: clube, nota, posicoes, estilos, preco: lote.lance, sobra: false, misterio: false });
     time.moedas -= lote.lance;
-    this.anotar(`${time.nome} trocou ${lote.sai} por ${nome}, por ${lote.lance}`);
+    this.anotar(lote.sai === BANCO ? `${time.nome} levou ${nome} para o banco, por ${lote.lance}` : `${time.nome} trocou ${lote.sai} por ${nome}, por ${lote.lance}`);
   }
 
   avancarTrocas(agora) {
@@ -425,11 +428,47 @@ class Partida {
     return mudou;
   }
 
+  // ---- Sexto homem ----
+  // Posições em que o sexto homem pode virar titular agora.
+  vagasDoBanco(time) {
+    const livre = this.fase === 'tatica' || (this.fase === 'trocas' && !this.liderando(time).length);
+    return livre && time.sexto ? time.sexto.posicoes.filter((pos) => time.quinteto[pos]) : [];
+  }
+
+  usarBanco(id, pos) {
+    const time = this.time(id);
+    if (!this.vagasDoBanco(time).includes(pos)) return 'Agora não dá para mexer no banco.';
+    [time.quinteto[pos], time.sexto] = [time.sexto, time.quinteto[pos]];
+    return null;
+  }
+
+  // Quem não comprou um sexto homem recebe, de graça, a sobra de menor nota.
+  completarBancos() {
+    const usados = new Set(this.times.flatMap((t) => [...Object.values(t.quinteto), t.sexto]).filter(Boolean).map((j) => j.nome));
+    const pior = (lista) => lista.filter((j) => !usados.has(j.nome)).sort((a, b) => a.nota - b.nota);
+    const fila = [...pior(this.sobras.map((l) => l.jogador)), ...pior(POSICOES.flatMap((p) => MODOS[this.modo].jogadores[p.id]))];
+    for (const time of this.times.filter((t) => !t.sexto)) {
+      const { nome, time: clube, nota, posicoes, estilos } = fila.find((j) => !usados.has(j.nome));
+      usados.add(nome);
+      time.sexto = { nome, time: clube, nota, posicoes, estilos, preco: 0, sobra: true, misterio: false };
+    }
+    // O bot põe o reserva de titular quando ele é melhor.
+    for (const time of this.times.filter((t) => t.auto)) {
+      const pos = time.sexto.posicoes.slice().sort((a, b) => time.quinteto[a].nota - time.quinteto[b].nota)[0];
+      if (time.quinteto[pos].nota < time.sexto.nota) [time.quinteto[pos], time.sexto] = [time.sexto, time.quinteto[pos]];
+    }
+  }
+
   // O bot tira o pior que puder e paga conforme o quanto melhora.
   trocaRobo(time, lote, agora) {
-    const notaDe = (nome) => Object.values(time.quinteto).find((j) => j.nome === nome).nota;
-    const sai = this.podemSair(time, lote).sort((a, b) => notaDe(a) - notaDe(b))[0];
-    const melhora = lote.jogador.nota - notaDe(sai);
+    // Banco vazio vale como um reserva fraco; e o banco pesa menos que o quinteto.
+    const notaDe = (nome) => (nome === BANCO ? 76 : [...Object.values(time.quinteto), time.sexto].find((j) => j?.nome === nome).nota);
+    const doBanco = time.sexto ? time.sexto.nome : BANCO;
+    // Com o banco vazio ninguém precisa sair: depois o reserva pode virar titular.
+    const viraTitular = time.sexto ? 0 : lote.jogador.nota - Math.min(...lote.jogador.posicoes.map((pos) => time.quinteto[pos].nota));
+    const ganho = (nome) => (nome === doBanco ? Math.max(viraTitular, (lote.jogador.nota - notaDe(nome)) * 0.4) : lote.jogador.nota - notaDe(nome));
+    const sai = this.podemSair(time, lote).sort((a, b) => ganho(b) - ganho(a))[0];
+    const melhora = ganho(sai);
     const parte = [0.6, 0.8, 1][this.trocas.rodada - 1]; // guarda um pouco para as próximas
     const limite = melhora < 1 ? 0 : Math.min(this.maximoTroca(time, lote),
       Math.max(1, Math.round(time.moedas * parte * Math.min(1, melhora / 10) * time.gasto * (0.85 + this.sorte() * 0.3))));
@@ -453,6 +492,7 @@ class Partida {
   }
 
   iniciarCampeonato(agora) {
+    this.completarBancos();
     this.campeonato = new Campeonato(this.times, this.sorte, this.formato);
     for (const t of this.times) if (t.auto) this.campeonato.armarRobo(t);
     this.fase = 'tatica';
@@ -634,6 +674,8 @@ class Partida {
         moedas: t.moedas,
         maximo: this.maximo(t),
         quinteto: this.quintetoVisivel(t.quinteto),
+        sexto: t.sexto && this.semNota(t.sexto),
+        vagasDoBanco: this.vagasDoBanco(t),
         total: this.escondeNota ? null : this.total(t),
         passou: this.passaram.has(t.id),
         precisa: !!this.lote && this.precisa(t),

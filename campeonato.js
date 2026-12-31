@@ -39,6 +39,8 @@ const VANTAGEM = 2; // tática que vence a do adversário
 const FORMACAO_POR_ESTILO = 0.5; // a formação pesa metade da tática
 const VANTAGEM_FORMACAO = 1.5;
 
+const NOTA_DO_BANCO = 0.1; // o sexto homem descansa os titulares: soma isto por ponto de nota acima de 70
+
 // Quem joga perto da cesta pega mais rebotes e dá mais tocos.
 const ALTURA = { ALA: 1.4, ALA_PIV: 2.2, PIV: 3 };
 
@@ -58,11 +60,20 @@ function forca(time, rival) {
   const notas = Object.values(time.quinteto).map((j) => j.nota);
   const media = notas.reduce((s, n) => s + n, 0) / notas.length;
   const ataque = achar(ATAQUES, time.ataque), defesa = achar(DEFESAS, time.defesa);
-  return media + combinam(time.quinteto, time.tatica) * PONTO_POR_ESTILO
+  const folego = time.sexto ? Math.max(0, time.sexto.nota - 70) * NOTA_DO_BANCO : 0;
+  return media + folego + combinam(time.quinteto, time.tatica) * PONTO_POR_ESTILO
     + (tatica(time.tatica).vence === rival.tatica ? VANTAGEM : 0)
     + (comEstilo(time.quinteto, ataque.estilo) + comEstilo(time.quinteto, defesa.estilo)) * FORMACAO_POR_ESTILO
     + (ataque.vence === achar(DEFESAS, rival.defesa).id ? VANTAGEM_FORMACAO : 0)
     + (defesa.vence === achar(ATAQUES, rival.ataque).id ? VANTAGEM_FORMACAO : 0);
+}
+
+// No 2º e no 4º quarto o sexto homem entra no lugar do titular de menor nota da posição dele.
+const QUARTOS_DO_BANCO = [2, 4];
+function substituicao(time, quarto) {
+  if (!time.sexto || !QUARTOS_DO_BANCO.includes(quarto)) return null;
+  const pos = time.sexto.posicoes.slice().sort((a, b) => time.quinteto[a].nota - time.quinteto[b].nota)[0];
+  return { id: time.id, pos, nome: time.sexto.nome, sai: time.quinteto[pos].nome };
 }
 
 const FORMATOS = [
@@ -125,7 +136,7 @@ class Campeonato {
     this.rodada++;
     this.quarto = 1;
     this.lances = 0;
-    this.jogos = pares.map(([a, b]) => ({ a, b, pa: 0, pb: 0, jogada: null, numeros: new Map() }));
+    this.jogos = pares.map(([a, b]) => ({ a, b, pa: 0, pb: 0, jogada: null, banco: [], numeros: new Map() }));
     this.pensarRobos();
     return true;
   }
@@ -199,9 +210,16 @@ class Campeonato {
     for (const id of perdedores) this.alcance.set(id, this.alcance.get(id) + 0.5);
   }
 
+  // Os cinco que estão jogando neste quarto.
+  emQuadra(time) {
+    const troca = substituicao(time, this.quarto);
+    return troca ? { ...time.quinteto, [troca.pos]: time.sexto } : time.quinteto;
+  }
+
   posses(jogo, quantas) {
     const a = this.time(jogo.a);
     const b = this.time(jogo.b);
+    jogo.banco = [a, b].map((t) => substituicao(t, this.quarto)).filter(Boolean);
     const diferenca = forca(a, b) - forca(b, a);
     const jogadas = [];
     for (let i = 0; i < quantas; i++) {
@@ -222,7 +240,7 @@ class Campeonato {
     const pontos = this.sorte() < chance ? (deTres ? 3 : 2) : 0;
     jogo[placar] += pontos;
     const nome = this.cestinha(time, deTres);
-    const alto = Object.values(time.quinteto).find((j) => j.nome === nome).estilos.includes('G');
+    const alto = Object.values(this.emQuadra(time)).find((j) => j.nome === nome).estilos.includes('G');
     const jogada = { id: time.id, nome, pontos, deTres, enterrada: pontos === 2 && alto && this.sorte() < 0.6 };
     if (pontos) {
       this.anotar(jogo, time, nome, 'pts', pontos);
@@ -261,7 +279,7 @@ class Campeonato {
 
   // Sorteia alguém do quinteto; estilo, altura da posição e nota pesam.
   sortearQuem(time, pesoEstilo, pesoPosicao = {}, menos = null) {
-    const pesos = Object.entries(time.quinteto).filter(([, j]) => j.nome !== menos)
+    const pesos = Object.entries(this.emQuadra(time)).filter(([, j]) => j.nome !== menos)
       .map(([pos, j]) => [j.nome, j.estilos.split('').reduce((p, e) => p * (pesoEstilo[e] || 1), (j.nota - 60) * (pesoPosicao[pos] || 1))]);
     let alvo = this.sorte() * pesos.reduce((soma, [, p]) => soma + p, 0);
     for (const [nome, p] of pesos) { alvo -= p; if (alvo <= 0) return nome; }
@@ -271,7 +289,7 @@ class Campeonato {
   // Quem faz a cesta: nota alta e estilo certo pesam mais.
   cestinha(time, deTres) {
     const { estilo } = tatica(time.tatica);
-    const pesos = Object.values(time.quinteto).map((j) => [j.nome,
+    const pesos = Object.values(this.emQuadra(time)).map((j) => [j.nome,
       (j.nota - 60) * (deTres && j.estilos.includes('T') ? 4 : 1) * (estilo && j.estilos.includes(estilo) ? 1.5 : 1)]);
     let alvo = this.sorte() * pesos.reduce((s, [, p]) => s + p, 0);
     for (const [nome, p] of pesos) { alvo -= p; if (alvo <= 0) return nome; }
