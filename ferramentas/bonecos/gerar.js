@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
 const { BONECOS, MULHERES, arquivoDe } = require('../../bonecos.js');
 const { tracosDe } = require('./tracos.js');
 
-const SAIDA = path.join(__dirname, '..', '..', 'bonecos');
+const SAIDA = process.env.SAIDA || path.join(__dirname, '..', '..', 'bonecos');
 const TRES = path.dirname(path.dirname(require.resolve('three', { paths: [process.env.TRES || __dirname, __dirname] })));
 
 (async () => {
@@ -38,7 +38,7 @@ const TRES = path.dirname(path.dirname(require.resolve('three', { paths: [proces
     const visual = (BONECOS[nome] || [0, 'curto', 'cru', '-']).slice(0, 5);
     visual[0] = Number(visual[0]);
     visual[4] ||= '';
-    const tracos = tracosDe(nome, visual[0], visual[3]);
+    const tracos = { semente: [...nome].reduce((n, l) => (n * 33 + l.codePointAt(0)) % 2147483647, 11), ...tracosDe(nome, visual[0], visual[3]) };
     if (!process.env.FELIZ) {
       const vistas = await pagina.evaluate((a) => fig.fazCabeca(...a), [visual, tracos]);
       salvar(arquivoDe(nome), vistas.frente);
@@ -46,7 +46,7 @@ const TRES = path.dirname(path.dirname(require.resolve('three', { paths: [proces
     }
     // Quem é sério ou bravo ganha também um rosto sorrindo, para levantar o troféu.
     if (tracos.expr !== 'sorri') {
-      const feliz = await pagina.evaluate((a) => fig.fazCabeca(...a), [visual, { ...tracos, expr: 'sorri', ang: Math.min(0, tracos.ang || 0) }]);
+      const feliz = await pagina.evaluate((a) => fig.fazCabeca(...a), [visual, { ...tracos, expr: 'sorri', ang: Math.min(0, tracos.ang || 0) }, ['frente']]);
       salvar(`${arquivoDe(nome)}-feliz`, feliz.frente);
     }
   });

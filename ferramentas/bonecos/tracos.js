@@ -40,6 +40,21 @@ const TRACOS = {
   'Lisa Leslie': { ...mulher, nw: 1.05, labio: 1.12, corLabio: '#7d2f30' },
 };
 
+// Traços marcantes que valem por cima do sorteio.
+const AJUSTES = {
+  'Larry Taylor': { expr: 'serio', labio: 1.1 }, 'Fúlvio de Assis': { expr: 'sorri', larg: 0.92, mand: 0.9, nl: 1.1 }, 'Dontrell Brite': { expr: 'serio' },
+  'Franco Balbi': { expr: 'serio', sob: 1.2 }, Valtinho: { expr: 'sorri', larg: 1.04 }, 'Ricardo Fischer': { expr: 'sorri', nl: 1.12 }, Nezinho: { expr: 'sorri', olho: 1.08 },
+  Elinho: { expr: 'serio', larg: 0.94 }, 'Davi Rossetto': { expr: 'serio', mand: 1.04 }, 'Alexey Borges': { expr: 'serio', sob: 1.2 }, 'Henrique Coelho': { expr: 'sorri', sob: 1.2 },
+  'Felipe Ruivo': { expr: 'serio', larg: 1.02 }, 'Cauê Verzola': { expr: 'serio', nw: 1.15, nl: 1.12 }, 'Marcelinho Machado': { expr: 'sorri', nl: 1.14, larg: 0.93, iris: '#6f8a86' },
+  'Vítor Benite': { expr: 'sorri', larg: 0.93, sob: 1.25 }, 'Elyjah Clark': { expr: 'sorri' }, 'Anthony Harris': { expr: 'serio', labio: 1.2 }, 'Corderro Bennett': { expr: 'serio' },
+  'Duda Machado': { expr: 'sorri', nl: 1.12, larg: 0.95 }, 'Reynan Gabriel': { expr: 'serio', ang: 0.06, sob: 1.2 }, Gemadinha: { expr: 'serio', sob: 1.2 }, 'Didi Louzada': { expr: 'serio', labio: 1.2 },
+  'Gui Deodato': { expr: 'sorri' }, 'Danilo Fuzaro': { expr: 'serio' }, Betinho: { expr: 'serio', iris: '#6f7f70', larg: 0.94 }, 'Gui Abreu': { expr: 'sorri', sob: 1.15 }, 'Derick Machado': { expr: 'sorri', larg: 1.04 },
+  'Yuri Neptune': { expr: 'sorri', sob: 1.2 }, 'Lucas Dias': { expr: 'serio' }, 'Tyrone Curnell': { expr: 'sorri', larg: 1.06 }, 'Rafael Mineiro': { expr: 'serio', larg: 0.93, nl: 1.12 },
+  'Lucas Siewert': { expr: 'serio', iris: '#5b7f93' }, 'David Nesbitt': { expr: 'serio' }, 'Jeremy Hollowell': { expr: 'serio' }, 'Rafael Paulichi': { expr: 'sorri', sob: 1.25 }, 'Wesley Castro': { expr: 'serio', sob: 1.25, larg: 1.05 },
+  'Rafael Rachel': { expr: 'serio', sob: 1.2 }, 'Léo Cravero': { expr: 'sorri' }, 'Lucas Mariano': { expr: 'bravo', ang: 0.03, sob: 1.2 }, Andrezão: { expr: 'serio', sob: 1.3 }, 'Paulo Scheuer': { expr: 'serio', larg: 0.92, sob: 1.15 },
+  'Dikembe André': { expr: 'serio' }, 'Luis Santos': { expr: 'sorri' }, Maique: { expr: 'sorri', larg: 1.06 }, 'Matheus Bonfim': { expr: 'sorri', nl: 1.12, larg: 0.93 }, 'Ubiratan Maciel': { expr: 'serio', nl: 1.15, larg: 0.93, ruga: 0.8 },
+};
+
 function tracosDe(nome, tom, barba) {
   if (TRACOS[nome]) return TRACOS[nome];
   if (!tom) return { expr: 'serio', ruga: 0 };
@@ -51,6 +66,7 @@ function tracosDe(nome, tom, barba) {
     larg: entre(0.92, 1.07), mand: entre(0.86, 1.08), queixo: entre(0.92, 1.08), nw: entre(0.98, 1.12) + tom * 0.035, nl: entre(0.92, 1.14),
     labio: entre(0.75, 0.95) + tom * 0.05, olho: entre(0.94, 1.08), sob: entre(0.8, 1.2), ang: entre(-0.03, 0.05), ruga: barba === '-' ? 0.2 : entre(0.3, 0.8),
     bochecha: entre(0.94, 1.1), expr: cara < 0.5 ? 'sorri' : cara < 0.85 ? 'serio' : 'bravo',
+    ...AJUSTES[nome],
   };
 }
 module.exports = { tracosDe };

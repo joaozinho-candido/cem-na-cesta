@@ -207,10 +207,11 @@ class Campeonato {
     for (let i = 0; i < quantas; i++) {
       jogadas.push(this.posse(jogo, 'pa', a, b, diferenca), this.posse(jogo, 'pb', b, a, -diferenca));
     }
-    // A quadra mostra uma jogada por lance: de preferência, uma cesta.
+    // A quadra mostra uma jogada por lance: quase sempre uma cesta, às vezes um roubo ou um toco.
     const cestas = jogadas.filter((j) => j.pontos);
     const arremessos = jogadas.filter((j) => !j.roubo);
-    const lista = cestas.length ? cestas : arremessos.length ? arremessos : jogadas;
+    const defesas = jogadas.filter((j) => j.roubo || j.toco);
+    const lista = defesas.length && this.sorte() < 0.2 ? defesas : cestas.length ? cestas : arremessos.length ? arremessos : jogadas;
     jogo.jogada = { ...lista[Math.floor(this.sorte() * lista.length)], n: (jogo.jogada?.n || 0) + 1 };
   }
 
@@ -245,7 +246,8 @@ class Campeonato {
       this.anotar(jogo, rival, jogada.toco, 'toc');
     }
     const dono = this.sorte() < 0.76 - ataque.rebote ? rival : time;
-    this.anotar(jogo, dono, this.sortearQuem(dono, { G: 2 }, ALTURA), 'reb');
+    jogada.rebote = this.sortearQuem(dono, { G: 2 }, ALTURA);
+    this.anotar(jogo, dono, jogada.rebote, 'reb');
     return jogada;
   }
 

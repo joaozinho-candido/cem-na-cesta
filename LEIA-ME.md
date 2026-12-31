@@ -73,6 +73,7 @@ alguém de lugar, o jogo faz a mudança sozinho.
   mata-mata (passam quatro) ou só mata-mata. A final é sempre melhor de 7.
 - Com duas pessoas, o campeonato é direto a final melhor de 7.
 - As estatísticas (pontos, assistências, rebotes, cestas de 3, roubos e tocos) aparecem durante os jogos e na tela final.
+- Na quadra, cada jogada é encenada de um jeito: bandeja, enterrada, ponte aérea, passo para trás, passe, toco, roubo e rebote.
 - Antes do resultado final tem a premiação: garçom, rei dos rebotes, melhor defensor, cestinha e MVP.
 - O dono muda a velocidade dos jogos: 1x, 2x ou 4x.
 
@@ -80,7 +81,7 @@ alguém de lugar, o jogo faz a mudança sozinho.
 
 | Arquivo | Para que serve |
 | --- | --- |
-| `bonecos.js` | Aparência de cada bonequinho (pele, cabelo, barba, faixa). Mudou? É preciso refazer as imagens. |
+| `bonecos.js` | Aparência de cada bonequinho (pele, corte e detalhes do cabelo, barba, faixa). Mudou? É preciso refazer as imagens. |
 | `bonecos/` | Imagens prontas dos bonequinhos. |
 | `ferramentas/bonecos/` | Refaz as imagens dos bonequinhos. Os traços do rosto ficam em `tracos.js`. O jogo não usa. |
 | `campeonato.js` | Táticas, formatos e jogos depois do leilão. |
