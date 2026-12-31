@@ -1066,6 +1066,7 @@ const SETAS = '<svg class="troca" viewBox="0 0 24 24" aria-hidden="true"><path d
 let BONECOS = {};
 fetch('/bonecos.json').then((r) => r.json()).then((b) => { BONECOS = b; loteNaTela = ''; if (estado) desenhar(); }).catch(() => {});
 const L_BONECO = 320, A_BONECO = 480;
+const NITIDEZ = 1.5; // o boneco pronto é maior que a medida acima, para mostrar os fios do cabelo
 const imagens = new Map();
 function imagem(arquivo) {
   if (!imagens.has(arquivo)) {
@@ -1141,7 +1142,7 @@ const montados = new Map();
 function montar(nome, veste, pose = 'drible', espelho = false, guardar = true) {
   const chave = [nome, veste.desenho, veste.cores, veste.sigla, pose, espelho].join('|');
   if (!montados.has(chave)) {
-    if (montados.size > 400) montados.clear();
+    if (montados.size > 180) montados.clear();
     const [corpo, cabeca, temFeliz] = BONECOS[nome] || ['0', 'sem-pintura', true];
     const feliz = temFeliz && (pose === 'festa' || pose === 'trofeu');
     const deLado = !['drible', 'festa', 'trofeu'].includes(pose);
@@ -1153,7 +1154,9 @@ function montar(nome, veste, pose = 'drible', espelho = false, guardar = true) {
       const [a, b, n] = veste.cores;
       const detalhe = b === a ? n : b;
       const cheio = (cor) => (y) => { y.fillStyle = cor; y.fillRect(0, 0, L_BONECO, A_BONECO); };
-      const [c, x] = tela();
+      const [c, x] = tela(L_BONECO * NITIDEZ, A_BONECO * NITIDEZ);
+      x.imageSmoothingQuality = 'high';
+      x.scale(NITIDEZ, NITIDEZ);
       if (espelho) { x.translate(L_BONECO, 0); x.scale(-1, 1); }
       x.drawImage(base, 0, 0);
       x.globalCompositeOperation = 'multiply';
@@ -1162,7 +1165,7 @@ function montar(nome, veste, pose = 'drible', espelho = false, guardar = true) {
       x.drawImage(pintarPano(partes.detalhe, cheio(veste.desenho === 'lisa' ? detalhe : a)), 0, 0);
       x.drawImage(pintarPano(partes.filete, cheio(n === detalhe ? a : n)), 0, 0);
       x.globalCompositeOperation = 'source-over';
-      x.drawImage(rosto, 0, 0);
+      x.drawImage(rosto, 0, 0, 320, 230);
       return c;
     }));
   }
@@ -1174,7 +1177,7 @@ const VESTES = [];
 function boneco(nome, veste, pose = 'drible', medalha = false) {
   let v = VESTES.indexOf(veste);
   if (v < 0) v = VESTES.push(veste) - 1;
-  return `<canvas class="boneco" width="${L_BONECO}" height="${A_BONECO}" data-nome="${esc(nome)}" data-veste="${v}" data-pose="${pose}"${medalha ? ' data-medalha' : ''} aria-hidden="true"></canvas>`;
+  return `<canvas class="boneco" width="${L_BONECO * NITIDEZ}" height="${A_BONECO * NITIDEZ}" data-nome="${esc(nome)}" data-veste="${v}" data-pose="${pose}"${medalha ? ' data-medalha' : ''} aria-hidden="true"></canvas>`;
 }
 // Fita e medalha de ouro no peito, para o corpo de frente.
 function pendurarMedalha(x) {
@@ -1199,6 +1202,7 @@ new MutationObserver(() => {
       if (!pronto) return;
       const x = c.getContext('2d');
       x.drawImage(pronto, 0, 0);
+      x.scale(NITIDEZ, NITIDEZ);
       if ('medalha' in c.dataset) pendurarMedalha(x);
     });
   }

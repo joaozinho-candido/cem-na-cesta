@@ -10,6 +10,6 @@ A cabeça de base e os ajustes de forma do MakeHuman são CC0 (uso livre).
 - `todos.py`: transforma isso em medidas. `EXTRA` guarda os ajustes feitos olhando a foto.
 - `cabeca.py`: monta pele, olhos, cabelo e barba.
 - `lote.py saida 0 1 36`: refaz só a pessoa 36 (sem número, faz todas; `0 4` faz um quarto).
-- `cor.py saida ../../bonecos`: acerta a cor dos rostos claros. Copie os outros direto de `saida/`.
+- `cor.py saida ../../bonecos`: leva as cabeças prontas para o jogo e acerta a cor dos rostos claros.
 
 Os rostos antigos estão no ramo `rostos-antigos`.

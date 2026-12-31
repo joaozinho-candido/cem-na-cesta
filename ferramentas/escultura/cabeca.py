@@ -114,9 +114,9 @@ class Pelos:
         return o
 def fios(nome,O,cor,raio,rug=.38,var=.25,ponta=.25,sem=0,mecha=None,tomM=.3):
     q,k,_=O.shape;h=bpy.data.hair_curves.new(nome);h.add_curves([k]*q);h.attributes['position'].data.foreach_set('vector',conv(O).astype('f').ravel())
-    a=h.attributes.get('radius') or h.attributes.new('radius','FLOAT','POINT');t=np.linspace(0,1,k);a.data.foreach_set('value',np.tile(raio*(1-(1-ponta)*t**2),q).astype('f'))
+    a=h.attributes.get('radius') or h.attributes.new('radius','FLOAT','POINT');t=np.linspace(0,1,k);a.data.foreach_set('value',(np.broadcast_to(np.asarray(raio,float).reshape(-1,1),(q,1))*(1-(1-ponta)*t**2)[None]).ravel().astype('f'))
     r=np.random.default_rng(sem);c=np.ones((q,4),'f');vm=0 if mecha is None else r.uniform(-tomM,tomM,mecha.max()+1)[mecha][:,None];c[:,:3]=cor*(1+vm+r.uniform(-var,var,(q,1))+r.normal(0,.04,(q,3)));b_=h.attributes.new('c','FLOAT_COLOR','CURVE');b_.data.foreach_set('color',np.clip(c,0,1).ravel())
-    mt,b=mat(nome,Roughness=rug,Specular_IOR_Level=.5);n=mt.node_tree.nodes.new('ShaderNodeAttribute');n.attribute_name='c';mt.node_tree.links.new(n.outputs[0],b.inputs['Base Color']);h.materials.append(mt)
+    mt,b=mat(nome,Roughness=rug,Specular_IOR_Level=.62,Anisotropic=.5);n=mt.node_tree.nodes.new('ShaderNodeAttribute');n.attribute_name='c';mt.node_tree.links.new(n.outputs[0],b.inputs['Base Color']);h.materials.append(mt)
     o=bpy.data.objects.new(nome,h);bpy.context.collection.objects.link(o);return o
 # ---- onde nasce cabelo e barba (medidas da cabeça original) ----
 def dTrilha(a,y,pts):
@@ -135,21 +135,21 @@ def mCouro(linha=7.95,ent=.03,bico=0,mole=.022,b=None):
     return np.clip(frente,0,1)*baixo*np.where((a>.80)&(y<7.40)&(z>.15)&(z<.66),0,1)
 def mBarba(tipo,b=None,big=1):
     x,y,z=b if b is not None else (BX,BY,BZ);a=abs(x)
-    d,w=dTrilha(a,y,[(.0,6.822),(.10,6.815),(.21,6.765),(.305,6.675),(.345,6.56),(.33,6.44)]);meia=.022+.022*ss(0,.25,w)+.012*ss(.5,.8,w)
-    bigode=ss(meia+.022,meia-.012,d)*(1-.45*g(a,0,.02))*(z>1.05)*np.where(w<.62,big,1)
+    d,w=dTrilha(a,y,[(.0,6.808),(.10,6.803),(.20,6.757),(.300,6.672),(.338,6.56),(.325,6.44)]);meia=.021+.017*ss(0,.22,w)-.008*ss(.30,.50,w)+.016*ss(.55,.85,w)
+    bigode=ss(meia+.012,meia-.010,d)*(1-.55*g(a,0,.022))*(z>1.05)*np.where(w<.62,big,1)
     if tipo=='bigode': return bigode*(w<.52)
     face=np.interp(a,[0,.30,.36,.50,.62,.72,.79,.86],[6.52,6.50,6.61,6.585,6.655,6.80,7.02,7.02])
-    face=np.interp(z,[.66,.80,.86,.95,1.10,1.35],[7.12,7.12,6.93,6.75,6.63,6.60]);lado=ss(.05,-.05,y-face)*ss(.62,.70,z+.5*(y<6.62)) # maxilar e costeleta
+    face=np.interp(z,[.66,.80,.86,.95,1.10,1.35],[7.12,7.12,6.93,6.75,6.63,6.60]);lado=ss(.028,-.030,y-face)*ss(.62,.70,z+.5*(y<6.62)) # maxilar e costeleta
     queixo=ss(.05,-.03,y-(6.475-.15*0*a))*(a<.34)
     corpo=np.where(a<.34,queixo,lado);mosca=g(a,0,.05)*ss(6.555,6.53,y)*(y>6.42)
     pesc=ss(-.09,.05,y-(6.155+.60*np.maximum(0,1.0-z)))*(z>.45)
     m=np.maximum(corpo*pesc,np.maximum(bigode,mosca*.9))*(z>.45)
-    if tipo=='cavanhaque': m=m*ss(.42,.33,a)*ss(.92,1.04,z)
+    if tipo=='cavanhaque': m=np.maximum(m*ss(.40,.33,a+.10*ss(6.40,6.20,y))*ss(.92,1.04,z),bigode*.9)
     return m*np.where((a>.80)&(y>6.86)&(z<.66),0,1)
-def agrupar(H,O,r,qt,aperta,comp=None):
+def agrupar(H,O,r,qt,aperta,comp=None,faixa_=(.02,.075)):
     """Junta fios vizinhos em mechas: as pontas se aproximam da mecha."""
     q,k,_=O.shape;c=H.rng.choice(q,qt,replace=False);_,j=cKDTree(r[c]).query(r);t=np.linspace(0,1,k)[None,:,None];guia=O[c][j]
-    f=(1 if comp is None else ss(.02,.075,comp)[:,None,None])*aperta*t**1.1*H.rng.uniform(.6,1.1,(q,1,1));return O*(1-f)+guia*f,j
+    f=(1 if comp is None else ss(*faixa_,comp)[:,None,None])*aperta*t**1.1*H.rng.uniform(.6,1.1,(q,1,1));return O*(1-f)+guia*f,j
 def faixa(P,cor,cima=7.93,baixo=7.60,inc=.17):
     bv=BVHTree.FromPolygons(P.tolist(),F4.tolist());nu,nv=200,18;pts=[]
     for j in range(nv):
@@ -190,6 +190,8 @@ def tubo(H,cam,raio,fios_n=46,torce=22,trama=True,afina=.35):
     return np.stack(O)
 def tranca(H,P,t,mc,ff,K,sem):
     R=H.rng;c=t['corte'];todos=[];mec=[]
+    if c!='trancas': # raiz crespinha cobrindo o couro entre as mechas
+        q=60000;r,nn,b=H.raizes(q,mc*(.4+.6*ff)*(1 if c=='dreads' else ss(7.02,7.25,BY)));L=(.012+.030*ff[H.kdB.query(b)[1]])*R.uniform(.7,1.1,q);O=H.crescer(r,nn,L,nn+0*nn,passos=6,desvio=.55,colide=False);fios('raiz',O,K,.0022,rug=.5,var=.2,sem=sem+5)
     if c=='trancas':
         bv=BVHTree.FromPolygons(P.tolist(),F4.tolist());C=Vector((0,7.42,.42));N_=15;fina=.036
         for j in range(N_):
@@ -198,7 +200,7 @@ def tranca(H,P,t,mc,ff,K,sem):
                 d=Vector((math.sin(ph)*math.sin(th),math.sin(ph)*math.cos(th)+(.0 if ph<1.9 else -.25*(ph-1.9)),math.cos(ph))).normalized();h,n,_,_=bv.ray_cast(C+d*3,-d)
                 if h is None: continue
                 _,i=H.kd.query(h)
-                if mc[i]>.5: pts.append(np.array(h+n*.018))
+                if mc[i]>.5: pts.append(np.array(h+n*(-.045 if t.get('faixa') and 7.38<BY[i]<7.99 else .018)))
             if len(pts)<8: continue
             pts=np.array(pts);fim=pts[-1];L=t['comp']*(.55 if abs(th)>1.1 else 1)*R.uniform(.85,1.1);q=14;ex=[fim+np.array([math.copysign(.03,th)*u*3,-L*u,-.10*math.sin(min(1,u*2)*1.57)]) for u in np.linspace(.05,1,q)]
             cam=np.concatenate([pts,ex]);todos.append(tubo(H,cam,fina));mec+= [j]*46
@@ -206,7 +208,7 @@ def tranca(H,P,t,mc,ff,K,sem):
         for x in todos: # mesmo número de pontos em todas
             u=np.linspace(0,x.shape[1]-1,70);i0=np.floor(u).astype(int).clip(0,x.shape[1]-2);w=(u-i0)[None,:,None];O.append(x[:,i0]*(1-w)+x[:,i0+1]*w)
         fios('cabelo',np.concatenate(O),K,.0062,rug=.42,var=.15,sem=sem,mecha=np.array(mec),tomM=.10);return
-    dr=c=='dreads';q=330 if dr else 560;r,nn,b=H.raizes(q*5,mc*(.12+.88*ff)*(1 if dr else ss(7.05,7.35,BY)*np.where((BZ>.62)&(BY<7.62),0,1)));fica=[]
+    dr=c=='dreads';q=330 if dr else 560;r,nn,b=H.raizes(q*14,mc*(.12+.88*ff)*(1 if dr else ss(7.05,7.35,BY)*np.where((BZ>.62)&(BY<7.62),0,1)));fica=[]
     for i in range(len(r)):  # espalha as raízes por igual
         if len(fica)>=q: break
         if not fica or np.min(np.linalg.norm(r[fica]-r[i],axis=1))>(.086 if dr else .068): fica.append(i)
@@ -230,15 +232,15 @@ def rosto(t):
     cen();Pt=moldar(alinhar(soma(alvos(t))),t.get('molde'));P=subdiv(Pt[IDX],N);n=normais(P,F4);tom=t['tom'];cc=t.get('cor','preto');K=hexa(CAB[cc]);sem=t.get('semente',5);H=Pelos(P,n,sem);corte=t.get('corte','careca');hl=t.get('linha',{})
     mc=mCouro(**hl);dentro=mCouro(**{**hl,'mole':.20});barba=t.get('barba','-');mb=mBarba(barba,big=t.get('bigode',1)) if barba!='-' else BY*0
     deg=t.get('deg',1);fz=lambda y,z:ss(*[(6.2,6.9),(6.95,7.60),(7.10,7.80),(7.30,7.98)][deg],y+.10*ss(.3,-.2,z))
-    ff=fz(BY,BZ);d_cab={'careca':.16 if t.get('sombra') else 0,'curto':.72,'crespo':.72,'black':.75,'liso':.6,'longo':.5,'solto':.75,'cachos':.7,'twists':.55,'dreads':.86,'trancas':.78,'coque':.6}[corte];db={'-':0,'rala':.30,'curta':.42,'cheia':.55,'barbao':.7,'cavanhaque':.4,'bigode':.35}[barba]
-    pinta=1+.25*ruido(BASE,60,8);n=fazPele(P,tom,t,mc*d_cab*(.30+.70*ff)*pinta,mb*db*pinta,cc);fazOlhos(Pt,t,t.get('olhar',(-.13,.03)))
+    ff=fz(BY,BZ);d_cab={'careca':.16 if t.get('sombra') else 0,'curto':.72,'crespo':.72,'black':.75,'liso':.6,'longo':.5,'solto':.75,'cachos':.7,'twists':.55,'dreads':.86,'trancas':.78,'coque':.6}[corte];db={'-':0,'rala':.40,'curta':.55,'cheia':.66,'barbao':.75,'cavanhaque':.50,'bigode':.45}[barba]
+    pinta=1+.12*ruido(BASE,60,8);n=fazPele(P,tom,t,mc*np.minimum(1,d_cab*1.12)*(.34+.66*ff)*pinta,mb*db*pinta,cc);fazOlhos(Pt,t,t.get('olhar',(-.13,.03)))
     if t.get('expr')=='sorri': fazDentes(Pt)
     crespo=tom>=3 and t.get('crespo',True);R=H.rng;K=K*1.5 if cc=='preto' else K
     if corte in('twists','dreads','trancas'): tranca(H,P,t,mc,ff,K,sem)
     elif corte=='coque': coque(H,P,t,mc,K,sem)
     elif corte!='careca':
         if corte=='cachos' and not crespo: crespo=True
-        q={'curto':75000,'crespo':75000,'black':95000,'liso':52000,'longo':900,'solto':80000,'cachos':60000}[corte];r,nn,b=H.raizes(q,mc*(.22+.78*ff));f=fz(b[:,1],b[:,2]);L=t.get('comp',{'curto':.06,'crespo':.12,'black':.42,'liso':.2,'longo':2.2,'solto':.4,'cachos':.36}[corte])
+        q={'curto':110000,'crespo':120000,'black':120000,'liso':95000,'longo':900,'solto':110000,'cachos':85000}[corte];r,nn,b=H.raizes(q,mc*(.62+.38*ff));f=fz(b[:,1],b[:,2]);f=f*(1-.75*ss(7.32,7.02,b[:,1])*(b[:,2]>.55)*(corte!='longo'));L=t.get('comp',{'curto':.06,'crespo':.12,'black':.42,'liso':.2,'longo':2.2,'solto':.4,'cachos':.36}[corte])
         din=H.kdB.query(b)[1];den=dentro[din];topo=ss(7.55,8.25,b[:,1]);mec=None
         if corte in('curto','crespo','black','solto','cachos') and crespo:
             solto=corte in('solto','cachos');forma=((.66+.34*topo)*(1-.52*ss(7.95,8.40,b[:,1])*ss(.62,.25,abs(b[:,0])*1.0))+0) if solto else ((.42+.58*topo)*(1-.48*ss(7.95,8.40,b[:,1])*(t['comp']>.4))) if corte=='black' else (.55+.45*topo);tuf=1+(.38*ruido(b,9,21+sem)+.22*ruido(b,19,5+sem) if solto else .18*ruido(b,11,21+sem))
@@ -246,17 +248,19 @@ def rosto(t):
             if t.get('faixa'): comp=np.where((b[:,1]>7.40)&(b[:,1]<7.99)&((t['comp']<.2)|(b[:,2]>.70)),.012,comp)
             O=H.crescer(r,nn,comp,nn+cima*topo[:,None]*.6+abre*.8,passos=16 if corte!='curto' else 7,cachoR=0,desvio=.24 if solto else .16,grav=.22 if solto else 0,colide=False)
             if corte!='curto':
-                O,mec=agrupar(H,O,r,{'crespo':3600,'black':4200,'solto':1500,'cachos':850}[corte],.80 if solto else .62,comp)
+                O,mec=agrupar(H,O,r,{'crespo':3600,'black':4200,'solto':1900,'cachos':950}[corte],.80 if solto else .62,comp)
                 k=O.shape[1];tt=np.linspace(0,1,k)[None,:];rm=np.random.default_rng(3);fa=rm.uniform(0,6.28,mec.max()+1)[mec][:,None];vo=rm.uniform(.8,1.25,mec.max()+1)[mec][:,None]
-                e1=np.cross(nn,np.array([.3,1,.2]));e1/=np.linalg.norm(e1,axis=1,keepdims=True)+1e-9;e2=np.cross(nn,e1);amp={'crespo':.020,'black':.026,'solto':.036,'cachos':.046}[corte]*np.minimum(1,tt*2.2)*R.uniform(.7,1.25,(q,1))*np.minimum(1,comp[:,None]/.045);v=vo*tt*comp[:,None]*{'crespo':62,'black':62,'solto':46,'cachos':36}[corte]+fa+R.normal(0,.35,(q,1))
+                e1=np.cross(nn,np.array([.3,1,.2]));e1/=np.linalg.norm(e1,axis=1,keepdims=True)+1e-9;e2=np.cross(nn,e1);amp={'crespo':.021,'black':.029,'solto':.042,'cachos':.052}[corte]*np.minimum(1,tt*2.2)*R.uniform(.7,1.25,(q,1))*np.minimum(1,comp[:,None]/.045);v=vo*tt*comp[:,None]*{'crespo':62,'black':62,'solto':46,'cachos':36}[corte]+fa+R.normal(0,.35,(q,1))
                 O=O+e1[:,None]*(np.cos(v)*amp)[...,None]+e2[:,None]*(np.sin(v)*amp)[...,None]
-            raio=.0030
+            raio=.0021+.0010*ss(.012,.05,comp)
         elif corte in('curto','crespo','black','liso'):
             es=t.get('estilo','');sg=-1 if t.get('esq') else 1;pa=np.array({'lado':(.95*sg,.12,.10),'topete':(.10*sg,.70,.10),'franja':(.12*sg,-.02,1.0),'tras':(.05,.10,-1.0),'espetado':(0,.9,.15),'ondas':(.45*sg,.20,.35)}.get(es,(.15,.10,.75)));frenteL=ss(.75,1.25,b[:,2])*topo;lat=np.stack([b[:,0]*.25,-1+0*topo,-.30+0*topo],1);fl=pa*topo[:,None]+lat*(1-topo[:,None])
-            comp=(.022+(L-.022)*f*(.45+.55*den)*(.45+.55*topo)*(1+.35*frenteL*(es in('topete','franja'))))*R.uniform(.72,1.1,q);O=H.crescer(r,nn,comp,nn*{'topete':.9,'espetado':1.2,'ondas':.8,'tras':.42,'lado':.42,'franja':.45}.get(es,.55)+fl,passos=12,grav={'franja':.55,'ondas':.35,'lado':.18,'topete':-.05,'espetado':0,'tras':.12}.get(es,.06),chao=.02+.05*R.random(q)*(corte=='liso'),desvio=.10,colide=corte=='liso')
+            comp=(.022+(L-.022)*f*(.45+.55*den)*((.34 if es=='ondas' else .45)+.6*topo)*(1+.35*frenteL*(es in('topete','franja'))))*R.uniform(.72,1.1,q)
+            if t.get('faixa'): comp=np.where((b[:,1]>7.34)&(b[:,1]<7.99),.010,comp)
+            O=H.crescer(r,nn,comp,nn*{'topete':.70,'espetado':1.1,'ondas':.34,'tras':.34,'lado':.36,'franja':.30}.get(es,.45)+fl,passos=14,grav={'franja':.55,'ondas':.35,'lado':.18,'topete':-.05,'espetado':0,'tras':.12}.get(es,.06),chao=.014+(.13 if es=='ondas' else .085 if es in('topete','franja','tras') else .06)*R.random(q)**.8*topo*(corte=='liso'),desvio=.045,colide=corte=='liso')
             if t.get('onda') and corte=='liso':
-                tt=np.linspace(0,1,12)[None,:];mm=cKDTree(r[R.choice(q,420,replace=False)]).query(r)[1];fa=R.uniform(0,6.28,420)[mm][:,None];O[:,:,0]+=t['onda']*np.sin(tt*9+fa)*tt;O[:,:,1]+=t['onda']*np.cos(tt*9+fa)*tt
-            O,mec=agrupar(H,O,r,900 if t.get('onda') else 1700,.55,comp);raio=.0032
+                tt=np.linspace(0,1,14)[None,:];mm=cKDTree(r[R.choice(q,330,replace=False)]).query(r)[1];fa=(3.4*ruido(r,2.4,sem)[:,None]+R.uniform(-.35,.35,330)[mm][:,None]);on=1.15*t['onda']*ss(.10,.6,tt)*ss(.06,.22,comp)[:,None];O[:,:,0]+=on*np.sin(tt*8+fa);O[:,:,1]+=.8*on*np.cos(tt*8+fa)
+            O,mec=agrupar(H,O,r,1500 if es=='ondas' or t.get('onda') else 1300,.50 if t.get('onda') else .62,comp,(.06,.19));raio=.0019+.0010*ss(.02,.08,comp)
         else:
             lado=t.get('risca',.12);s_=np.sign(b[:,0]-lado);fl=np.stack([s_*(.60+.25*topo),-.55+.35*topo,-.45+.15*topo],1);comp=L*R.uniform(.80,1.0,q)*(1-.16*ss(.2,.9,b[:,2]))
             O=H.crescer(r,nn,comp,nn*.55+fl,passos=30,grav=lambda k:np.array([0,-2.6,0])+np.stack([-s_*.5*(k>.42),0*s_,-.55*(k<.35)+0*s_],1),chao=.05+.09*R.random(q),desvio=.03,rostoLivre=(lado,))
@@ -267,15 +271,17 @@ def rosto(t):
             O=r[:,None]+mist*(1-mx)+(prop+(gr[mec]-r)[:,None]*(1-ap)[None,:,None])*mx+R.normal(0,.016,(q,1,3))*tt[...,None]
             corta=R.uniform(.86,1,q);idx=tt*corta[:,None]*29;i0=np.floor(idx).astype(int).clip(0,28);u=(idx-i0)[...,None];ar=np.arange(q)[:,None];O=O[ar,i0]*(1-u)+O[ar,i0+1]*u;raio=.0036
             ruim=(O[:,:,1]<7.62)&(O[:,:,1]>6.1)&(abs(O[:,:,0])<.60)&(O[:,:,2]>.95);pr=np.where(ruim.any(1),ruim.argmax(1),30);jx=np.minimum(np.arange(30)[None,:],np.maximum(pr-1,0)[:,None]);O=O[ar,jx]+np.arange(30)[None,:,None]*1e-5
-        fios('cabelo',O,K,raio,rug=.42 if crespo else .30,var=.18,sem=sem,mecha=mec,tomM=.38 if corte=='longo' else .28)
+        fios('cabelo',O,K,raio,rug=.42 if crespo else .40,var=.18,sem=sem,mecha=mec,tomM=.38 if corte=='longo' else .28)
     if barba!='-':
-        L,q={'rala':(.022,17000),'curta':(.038,34000),'cheia':(.090,62000),'barbao':(.60,80000),'cavanhaque':(.05,17000),'bigode':(.05,8000)}[barba];r,nn,b=H.raizes(q,mb);a=abs(b[:,0]);y=b[:,1];big=(y>6.60)&(a<.36);queixo=ss(6.62,6.30,y)*ss(.80,.25,a);cost=ss(6.75,7.0,y)
-        L=np.where(big,min(L*t.get('compBarba',1),.055),t.get('compBarba',1)*L*(.40+.60*queixo)*(1-.55*cost))*R.uniform(.7,1.1,q);sg=np.sign(b[:,0])
-        fl=np.where(big[:,None],np.stack([sg*(.35+a),-.8+0*a,.1+0*a],1),np.stack([-sg*.12*ss(.3,.8,a),-1+0*a,.30+0*a],1))
-        O=H.crescer(r,nn,L,nn*(.75 if crespo else .5)+fl*.75,passos=9 if barba!='barbao' else 18,desvio=.16,grav=.15 if barba=='barbao' else 0,colide=False);O,mb_=agrupar(H,O,r,q//11,.34)
+        L,q,rb={'rala':(.013,42000,.0019),'curta':(.028,60000,.0021),'cheia':(.085,95000,.0023),'barbao':(.60,95000,.0024),'cavanhaque':(.030,34000,.0021),'bigode':(.040,16000,.0021)}[barba];r,nn,b=H.raizes(q,np.clip(mb,0,1)**1.3);a=abs(b[:,0]);y=b[:,1];big=(y>6.62)&(a<.36);queixo=ss(6.62,6.30,y)*ss(.80,.25,a);cost=ss(6.70,7.05,y)
+        borda=np.clip(mBarba(barba,(b[:,0],b[:,1],b[:,2]),big=1),0,1);fino=.30+.70*ss(.25,.95,borda) # curto e fino na borda, cheio no meio
+        L=np.where(big,np.clip(L*t.get('compBarba',1),.012,.046),t.get('compBarba',1)*L*(.42+.58*queixo)*(1-.72*cost)*fino)*R.uniform(.78,1.08,q);sg=np.sign(b[:,0])
+        # sentido do fio: o bigode sai do meio para os cantos; a barba desce e fecha no queixo
+        fl=np.where(big[:,None],np.stack([sg*(.95+.2*a),-.42-1.3*a,.05+0*a],1),np.stack([-sg*.30*ss(.25,.8,a),-1+0*a,.34*ss(.9,.3,a)],1))
+        O=H.crescer(r,nn,L,nn*np.where(big,.22,.42 if crespo else .32)[:,None]+fl*.85,passos=9 if barba!='barbao' else 20,desvio=.07,grav=.12 if barba=='barbao' else 0,chao=.004,colide=barba!='barbao');O,mb_=agrupar(H,O,r,q//(9 if barba in('rala','cavanhaque','bigode') else 14),.30 if barba!='barbao' else .5)
         if crespo:
-            k=O.shape[1];tt=np.linspace(0,1,k)[None,:];e1=np.cross(nn,np.array([.3,1,.2]));e1/=np.linalg.norm(e1,axis=1,keepdims=True)+1e-9;e2=np.cross(nn,e1);fa=R.uniform(0,6.28,mb_.max()+1)[mb_][:,None];amp=(.009 if barba!='barbao' else .020)*np.minimum(1,tt*2.5);v=tt*L[:,None]*75+fa+R.normal(0,.5,(q,1));O=O+e1[:,None]*(np.cos(v)*amp)[...,None]+e2[:,None]*(np.sin(v)*amp)[...,None]
-        KB=hexa(CAB[t.get('corBarba',cc)]);fios('barba',O,KB*(1.5 if t.get('corBarba',cc)=='preto' else 1),.0024,rug=.42,sem=sem+1,mecha=mb_,tomM=.22)
+            k=O.shape[1];tt=np.linspace(0,1,k)[None,:];e1=np.cross(nn,np.array([.3,1,.2]));e1/=np.linalg.norm(e1,axis=1,keepdims=True)+1e-9;e2=np.cross(nn,e1);fa=R.uniform(0,6.28,mb_.max()+1)[mb_][:,None];amp=(.006 if barba!='barbao' else .016)*np.minimum(1,tt*2.5)*np.where(big,.4,1)[:,None]*np.minimum(1,L[:,None]/.03);v=tt*L[:,None]*80+fa+R.normal(0,.3,(q,1));O=O+e1[:,None]*(np.cos(v)*amp)[...,None]+e2[:,None]*(np.sin(v)*amp)[...,None]
+        KB=hexa(CAB[t.get('corBarba',cc)]);fios('barba',O,KB*(1.5 if t.get('corBarba',cc)=='preto' else 1),rb*(.72+.28*fino),rug=.36,sem=sem+1,mecha=mb_,tomM=.20)
     # sobrancelhas
     if not t.get('sob',1): return
     so=t.get('sob',1);a=AX;arco=7.475+.055*np.sin(np.clip((a-.10)/.42,0,1)*2.2)-.05*ss(.42,.58,a);larg=(.024-.012*ss(.25,.5,a))*so**.6;m=np.exp(-((BY-arco)/larg)**4)*ss(.05,.19,a)*ss(.54,.44,a)*(BZ>.9)

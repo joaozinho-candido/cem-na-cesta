@@ -37,19 +37,20 @@ def pessoa(i):
     if corte=='curto' and 'ondas' in det: t['onda']=.02
     if corte=='ondas' or ('ondas' in det): t['onda']=.034
     if fem: t['linha']['linha']=7.98
-    if t['barba']=='rala': t['bigode']=.8
-    if t['barba']=='cavanhaque': t['bigode']=.42;t['compBarba']=.62
-    if t['barba']=='bigode': t['compBarba']=.8
+    if t['barba']=='rala': t['bigode']=.85
+    if t['barba']=='cavanhaque': t['bigode']=.72
+    if t['barba']=='bigode': t['compBarba']=1
     if t['barba']=='barbao': t['compBarba']=1.0
     return t
 # ajustes feitos olhando a foto, por cima das marcas
 from gente import GENTE
 HORT={k:v for k,v in GENTE['hortencia'].items() if k not in('tom','pele')}
+HORT['forma']={**HORT['forma'],'cheek/cheek-bones-incr':.3};HORT['molde']={**HORT['molde'],'bochecha':1.02}
 EXTRA={
 'Hortência':HORT,'Yao Ming':dict(corado=1),'Magic Paula':dict(corLabio='#b5564f',comp=1.7,risca=-.10),
 'Janeth Arcain':dict(corLabio='#8a3f3a'),'Lisa Leslie':dict(corLabio='#8d2f30'),'Diana Taurasi':dict(corLabio='#b8685e'),
-'Joel Embiid':dict(corte='solto',comp=.40,compBarba=1.0),'Kyrie Irving':dict(corte='black',comp=.17),'LeBron James':dict(compBarba=1.8,bigode=.75),'James Harden':dict(comp=.12),
-'Stephen Curry':dict(bigode=.5,compBarba=.6,iris='#7c7040'),'Michael Jordan':dict(brinco=1),'Bill Walton':dict(compBarba=.5),'Corderro Bennett':dict(compBarba=.38),
+'Joel Embiid':dict(corte='solto',comp=.40,compBarba=1.0),'Kyrie Irving':dict(corte='black',comp=.17),'LeBron James':dict(compBarba=1.5,bigode=.85),'James Harden':dict(comp=.12),
+'Stephen Curry':dict(bigode=.75,compBarba=.6,iris='#7c7040'),'Michael Jordan':dict(brinco=1),'Bill Walton':dict(compBarba=.5),'Corderro Bennett':dict(compBarba=.38),
 'Cade Cunningham':dict(corte='solto',comp=.36),'Dylan Harper':dict(corte='solto',comp=.40),'Anderson Varejão':dict(corte='solto',comp=.68,faixa='#1d130d'),'Jaden McDaniels':dict(corte='solto',comp=.36),'Max Christie':dict(corte='solto',comp=.33),'Scotty Pippen Jr.':dict(corte='solto',comp=.40),'Gui Deodato':dict(corte='solto',comp=.55),'Ja Morant':dict(corte='solto',comp=.50),'Cameron Johnson':dict(corte='solto',comp=.46),'OG Anunoby':dict(corte='solto',comp=.33),
 }
 def tudo(i):

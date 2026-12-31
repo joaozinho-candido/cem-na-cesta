@@ -6,7 +6,7 @@ def foto(arq,az,luzes=True):
     if luzes: fotografar(T,640,460,am=12,az=az,escala=320/59,alvo_=(-.13,-.45,6.84))
     else:
         camera(640,460,(-.13,-.45,6.84),16,320/59,az,3);bpy.context.scene.render.filepath=T;bpy.ops.render.render(write_still=True)
-    Image.open(T).convert('RGBA').resize((320,230),Image.LANCZOS).save(arq,quality=92,method=6)
+    Image.open(T).convert('RGBA').resize((480,345),Image.LANCZOS).save(arq,quality=90,method=6)
 for i in ids[p::n]:
     t0=time.time();t=dict(BRANCO) if i<0 else tudo(i);t['soCabeca']=1;a=f"{S}/{t['arq']}"
     try:
