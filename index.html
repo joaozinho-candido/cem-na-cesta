@@ -305,10 +305,6 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
 .taticas .opcao[aria-pressed=true] .bom { color: var(--tinta); }
 .estilos { font-weight: 600; font-size: 15px; line-height: 1.2; }
 #jogo { padding-bottom: 48px; }
-.time-em-quadra { margin-bottom: 16px; }
-.time-em-quadra h2 { font-size: 26px; }
-.time-em-quadra .elenco { margin-top: 10px; }
-#pronto { width: 100%; margin-top: 12px; }
 .placarzao { border-radius: 16px; padding: 14px 14px 18px; }
 .duelo { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; text-align: center; margin: 8px 0 10px; }
 .duelo .lado { min-width: 0; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
@@ -317,10 +313,51 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
 .duelo .pontos { font-size: clamp(50px, 15vw, 76px); white-space: nowrap; }
 .duelo .pontos i { font-style: normal; opacity: .45; padding: 0 4px; }
 #quadra { display: block; width: 100%; height: auto; }
-.cesta { background: #fff; border-radius: 10px; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 6px 14px 6px 6px; font-weight: 600; line-height: 1.2; margin-top: 10px; }
-.cesta .retrato { width: 46px; height: 54px; border-radius: 6px; flex: none; }
-.cesta > :not(.retrato):first-child { margin-left: 8px; }
-.cesta small { display: block; font-size: 14px; color: var(--apagado); }
+.tres-partes { display: grid; gap: 18px; align-items: start; }
+.tres-partes > * { min-width: 0; }
+.caixa { border: 2px solid var(--borda); border-radius: 14px; padding: 14px; }
+.caixa h2 { font-size: 26px; }
+.caixa .dono { margin-top: 8px; }
+.lado-tabela { display: grid; gap: 16px; }
+.lado-tatica .formacoes p { margin-bottom: 0; }
+.fichas.seis, .lado-tatica .fichas:not(.tres) { grid-template-columns: 1fr 1fr; }
+.lado-tatica .piso { margin-top: 12px; aspect-ratio: 1 / 1.16; }
+.lado-tatica .vaga { font-size: 13px; }
+.lado-tatica .vaga .bola { width: 54px; height: 54px; }
+.lado-tatica .vaga .n { font-size: 18px; }
+.lado-tatica .vaga .nome { margin-top: 3px; padding: 1px 5px 2px; }
+.lado-tatica .elenco { display: block; margin-top: 10px; font-size: 14px; }
+.lado-tatica .elenco li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 5px 0; border-top: 1px solid var(--borda); }
+.lado-tatica .elenco li:first-child { border-top: 0; }
+.lado-tatica .elenco b { font-size: 17px; }
+.lado-tatica .elenco small { font-size: 13px; text-align: right; margin: 0; }
+.lado-tatica .elenco .combina small { color: var(--ferrugem); font-weight: 700; }
+.placarzao #pronto { margin-top: 14px; }
+#anuncio { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); pointer-events: none; width: max-content; max-width: calc(100% - 16px); }
+#anuncio > div { display: flex; align-items: center; gap: 12px; background: var(--tinta); color: #fff; border: 2px solid var(--bola); border-radius: 12px; padding: 6px 14px 6px 6px; line-height: 1.05; animation: anuncio var(--dura, 1.2s) both; }
+#anuncio .retrato { width: 48px; height: 58px; border-radius: 8px; flex: none; }
+#anuncio b { display: block; font: 800 26px/1 var(--t); color: #ffd23f; }
+#anuncio strong { display: block; font: 800 20px/1.05 var(--t); }
+#anuncio small { font-size: 13px; }
+#anuncio .num { font: 800 30px/1 var(--t); white-space: nowrap; margin-left: 6px; }
+@keyframes anuncio { 0% { opacity: 0; transform: translateY(-14px) scale(.9); } 14%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #anuncio { display: none; } }
+.comparacao { background: var(--cinza); border-radius: 12px; padding: 10px 16px 14px; margin-top: 12px; }
+.comparacao div { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; font-weight: 600; margin-top: 4px; }
+.comparacao b { font: 800 26px/1.1 var(--t); }
+.comparacao b:last-child { text-align: right; }
+.comparacao i { display: block; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--ferrugem) calc(var(--parte) - 1px), #fff 0 calc(var(--parte) + 1px), var(--tinta) 0); }
+.narracao { list-style: none; margin: 12px 0 0; padding: 0; min-height: 150px; }
+.narracao li { display: grid; grid-template-columns: 34px 1fr; gap: 8px; padding: 3px 0; line-height: 1.25; color: var(--apagado); }
+.narracao li:first-child { color: var(--tinta); font-weight: 700; }
+#rivais-jogo { margin-top: 10px; display: grid; gap: 16px; }
+#rivais-jogo.varios { grid-template-columns: 1fr 1fr; }
+.jogo-vivo { border: 2px solid var(--borda); border-radius: 10px; padding: 8px 10px; margin-top: 8px; line-height: 1.15; }
+.jogo-vivo.meu { border-color: var(--bola); }
+.jogo-vivo small { display: block; font-size: 13px; font-weight: 700; color: var(--ferrugem); }
+.jogo-vivo p { display: flex; justify-content: space-between; gap: 8px; margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.jogo-vivo p b { font: 800 22px/1 var(--t); }
+.jogo-vivo .com-escudo .escudo { width: 20px; height: 23px; }
 .abas { display: flex; gap: 8px; margin: 12px 0; }
 .abas .opcao { min-height: 46px; padding: 6px 16px; }
 .lideres { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -338,14 +375,9 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
 .craque { display: flex; align-items: center; gap: 8px; border-radius: 14px; padding: 10px 16px 0 4px; margin: 12px 0; overflow: hidden; }
 .craque .boneco { width: 120px; height: 180px; flex: none; }
 .craque .titulo { font-size: clamp(34px, 9vw, 56px); margin: 4px 0 6px; }
-.serie { text-align: center; font-weight: 700; margin-top: 8px; }
-.velocidade { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.velocidade { display: flex; align-items: center; gap: 8px; margin: 8px 0 14px; }
 .velocidade span { font-weight: 700; margin-right: auto; }
 .velocidade .opcao { min-width: 58px; min-height: 46px; padding: 4px 8px; }
-.linha-jogo { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--borda); line-height: 1.15; }
-.linha-jogo > :first-child { text-align: right; }
-.linha-jogo b { font: 800 24px/1 var(--t); white-space: nowrap; }
-.linha-jogo small { grid-column: 1 / -1; text-align: center; color: var(--apagado); }
 .tabela { width: 100%; border-collapse: collapse; }
 .tabela th { font-weight: 600; font-size: 15px; color: var(--apagado); text-align: right; padding: 4px 0 4px 12px; }
 .tabela td { border-top: 1px solid var(--borda); padding: 7px 0 7px 12px; text-align: right; font-weight: 600; }
@@ -406,22 +438,14 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
   .cartoes { grid-template-columns: repeat(3, 1fr); }
   .passos { grid-template-columns: repeat(4, 1fr); }
   .cartao .trio { height: 200px; }
-  /* A quadra cresce até caber na altura da janela. */
-  #jogo > .placarzao { width: min(100% - 32px, 1000px, max(620px, (100vh - 330px) * 2.1)); padding: 12px 18px 14px; }
-  .time-em-quadra .elenco { gap: 10px; }
-  .time-em-quadra .elenco li { display: grid; grid-template-columns: 56px 1fr; column-gap: 10px; align-content: center; }
-  .time-em-quadra .elenco .retrato { width: 56px; height: 62px; margin: 0; grid-row: 1 / 3; }
-  .time-em-quadra .elenco b { align-self: end; font-size: 17px; }
   .placarzao .duelo { margin: 0 0 8px; }
   .placarzao .duelo .lado small { min-height: 0; }
   .lideres { grid-template-columns: repeat(3, 1fr); }
   .lider { padding: 14px; }
   .lider .primeiro { grid-template-columns: 44px 1fr auto; }
   .lider .primeiro strong { grid-column: auto; font-size: 46px; }
-  .resultados { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 0 48px; }
   #pronto { max-width: 360px; }
   .taticas.largas { grid-template-columns: repeat(3, 1fr); }
-  .formacoes.largas { grid-template-columns: 1fr 1fr; gap: 20px; padding: 12px 16px; }
   .duas { grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
   .campo { grid-template-columns: minmax(0, 1fr) minmax(350px, 400px) minmax(0, 1fr); gap: 26px; align-items: start; }
   #leilao > * { width: min(1240px, 100% - 32px); }
@@ -454,6 +478,21 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
   #leilao { padding-bottom: 48px; }
 }
 /* Janela baixa no computador: a carta e todos os botões cabem sem rolar */
+@media (min-width: 1100px) {
+  #jogo > * { width: min(1360px, 100% - 32px); }
+  #jogo .topo { min-height: 52px; }
+  .tres-partes { grid-template-columns: minmax(200px, 250px) minmax(0, 1fr) minmax(280px, 310px); grid-template-rows: auto 1fr; }
+  .meio { grid-area: 1 / 2; }
+  .lado-tatica { grid-area: 1 / 3 / 3; }
+  .lado-tabela { grid-area: 1 / 1 / 3; }
+  #bloco-numeros { grid-area: 2 / 2; }
+  #jogo .lideres { grid-template-columns: 1fr 1fr; }
+  .tres-partes.montando { grid-template-columns: minmax(0, 1fr) 380px; }
+  .montando .meio { grid-area: 1 / 1; }
+  .montando .lado-tatica { grid-area: 1 / 2 / 3; }
+  #bloco-rivais { grid-area: 2 / 1; }
+  #rivais-jogo.muitos { grid-template-columns: repeat(3, 1fr); }
+}
 @media (min-width: 860px) and (max-height: 740px) {
   #leilao .topo { min-height: 48px; }
   #leilao .palco { padding-top: 6px; }
@@ -633,23 +672,29 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
 
 <main id="jogo" class="tela" hidden>
   <div class="topo"><span class="marca"><i class="moeda" aria-hidden="true"></i>Cem na Cesta</span><button type="button" data-sair>Sair</button></div>
-  <section class="time-em-quadra"><h2>Seu quinteto</h2><ul class="elenco" id="elenco"></ul></section>
-  <section class="placarzao quadra"><div id="painel"></div>
-    <div class="arena" id="arena"><div id="filme"><svg id="quadra" viewBox="0 52 600 278" role="img" aria-label="Quadra com os dois quintetos jogando"></svg><canvas id="gente" width="1800" height="834" aria-hidden="true"></canvas></div></div>
-    <div class="piso" id="piso-jogo"></div>
-    <div id="lance-atual"></div>
-    <div class="formacoes largas" id="formacoes-jogo"></div></section>
-  <div class="resultados">
-    <section class="bloco" id="bloco-jogos"><h2 id="titulo-jogos"></h2><div id="jogos"></div></section>
-    <section class="bloco" id="bloco-tabela"><h2>Tabela</h2><table class="tabela" id="tabela"></table></section>
-  </div>
-  <section class="bloco" id="bloco-numeros"><h2>Estatísticas</h2>
+  <div class="tres-partes" id="partes">
+    <div class="meio">
+      <section class="placarzao quadra"><div id="painel"></div>
+        <div class="arena" id="arena"><div id="filme"><svg id="quadra" viewBox="0 52 600 278" role="img" aria-label="Quadra com os dois quintetos jogando"></svg><canvas id="gente" width="1800" height="834" aria-hidden="true"></canvas></div><div id="anuncio" aria-hidden="true"></div></div>
+        <button class="botao" id="pronto" type="button">Estou pronto</button></section>
+      <section id="duelo-numeros" class="comparacao"></section>
+      <ol id="narracao" class="narracao"></ol>
+    </div>
+    <aside class="lado-tatica caixa"><h2 id="titulo-tatica"></h2>
+      <div class="dono" id="dono-jogo"></div>
+      <div class="formacoes"><div><h3>Estilo de jogo</h3><div class="fichas seis" id="taticas-jogo"></div><p id="dica-estilo"></p></div></div>
+      <div class="formacoes" id="formacoes-jogo"></div>
+      <div class="piso" id="piso-jogo"></div>
+      <ul class="elenco" id="elenco"></ul></aside>
+    <div class="lado-tabela">
+      <section class="caixa" id="bloco-tabela"><h2 id="titulo-tabela"></h2><table class="tabela" id="tabela"></table></section>
+      <section class="caixa" id="bloco-jogos"><h2>Jogos</h2><div id="jogos"></div></section>
+    </div>
+    <section id="bloco-rivais"><h2>Adversários</h2><div id="rivais-jogo"></div></section>
+  <section  id="bloco-numeros"><h2>Estatísticas</h2>
     <div class="abas"><button type="button" class="opcao" data-numeros="jogo"><b>Este jogo</b></button><button type="button" class="opcao" data-numeros="tudo"><b>Campeonato</b></button></div>
     <div class="lideres" id="lideres"></div></section>
-  <section class="bloco"><h2 id="titulo-tatica"></h2>
-    <div class="taticas largas" id="taticas-jogo"></div>
-    <p class="dica">Escolha o que combina com o seu quinteto. Cada opção leva vantagem sobre outra. Troque quando quiser.</p>
-    <button class="botao forte" id="pronto" type="button">Estou pronto</button></section>
+  </div>
 </main>
 
 <main id="premios" class="tela" hidden>
@@ -1268,6 +1313,32 @@ function desenharFormacoes(tela, quinteto) {
   }).join(''));
 }
 
+function desenharEstilos(quinteto) {
+  por('taticas-jogo', TATICAS.map((t) => `<button type="button" data-tatica="${t.id}" aria-pressed="${t.id === estado.tatica}">${t.nome}</button>`).join(''));
+  const t = TATICAS.find((x) => x.id === estado.tatica);
+  const n = quantosCombinam(quinteto, t);
+  por('dica-estilo', `${t.dica}.${t.vence ? ` Vence ${esc(nomeTatica(t.vence).toLowerCase())}. <b>${n} ${n === 1 ? 'jogador combina' : 'jogadores combinam'}.</b>` : ''}`);
+}
+
+const contarLance = (j) => `<b>${esc(j.nome)}</b> ${j.enterrada ? 'enterrou!' : j.pontos ? `fez cesta de ${j.pontos}.` : j.roubo ? `perdeu a bola para ${esc(j.roubo)}.` : j.toco ? `levou um toco de ${esc(j.toco)}.` : 'errou o arremesso.'}${j.passe ? ` Passe de ${esc(j.passe)}.` : ''}`;
+
+// Placar e lance só mudam na tela quando a bola chega na cesta.
+function mudarPlacar(novo) {
+  const { jogada } = novo;
+  if (jogada && jogada.n !== quadra.lances[0]?.jogada.n) {
+    quadra.lances.unshift({ jogada, quarto: novo.quarto });
+    quadra.lances.length = Math.min(quadra.lances.length, 6);
+    if (jogada.deTres && jogada.pontos || jogada.enterrada) avisarCesta(novo);
+  }
+  quadra.placar = novo;
+}
+function avisarCesta({ pa, pb, jogada }) {
+  const p = estado.partida;
+  const j = acharJogador(p, jogada);
+  $('anuncio').style.setProperty('--dura', `${Math.max(0.7, 1.9 / p.velocidade)}s`);
+  $('anuncio').innerHTML = `<div>${retrato(j.nome, j.time)}<span><b>${jogada.enterrada ? 'ENTERRADA!' : 'CESTA DE 3!'}</b><strong>${esc(j.nome)}</strong><small>${jogada.id === estado.voce ? 'Seu time' : esc(lugar(jogada.id).nome)}</small></span><span class="num">${pa} x ${pb}</span></div>`;
+}
+
 function desenharJogo(p) {
   const c = p.campeonato;
   const eu = p.times.find((t) => t.id === estado.voce);
@@ -1276,57 +1347,70 @@ function desenharJogo(p) {
   const meuJogo = c.jogos.find((j) => j.a === eu.id || j.b === eu.id);
   const jogo = meuJogo || c.jogos[0];
   const dono = estado.dono === estado.voce;
-  $('pronto').hidden = p.fase !== 'tatica';
+  const montando = p.fase === 'tatica';
+  $('pronto').hidden = !montando;
   $('pronto').disabled = eu.pronto;
   $('pronto').textContent = eu.pronto ? 'Esperando os outros' : 'Estou pronto';
-  $('titulo-tatica').textContent = p.fase === 'tatica' ? 'Escolha a sua tática' : 'Sua tática';
-  desenharTaticas('taticas-jogo', eu.quinteto);
+  $('titulo-tatica').textContent = montando ? 'Escolha a sua tática' : 'Seu time e tática';
+  por('dono-jogo', `<span class="com-escudo">${escudo(timeDe(eu.id))}<span>${esc(lugar(eu.id).nome)}<small>${esc(timeDe(eu.id).nome)}</small></span></span>${eu.total ? `<span class="conta">Média do time<br><b class="num">${(eu.total / 5).toFixed(1).replace('.', ',')}</b></span>` : ''}`);
+  desenharEstilos(eu.quinteto);
   desenharFormacoes('jogo', eu.quinteto);
-  $('piso-jogo').hidden = p.fase !== 'tatica';
-  if (p.fase === 'tatica') por('piso-jogo', htmlPiso(eu.quinteto, timeDe(eu.id), [], true));
-
-  $('arena').hidden = p.fase === 'tatica';
-  if (p.fase === 'tatica') {
-    quadra.chave = null;
-    // Já vai buscando os bonecos que vão entrar em quadra.
-    for (const q of p.times) for (const j of Object.values(q.quinteto)) montar(j.nome, timeDe(q.id), 'parado');
-    por('lance-atual', '');
-    por('painel', `<div class="contagem"><span>Leilão encerrado</span></div><p class="titulo" style="font-size:52px;margin:8px 0">Quinteto fechado!</p>
-      <p>Os jogos começam em <b class="num" data-relogio></b> segundos, ou quando todos estiverem prontos.</p>`);
-  } else {
-    prepararQuadra(p, jogo);
-    const { pa, pb, jogada } = quadra.placar;
-    const lado = (id) => `<div class="lado">${escudo(timeDe(id))}${nome(id)}<small>${nomeTatica(time(id).tatica)}<br>${nomeFormacao(ATAQUES, time(id).ataque)}<br>${nomeFormacao(DEFESAS, time(id).defesa)}</small></div>`;
-    const quem = jogada && Object.values(time(jogada.id).quinteto).find((j) => j.nome === jogada.nome);
-    const venceu = pa > pb ? jogo.a : jogo.b;
-    const feito = jogada && (jogada.enterrada ? 'enterrou!' : jogada.pontos ? `fez cesta de ${jogada.pontos}` : jogada.roubo ? `perdeu a bola para ${esc(jogada.roubo)}` : jogada.toco ? `levou um toco de ${esc(jogada.toco)}` : 'errou o arremesso');
-    const lance = p.fase === 'intervalo' ? `<b>${venceu === eu.id ? 'Você venceu' : `${nome(venceu)} venceu`}${jogo.prorrogacao ? ' na prorrogação' : ''}!</b>`
-      : quem ? `${retrato(quem.nome, quem.time)}<span><b>${esc(quem.nome)}</b> ${feito}${jogada.passe ? `<small>Passe de ${esc(jogada.passe)}</small>` : ''}</span>` : '<span>Bola ao alto!</span>';
-    por('painel', `<div class="contagem"><span>${c.etapa}</span><span>${p.fase === 'intervalo' ? 'Fim de jogo' : `${c.quarto}º quarto`}</span></div>
-      ${meuJogo ? '' : '<p>Você não joga agora. Acompanhe:</p>'}
-      <div class="duelo">${lado(jogo.a)}<div class="pontos titulo num">${pa}<i>x</i>${pb}</div>${lado(jogo.b)}</div>`);
-    por('lance-atual', `<div class="cesta">${lance}</div>
-      ${c.serie ? `<p class="serie">Série: ${nome(c.serie.a)} ${c.serie.va} x ${c.serie.vb} ${nome(c.serie.b)}. Quem vencer 4 leva.</p>` : ''}
-      <div class="velocidade"><span>Velocidade${dono ? '' : ' (dono da sala)'}</span>${[1, 2, 4].map((v) => `<button type="button" class="opcao" data-velocidade="${v}" aria-pressed="${v === p.velocidade}"${dono ? '' : ' disabled'}><b>${v}x</b></button>`).join('')}</div>`);
-  }
-
-  $('bloco-numeros').hidden = !c.numeros.length;
-  for (const b of document.querySelectorAll('[data-numeros]')) b.setAttribute('aria-pressed', b.dataset.numeros === quaisNumeros);
-  if (c.numeros.length) por('lideres', lideres(p, quaisNumeros === 'jogo' ? jogo.numeros : c.numeros));
-
+  por('piso-jogo', htmlPiso(eu.quinteto, timeDe(eu.id), [], true, true));
   const minha = TATICAS.find((t) => t.id === estado.tatica);
   por('elenco', POSICOES.map(([id]) => {
     const j = eu.quinteto[id];
-    return `<li class="${minha.estilo && j.estilos.includes(minha.estilo) ? 'combina' : ''}">${retrato(j.nome, j.time)}<b>${esc(j.nome)}</b><small>${nomesEstilos(j)}</small></li>`;
+    return `<li class="${minha.estilo && j.estilos.includes(minha.estilo) ? 'combina' : ''}"><b>${esc(j.nome)}</b><small>${nomesEstilos(j)}</small></li>`;
   }).join(''));
 
-  const linha = (j, etapa) => `<div class="linha-jogo"><span>${nome(j.a)}</span><b class="num">${j.pa} x ${j.pb}</b><span>${nome(j.b)}</span>${etapa ? `<small>${etapa}</small>` : ''}</div>`;
-  const outros = c.jogos.filter((j) => j !== jogo);
-  $('bloco-jogos').hidden = !outros.length && !c.mataMata.length;
-  $('titulo-jogos').textContent = outros.length ? 'Outros jogos' : 'Mata-mata';
-  por('jogos', (outros.length ? outros.map((j) => linha(j)) : c.mataMata.slice().reverse().map((j) => linha(j, j.etapa))).join(''));
-  $('bloco-tabela').hidden = p.fase === 'tatica' || c.formato === 'serie' || c.formato === 'mata';
-  por('tabela', `<tr><th>Time</th><th>V</th><th>D</th><th>Saldo</th></tr>${c.tabela.map((l) => `<tr class="${l.id === eu.id ? 'eu' : ''}"><td><span class="com-escudo">${escudo(timeDe(l.id))}<span>${nome(l.id)}</span></span></td><td class="num">${l.v}</td><td class="num">${l.d}</td><td class="num">${l.saldo > 0 ? '+' : ''}${l.saldo}</td></tr>`).join('')}`);
+  $('partes').classList.toggle('montando', montando);
+  $('arena').hidden = montando;
+  $('bloco-rivais').hidden = !montando;
+  document.querySelector('.lado-tabela').hidden = montando;
+  $('duelo-numeros').hidden = $('narracao').hidden = montando;
+  if (montando) {
+    quadra.chave = null;
+    // Já vai buscando os bonecos que vão entrar em quadra.
+    for (const q of p.times) for (const j of Object.values(q.quinteto)) montar(j.nome, timeDe(q.id), 'parado');
+    desenharRivais('rivais-jogo', p, () => '', () => false);
+    por('painel', `<div class="contagem"><span>Leilão encerrado</span></div><p class="titulo" style="font-size:52px;margin:8px 0">Quinteto fechado!</p>
+      <p>Escolha a tática. Os jogos começam em <b class="num" data-relogio></b> segundos, ou quando todos estiverem prontos.</p>`);
+  } else {
+    prepararQuadra(p, jogo);
+    const { pa, pb } = quadra.placar;
+    const lado = (id) => `<div class="lado">${escudo(timeDe(id))}${nome(id)}<small>${nomeTatica(time(id).tatica)}<br>${nomeFormacao(ATAQUES, time(id).ataque)}, ${nomeFormacao(DEFESAS, time(id).defesa).toLowerCase()}</small></div>`;
+    const venceu = pa > pb ? jogo.a : jogo.b;
+    const intervalo = p.fase === 'intervalo';
+    por('painel', `<div class="contagem"><span>${c.etapa}</span><span>${intervalo ? 'Fim de jogo' : `${c.quarto}º quarto`}</span></div>
+      <div class="velocidade"><span>Velocidade${dono ? '' : ' (dono da sala)'}</span>${[1, 2, 4].map((v) => `<button type="button" class="opcao" data-velocidade="${v}" aria-pressed="${v === p.velocidade}"${dono ? '' : ' disabled'}><b>${v}x</b></button>`).join('')}</div>
+      ${meuJogo ? '' : '<p>Você não joga agora. Acompanhe:</p>'}
+      <div class="duelo">${lado(jogo.a)}<div class="pontos titulo num">${pa}<i>x</i>${pb}</div>${lado(jogo.b)}</div>`);
+    const soma = (id, conta) => jogo.numeros.filter((n) => n.id === id).reduce((t, n) => t + n[conta], 0);
+    por('duelo-numeros', [['reb', 'Rebotes'], ['ast', 'Assistências'], ['tres', 'Cestas de 3']].map(([conta, titulo]) => {
+      const [a, b] = [soma(jogo.a, conta), soma(jogo.b, conta)];
+      return `<div><b class="num">${a}</b><span>${titulo}</span><b class="num">${b}</b></div><i style="--parte:${a + b ? Math.round(100 * a / (a + b)) : 50}%"></i>`;
+    }).join(''));
+    por('narracao', (intervalo ? `<li><span></span><span>${venceu === eu.id ? 'Você venceu' : `${nome(venceu)} venceu`}${jogo.prorrogacao ? ' na prorrogação' : ''}!</span></li>` : '')
+      + (quadra.lances.map((l) => `<li><span>${l.quarto}ºQ</span><span>${contarLance(l.jogada)}</span></li>`).join('') || '<li><span></span><span>Bola ao alto!</span></li>'));
+  }
+
+  $('bloco-numeros').hidden = montando || !c.numeros.length;
+  for (const b of document.querySelectorAll('[data-numeros]')) b.setAttribute('aria-pressed', b.dataset.numeros === quaisNumeros);
+  if (c.numeros.length) por('lideres', lideres(p, quaisNumeros === 'jogo' ? jogo.numeros : c.numeros));
+
+  // Do próprio jogo mostra o placar que já apareceu na quadra.
+  const vivo = (j, etapa) => {
+    const [x, y] = j === jogo && !montando ? [quadra.placar.pa, quadra.placar.pb] : [j.pa, j.pb];
+    const linha = (id, pontos) => `<p><span class="com-escudo">${escudo(timeDe(id))}<span>${nome(id)}</span></span><b class="num">${pontos}</b></p>`;
+    return `<div class="jogo-vivo${j === meuJogo ? ' meu' : ''}"><small>${etapa}</small>${linha(j.a, x)}${linha(j.b, y)}</div>`;
+  };
+  // No intervalo, os jogos que acabaram já estão na lista do mata-mata.
+  const feitos = c.mataMata.slice(0, p.fase === 'intervalo' && c.mataMata.length && !c.etapa.startsWith('Rodada') ? -c.jogos.length : undefined);
+  por('jogos', c.jogos.map((j) => vivo(j, p.fase === 'intervalo' ? 'Encerrado' : 'Ao vivo')).join('') + feitos.reverse().map((j) => vivo(j, j.etapa)).join(''));
+  const { serie } = c;
+  $('bloco-tabela').hidden = !serie && c.formato === 'mata';
+  $('titulo-tabela').textContent = serie ? 'Final' : 'Tabela';
+  por('tabela', serie ? `<tr><th>Quem vencer 4 leva</th><th>V</th></tr>${[[serie.a, serie.va], [serie.b, serie.vb]].map(([id, v]) => `<tr class="${id === eu.id ? 'eu' : ''}"><td><span class="com-escudo">${escudo(timeDe(id))}<span>${nome(id)}</span></span></td><td class="num">${v}</td></tr>`).join('')}`
+    : `<tr><th>Time</th><th>V</th><th>D</th><th>Saldo</th></tr>${c.tabela.map((l) => `<tr class="${l.id === eu.id ? 'eu' : ''}"><td><span class="com-escudo">${escudo(timeDe(l.id))}<span>${nome(l.id)}</span></span></td><td class="num">${l.v}</td><td class="num">${l.d}</td><td class="num">${l.saldo > 0 ? '+' : ''}${l.saldo}</td></tr>`).join('')}`);
 }
 
 // ---- Estatísticas ----
@@ -1575,7 +1659,7 @@ pintarSom();
 
 // ---- Quadra animada ----
 // O servidor diz qual foi a jogada; aqui ela só é encenada. O placar espera a bola cair.
-const quadra = { chave: null, placar: {}, bonecos: [], cena: null, rastro: [] };
+const quadra = { chave: null, placar: {}, bonecos: [], cena: null, rastro: [], lances: [] };
 const PARADO = matchMedia('(prefers-reduced-motion: reduce)');
 const LARGA = matchMedia('(min-width: 860px)');
 const ARO_Y = 120;
@@ -1632,14 +1716,16 @@ function prepararQuadra(p, jogo) {
         for (const espelho of [false, true]) montar(b.nome, b.veste, pose, espelho).then((c) => { b.poses[pose + espelho] = c && miniatura(c); if (PARADO.matches && quadra.chave === chave) moverQuadra(performance.now(), 0); });
       }
     }
+    quadra.lances = [];
+    $('anuncio').innerHTML = '';
     quadra.cena = null;
     quadra.n = jogo.jogada?.n;
   }
-  const agora = { pa: jogo.pa, pb: jogo.pb, jogada: jogo.jogada };
+  const agora = { pa: jogo.pa, pb: jogo.pb, jogada: jogo.jogada, quarto: p.campeonato.quarto };
   quadra.fim = p.fase === 'intervalo' ? (jogo.pa > jogo.pb ? jogo.a : jogo.b) : null;
-  if (nova || quadra.fim || PARADO.matches) { quadra.placar = agora; quadra.n = jogo.jogada?.n; quadra.cena = null; if (nova || PARADO.matches) moverQuadra(performance.now(), 0); return; }
+  if (nova || quadra.fim || PARADO.matches) { if (nova) quadra.placar = agora; else mudarPlacar(agora); quadra.n = jogo.jogada?.n; quadra.cena = null; if (nova || PARADO.matches) moverQuadra(performance.now(), 0); return; }
   if (jogo.jogada && jogo.jogada.n !== quadra.n) {
-    if (quadra.cena?.depois) quadra.placar = quadra.cena.depois;
+    if (quadra.cena?.depois) mudarPlacar(quadra.cena.depois);
     quadra.n = jogo.jogada.n;
     quadra.cena = montarCena(jogo.jogada, agora, 1400 / p.velocidade);
   }
@@ -1673,7 +1759,7 @@ const noAlto = (b) => [b.x + b.dir * 17, b.y - 108 - b.alto];
 function moverQuadra(agora, dt) {
   const { cena } = quadra;
   const t = cena ? (agora - cena.inicio) / cena.duracao : 0;
-  if (cena?.depois && t >= 0.78) { quadra.placar = cena.depois; cena.depois = null; tocar(!cena.jogada.pontos ? 'aro' : cena.jogada.enterrada ? 'enterrada' : 'cesta'); if (estado?.partida?.campeonato) desenharJogo(estado.partida); }
+  if (cena?.depois && t >= 0.78) { mudarPlacar(cena.depois); cena.depois = null; tocar(!cena.jogada.pontos ? 'aro' : cena.jogada.enterrada ? 'enterrada' : 'cesta'); if (estado?.partida?.campeonato) desenharJogo(estado.partida); }
   const x = $('gente').getContext('2d');
   x.setTransform(3, 0, 0, 3, 0, -156);
   x.clearRect(0, 52, 600, 278);
