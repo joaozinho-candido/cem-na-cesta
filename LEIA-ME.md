@@ -63,7 +63,8 @@ Para testar com duas pessoas no mesmo computador, abra a segunda em uma
 ## Partida online
 
 - Na tela inicial, **Jogar online** junta quem estiver esperando no mesmo modo, até 4 pessoas.
-- A partida começa sozinha em cerca de 30 segundos, e os bots completam os 4 times.
+- A partida começa quando todos tocam em **Estou pronto**, e os bots completam os 4 times.
+  Depois do primeiro pronto, os outros têm 60 segundos, para uma pessoa parada não travar a sala.
 - São sempre ritmo rápido e mata-mata. Os números ficam no começo do `server.js`.
 
 ## Duas posições

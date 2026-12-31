@@ -346,7 +346,10 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
 .online p { margin: 8px 0 14px; max-width: 52ch; line-height: 1.35; }
 .online .linha { flex-wrap: wrap; }
 .online .botao { flex: 1 1 130px; }
-.contagem-online { font-size: 104px; }
+.contagem-online { font-size: clamp(52px, 13vw, 76px); margin: 4px 0 8px; }
+.nota-online { margin-top: 12px; }
+.lista .pronto { margin-left: auto; font-weight: 700; color: #1f6b34; white-space: nowrap; }
+.lista .falta { margin-left: auto; color: var(--apagado); white-space: nowrap; }
 .lado-tatica .elenco { display: block; margin-top: 10px; font-size: 14px; }
 .lado-tatica .elenco li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 5px 0; border-top: 1px solid var(--borda); }
 .lado-tatica .elenco li:first-child { border-top: 0; }
@@ -598,9 +601,10 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
     <div>
       <section class="convite quadra" id="espera-online" hidden>
         <h2>Partida online</h2>
-        <p>Começa em</p>
         <p class="titulo contagem-online num" id="conta-online"></p>
-        <p>Se faltar gente, os bots completam os 4 times. Enquanto isso, escolha o seu time e a tática.</p>
+        <p id="recado-online"></p>
+        <div class="linha"><button class="botao forte" id="pronto-online" type="button">Estou pronto</button></div>
+        <p class="nota-online">Escolha o seu time e a tática antes. Se faltar gente, os bots completam os 4 times.</p>
       </section>
       <section class="convite quadra" id="convite">
         <h2>Código da sala</h2>
@@ -985,7 +989,7 @@ function desenharSala() {
   $('pessoas').innerHTML = estado.lugares.map((l) => {
     const marcas = [l.id === estado.voce && 'você', l.id === estado.dono && 'dono da sala', l.bot && 'bot', !l.conectado && 'fora do ar'].filter(Boolean).join(', ');
     const tirar = dono && (l.bot || l.ausente) ? `<button type="button" data-tirar="${l.id}" aria-label="Tirar ${esc(l.nome)}">Tirar</button>` : '';
-    return `<li>${escudo(TIMES[l.time])}<span><span class="nome">${esc(l.nome)}</span> <small>${[esc(TIMES[l.time].nome), marcas].filter(Boolean).join(', ')}</small></span>${tirar}</li>`;
+    return `<li>${escudo(TIMES[l.time])}<span><span class="nome">${esc(l.nome)}</span> <small>${[esc(TIMES[l.time].nome), marcas].filter(Boolean).join(', ')}</small></span>${estado.publica ? `<span class="${l.pronto ? 'pronto">Pronto' : 'falta">Falta'}</span>` : tirar}</li>`;
   }).join('');
   for (const b of document.querySelectorAll('[data-modo],[data-ritmo]')) {
     b.setAttribute('aria-pressed', b.dataset.modo ? b.dataset.modo === estado.modo : b.dataset.ritmo === estado.ritmo);
@@ -1001,7 +1005,15 @@ function desenharSala() {
   }
   $('convite').hidden = $('bloco-modos').hidden = $('bloco-config').hidden = estado.publica;
   $('espera-online').hidden = !estado.publica;
-  if (estado.publica) $('quantos').textContent = `Participantes: ${estado.lugares.length} de 4`;
+  if (estado.publica) {
+    const eu = lugar(estado.voce);
+    const prontos = estado.lugares.filter((l) => l.pronto).length;
+    $('quantos').textContent = `Participantes: ${estado.lugares.length} de 4`;
+    $('conta-online').textContent = `${prontos} de ${estado.lugares.length} ${prontos === 1 ? 'pronto' : 'prontos'}`;
+    $('pronto-online').textContent = eu.pronto ? 'Ainda não estou pronto' : 'Estou pronto';
+    $('pronto-online').setAttribute('aria-pressed', !!eu.pronto);
+    recadoOnline();
+  }
   $('formatos').hidden = estado.lugares.length < 3;
   $('dica-serie').hidden = estado.lugares.length > 2;
   desenharTaticas('taticas-sala', null);
@@ -2150,9 +2162,17 @@ function desenharFim(p) {
 }
 
 // ---- Cronômetro (só mostra; quem decide é o servidor) ----
+function recadoOnline() {
+  const resta = estado.comecaMs === null ? null : Math.max(0, Math.ceil((comecaLocal - performance.now()) / 1000));
+  const sozinho = estado.lugares.length === 1;
+  const texto = resta !== null ? `Esperando os outros. Começa sem esperar mais em ${resta} s.`
+    : sozinho ? 'Só tem você por enquanto. Espere mais gente ou toque em Estou pronto para jogar com bots.'
+      : 'A partida começa quando todos estiverem prontos.';
+  if ($('recado-online').textContent !== texto) $('recado-online').textContent = texto;
+}
 function animar() {
   const p = estado && estado.partida;
-  if (estado?.publica && !p) $('conta-online').textContent = Math.max(0, Math.ceil((comecaLocal - performance.now()) / 1000));
+  if (estado?.publica && !p) recadoOnline();
   if (p && p.fase !== 'fim') {
     const resta = Math.max(0, prazoLocal - performance.now());
     const relogio = p.fase === 'tatica' && document.querySelector('[data-relogio]');
@@ -2206,6 +2226,7 @@ $('entrar').addEventListener('click', entrarNaSala);
 $('por-bot').addEventListener('click', () => mandar({ t: 'porBot' }));
 $('comecar').addEventListener('click', () => mandar({ t: 'comecar' }));
 $('denovo').addEventListener('click', () => mandar({ t: 'denovo' }));
+$('pronto-online').addEventListener('click', () => mandar({ t: 'pronto' }));
 $('pronto').addEventListener('click', () => mandar({ t: 'pronto' }));
 function lancar(valor) {
   const p = estado.partida;

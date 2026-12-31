@@ -18,7 +18,7 @@ const MAX_SALAS = 500;
 const TEMPO_FORA_MS = 12000; // depois disso um bot assume
 const SALA_VAZIA_MS = 10 * 60 * 1000;
 const LUGARES_ONLINE = 4;
-const ESPERA_ONLINE_MS = Number(process.env.ESPERA_ONLINE_MS) || 30000;
+const LIMITE_PRONTO_MS = Number(process.env.LIMITE_PRONTO_MS) || 60000;
 const LETRAS = 'BCDFGHJKLMNPQRSTVWXZ'; // sem vogais, para não formar palavras
 
 // Fotos livres dos jogadores. Só sai daqui o que está na lista de fotos.json.
@@ -185,9 +185,9 @@ function transmitir(sala) {
     notas: sala.notas,
     formato: sala.formato,
     publica: !!sala.publica,
-    comecaMs: sala.publica && !sala.partida ? Math.max(0, sala.comecaEm - agora) : null,
+    comecaMs: sala.limite && !sala.partida ? Math.max(0, sala.limite - agora) : null,
     lugares: sala.lugares.map((l) => ({
-      id: l.id, nome: l.nome, time: l.time, bot: l.bot, conectado: l.bot || !!l.ws, ausente: l.ausente,
+      id: l.id, nome: l.nome, time: l.time, bot: l.bot, conectado: l.bot || !!l.ws, ausente: l.ausente, pronto: !!l.pronto,
     })),
     partida: sala.partida ? sala.partida.visao(agora) : null,
   };
@@ -217,12 +217,18 @@ function iniciarPartida(sala) {
 }
 
 // ---- Partida online ----
-// Quem clica em "Jogar online" cai em uma sala pública do mesmo modo. Ela começa
-// sozinha, e os lugares que sobram ficam com bots.
-function acertarRelogioOnline(sala) {
-  const agora = Date.now();
-  const cheia = sala.lugares.length >= LUGARES_ONLINE;
-  sala.comecaEm = cheia ? Math.min(sala.comecaEm, agora + 5000) : Math.max(sala.comecaEm, agora + 12000);
+// Quem clica em "Jogar online" cai em uma sala pública do mesmo modo. Ela começa quando
+// todos tocam em "Estou pronto", e os lugares que sobram ficam com bots. Depois do primeiro
+// pronto, os outros têm um limite de tempo, para uma pessoa parada não travar a sala.
+function conferirProntos(sala, agora) {
+  const pessoas = sala.lugares.filter((l) => l.ws);
+  if (!pessoas.some((l) => l.pronto)) { sala.limite = null; return false; }
+  sala.limite ??= agora + LIMITE_PRONTO_MS;
+  return pessoas.every((l) => l.pronto) || agora >= sala.limite;
+}
+// Quem acabou de chegar tem pelo menos 20 segundos.
+function esperarNovato(sala) {
+  if (sala.limite) sala.limite = Math.max(sala.limite, Date.now() + 20000);
 }
 
 function comecarOnline(sala) {
@@ -242,10 +248,10 @@ const acoes = {
       && s.lugares.length < LUGARES_ONLINE && s.lugares.some((l) => l.ws));
     if (!sala) {
       if (salas.size >= MAX_SALAS) return 'Há salas demais abertas. Tente daqui a pouco.';
-      sala = novaSala({ modo, publica: true, ritmo: 'rapido', formato: 'mata', comecaEm: Date.now() + ESPERA_ONLINE_MS });
+      sala = novaSala({ modo, publica: true, ritmo: 'rapido', formato: 'mata', limite: null });
     }
     const lugar = novoLugar(sala, { nome, time: msg.time, chave: crypto.randomUUID() });
-    acertarRelogioOnline(sala);
+    esperarNovato(sala);
     sentar(ws, sala, lugar);
   },
 
@@ -268,7 +274,7 @@ const acoes = {
     if (sala.partida) return recusar('A partida já começou. Espere a próxima!');
     if (sala.lugares.length >= (sala.publica ? LUGARES_ONLINE : MAX_LUGARES)) return recusar('A sala está cheia.');
     const lugar = novoLugar(sala, { nome, time: msg.time, chave: crypto.randomUUID() });
-    if (sala.publica) acertarRelogioOnline(sala);
+    if (sala.publica) esperarNovato(sala);
     sentar(ws, sala, lugar);
   },
 };
@@ -354,7 +360,12 @@ const acoesSala = {
     return erro;
   },
 
+  // Na sala online, liga e desliga. Antes dos jogos, confirma a tática.
   pronto(ws, sala, lugar) {
+    if (sala.publica && !sala.partida) {
+      lugar.pronto = !lugar.pronto;
+      return void transmitir(sala);
+    }
     if (!sala.partida) return;
     sala.partida.confirmarTatica(lugar.id);
     transmitir(sala);
@@ -476,7 +487,11 @@ setInterval(() => {
           mudou = true;
         }
       }
-      if (sala.publica && !sala.partida && agora >= sala.comecaEm && sala.lugares.some((l) => l.ws)) { comecarOnline(sala); mudou = true; }
+      if (sala.publica && !sala.partida) {
+        const antes = sala.limite;
+        if (conferirProntos(sala, agora)) { comecarOnline(sala); mudou = true; }
+        if (sala.limite !== antes) mudou = true;
+      }
       if (sala.partida && sala.partida.avancar(agora)) mudou = true;
       if (mudou) transmitir(sala);
       if (sala.vaziaDesde && agora - sala.vaziaDesde > SALA_VAZIA_MS) salas.delete(sala.codigo);
