@@ -1,13 +1,13 @@
 afr={'african':1};bra={'caucasian':1};mis={'african':.4,'caucasian':.6}
 GENTE={
-# LeBron: rosto grande e quadrado, testa alta com entradas, nariz largo, barba comprida, olhar cansado
-'lebron':dict(tom=5,pele='#6a3e27',raca=afr,idade=.55,musc=1,expr='serio',corte='crespo',comp=.05,deg=2,linha=dict(linha=8.01,ent=.12),barba='cheia',compBarba=2.3,faixa='#f2f2ee',sob=1.0,olhos=-.1,
-  molde=dict(queixo=1.12,mandibula=1.13,bochecha=1.04,testa=1.02,topo=.98,longo=1.08,alto=1.03,nariz=(1.30,1.15,.02),boca=(1.14,1.2)),
-  forma={'head/head-rectangular':.7,'nose/nose-flaring-incr':.7,'forehead/forehead-nubian-incr':.5,'cheek/cheek-bones-incr':.5,'eyes/eye-push1-in':.4,'eyes/eye-bag-incr':.6,'mouth/mouth-laugh-lines-in':.5}),
-# Curry: rosto fino e jovem, queixo pontudo, olhos claros e grandes, pele clara, meio sorriso
-'curry':dict(tom=3,pele='#c08a62',raca=mis,musc=.1,expr='sorri',forca=.35,corte='crespo',comp=.11,deg=3,cor='castanho',corSob='preto',corBarba='preto',barba='curta',compBarba=1.4,iris='#7c7040',olhos=.8,sob=.8,linha=dict(linha=7.97,ent=.02),
-  molde=dict(queixo=.80,mandibula=.86,bochecha=.93,olhos=.97,testa=.98,longo=1.05,alto=1.03,nariz=(.98,.95,-.02),boca=(.98,.95)),
-  forma={'head/head-invertedtriangular':.6,'chin/chin-triangle':.8,'nose/nose-point-up':.4,'head/head-age-decr':.5,'ears/ear-wing-incr':.7,'ears/ear-scale-incr':.3}),
+# LeBron: rosto forte e quadrado, testa alta, nariz largo, barba cheia comprida, ar confiante
+'lebron':dict(tom=5,pele='#70432a',raca=afr,idade=.12,musc=1,expr='confiante',forca=1.5,corte='crespo',comp=.042,deg=2,linha=dict(linha=7.99,ent=.07),barba='cheia',compBarba=1.7,bigode=.75,faixa='#f2f2ee',sob=.85,olhos=.75,
+  molde=dict(queixo=1.07,mandibula=1.09,bochecha=1.03,testa=1.02,longo=1.07,nariz=(1.16,1.06,.0),boca=(1.10,1.15)),
+  forma={'head/head-rectangular':.5,'nose/nose-flaring-incr':.45,'cheek/cheek-bones-incr':.5,'mouth/mouth-lowerlip-volume-incr':.3}),
+# Curry: rosto fino e jovem, olhos claros, pele clara, barba curta bem feita, meio sorriso
+'curry':dict(tom=3,pele='#c08a62',raca=mis,musc=.2,expr='confiante',forca=1.1,corte='crespo',comp=.10,deg=2,cor='castanho',corSob='preto',corBarba='castanho',barba='curta',compBarba=.9,bigode=.5,iris='#7c7040',olhos=.55,sob=.8,linha=dict(linha=7.95,ent=.02),
+  molde=dict(queixo=.93,mandibula=.93,bochecha=.96,olhos=.98,longo=1.03,nariz=(.95,.95,-.01),boca=(1.04,1.0)),
+  forma={'head/head-oval':.4,'chin/chin-triangle':.3,'chin/chin-prominent-incr':.2,'head/head-age-decr':.3,'cheek/cheek-bones-incr':.35,'ears/ear-wing-incr':.35}),
 # Jokić: rosto largo e comprido, corado, nariz grande, olhos pequenos, boca fina, papada, orelhas de abano
 'jokic':dict(tom=1,pele='#dba78a',corado=2.4,raca=bra,musc=.1,expr='serio',corte='curto',comp=.085,deg=2,cor='castanho',barba='-',iris='#5d6b66',crespo=False,sob=.9,olhos=-.55,linha=dict(linha=7.96,ent=.05),
   molde=dict(queixo=1.07,mandibula=1.07,bochecha=1.04,olhos=1.0,testa=.99,topo=.97,longo=1.12,alto=.98,nariz=(1.22,1.55,.07),boca=(.92,.85)),

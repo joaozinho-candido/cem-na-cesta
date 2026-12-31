@@ -26,6 +26,7 @@ def alvos(t):
     e=t.get('expr','serio');u='expression/units/caucasian/'
     X={'serio':{'eyebrows-left-down':.25,'eyebrows-right-down':.25,'mouth-compression':.1,'eye-left-opened-up':.35,'eye-right-opened-up':.35},
        'bravo':{'eyebrows-left-down':.8,'eyebrows-right-down':.8,'mouth-depression':.25,'nose-left-elevation':.2,'nose-right-elevation':.2},
+       'confiante':{'mouth-corner-puller':.42,'eyebrows-left-extern-up':.12,'eyebrows-right-extern-up':.12,'eye-left-opened-up':.2,'eye-right-opened-up':.2},
        'sorri':{'mouth-corner-puller':.88,'mouth-parling':.9,'mouth-upward-retraction':.45,'mouth-open':.03,'eye-left-slit':.18,'eye-right-slit':.18}}[e]
     for k,w in X.items(): a[u+k]=a.get(u+k,0)+w*t.get('forca',1)
     return a
@@ -132,10 +133,10 @@ def mCouro(linha=7.95,ent=.03,bico=0,mole=.022,b=None):
     baixo=np.where(z>.62,ss(6.93,7.05,y),np.where(z>.20,ss(7.37,7.44,y),ss(6.70,6.84,y+.9*np.maximum(0,-(z-.20))*0+.0)))
     baixo=np.where((z<=.20)&(z>.02),ss(6.80-mole,6.92+mole,y),baixo)
     return np.clip(frente,0,1)*baixo*np.where((a>.80)&(y<7.40)&(z>.15)&(z<.66),0,1)
-def mBarba(tipo,b=None):
+def mBarba(tipo,b=None,big=1):
     x,y,z=b if b is not None else (BX,BY,BZ);a=abs(x)
     d,w=dTrilha(a,y,[(.0,6.822),(.10,6.815),(.21,6.765),(.305,6.675),(.345,6.56),(.33,6.44)]);meia=.022+.022*ss(0,.25,w)+.012*ss(.5,.8,w)
-    bigode=ss(meia+.022,meia-.012,d)*(1-.45*g(a,0,.02))*(z>1.05)
+    bigode=ss(meia+.022,meia-.012,d)*(1-.45*g(a,0,.02))*(z>1.05)*np.where(w<.62,big,1)
     if tipo=='bigode': return bigode*(w<.52)
     face=np.interp(a,[0,.30,.36,.50,.62,.72,.79,.86],[6.52,6.50,6.61,6.585,6.655,6.80,7.02,7.02])
     face=np.interp(z,[.66,.80,.86,.95,1.10,1.35],[7.12,7.12,6.93,6.75,6.63,6.60]);lado=ss(.05,-.05,y-face)*ss(.62,.70,z+.5*(y<6.62)) # maxilar e costeleta
@@ -179,7 +180,7 @@ def argola(Pt):
     bpy.ops.mesh.primitive_torus_add(major_radius=.062,minor_radius=.013,major_segments=48,minor_segments=16,location=tuple(conv(p+np.array([.03,.0,.03]))),rotation=(math.pi/2,0,.35));o=bpy.context.object;o.data.shade_smooth();mt,b=mat('ouro',hexa('#d9a83c'),Metallic=1.,Roughness=.18);o.data.materials.append(mt)
 def rosto(t):
     cen();Pt=moldar(alinhar(soma(alvos(t))),t.get('molde'));P=subdiv(Pt[IDX],N);n=normais(P,F4);tom=t['tom'];cc=t.get('cor','preto');K=hexa(CAB[cc]);sem=t.get('semente',5);H=Pelos(P,n,sem);corte=t.get('corte','careca');hl=t.get('linha',{})
-    mc=mCouro(**hl);dentro=mCouro(**{**hl,'mole':.20});barba=t.get('barba','-');mb=mBarba(barba) if barba!='-' else BY*0
+    mc=mCouro(**hl);dentro=mCouro(**{**hl,'mole':.20});barba=t.get('barba','-');mb=mBarba(barba,big=t.get('bigode',1)) if barba!='-' else BY*0
     deg=t.get('deg',1);fz=lambda y,z:ss(*[(6.2,6.9),(6.95,7.60),(7.10,7.80),(7.30,7.98)][deg],y+.10*ss(.3,-.2,z))
     ff=fz(BY,BZ);d_cab={'careca':.16 if t.get('sombra') else 0,'curto':.72,'crespo':.72,'black':.75,'liso':.6,'longo':.5}[corte];db={'-':0,'rala':.30,'curta':.42,'cheia':.55,'barbao':.7,'cavanhaque':.4,'bigode':.35}[barba]
     pinta=1+.25*ruido(BASE,60,8);n=fazPele(P,tom,t,mc*d_cab*(.30+.70*ff)*pinta,mb*db*pinta,cc);fazOlhos(Pt,t,t.get('olhar',(-.13,.03)))
@@ -212,7 +213,7 @@ def rosto(t):
             desl=(O[jj]*w[...,None,None]).sum(1);base=(gr[jj]*w[...,None]).sum(1);ap=1-.62*tt[0]**.8;prop=O[mec]-gr[mec][:,None];mist=desl-base[:,None];mx=(tt[0]**.7*.75)[None,:,None]
             O=r[:,None]+mist*(1-mx)+(prop+(gr[mec]-r)[:,None]*(1-ap)[None,:,None])*mx+R.normal(0,.016,(q,1,3))*tt[...,None]
             corta=R.uniform(.86,1,q);idx=tt*corta[:,None]*29;i0=np.floor(idx).astype(int).clip(0,28);u=(idx-i0)[...,None];ar=np.arange(q)[:,None];O=O[ar,i0]*(1-u)+O[ar,i0+1]*u;raio=.0036
-            fica=~((O[:,:,1]<7.62)&(O[:,:,1]>6.1)&(abs(O[:,:,0])<.60)&(O[:,:,2]>.95)).any(1);O=O[fica];mec=mec[fica]
+            ruim=(O[:,:,1]<7.62)&(O[:,:,1]>6.1)&(abs(O[:,:,0])<.60)&(O[:,:,2]>.95);pr=np.where(ruim.any(1),ruim.argmax(1),30);jx=np.minimum(np.arange(30)[None,:],np.maximum(pr-1,0)[:,None]);O=O[ar,jx]+np.arange(30)[None,:,None]*1e-5
         fios('cabelo',O,K,raio,rug=.42 if crespo else .30,var=.18,sem=sem,mecha=mec,tomM=.38 if corte=='longo' else .28)
     if barba!='-':
         L,q={'rala':(.022,17000),'curta':(.038,34000),'cheia':(.090,62000),'barbao':(.60,80000),'cavanhaque':(.05,17000),'bigode':(.05,8000)}[barba];r,nn,b=H.raizes(q,mb);a=abs(b[:,0]);y=b[:,1];big=(y>6.60)&(a<.36);queixo=ss(6.62,6.30,y)*ss(.80,.25,a);cost=ss(6.75,7.0,y)
