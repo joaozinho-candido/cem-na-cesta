@@ -220,6 +220,9 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
 #rivais { display: grid; gap: 22px 14px; align-items: end; }
 #rivais.varios { grid-template-columns: 1fr 1fr; }
 .rival { min-width: 0; }
+/* O escudo do time pintado no chão, embaixo dos jogadores. */
+.piso .marca { position: absolute; left: 50%; top: 54%; width: 24%; height: 23%; transform: translate(-50%, -50%); opacity: .85; pointer-events: none; }
+.piso .marca .escudo { display: block; width: 100%; height: 100%; }
 .rival .piso { transition: opacity .2s; }
 .rival.fora .piso { opacity: .5; }
 .rival .etiqueta { position: absolute; z-index: 1; left: 8px; top: 8px; background: #fff; border-radius: 6px; padding: 2px 8px 3px; font-weight: 700; font-size: 14px; }
@@ -889,6 +892,11 @@ function escudo(t) {
   const letra = t.sigla.length > 3 ? 19 : 25;
   return `<svg class="escudo" viewBox="0 0 100 116" aria-hidden="true"><clipPath id="${id}"><path d="${forma}"/></clipPath><g clip-path="url(#${id})">${pintura(t)}${disco}<g fill="${c}">${simbolo}</g><rect y="71" width="100" height="25" fill="${c}"/></g><path d="${forma}" fill="none" stroke="#fff" stroke-width="6"/><path d="${forma}" fill="none" stroke="#1d130d" stroke-width="2.5"/><text x="50" y="${(83.5 + letra * .36).toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,Arial,sans-serif" font-weight="800" font-size="${letra}" fill="${a}">${esc(t.sigla)}</text></svg>`;
 }
+// O mesmo escudo, pintado no chão da quadra (dentro de um svg), achatado pela perspectiva.
+function escudoNoChao(t, x, y, largura, altura) {
+  const onde = `x="${x - largura / 2}" y="${y - altura / 2}" width="${largura}" height="${altura}" preserveAspectRatio="none" opacity=".9"`;
+  return ESCUDOS_ORIGINAIS ? `<image class="no-chao" href="/escudos/${t.id}.webp?v={{VERSAO}}" ${onde}/>` : escudo(t).replace('class="escudo"', `class="no-chao" ${onde}`);
+}
 function camisa(t, numero) {
   const id = 'd' + numeroSvg++;
   const forma = 'M26 4H36Q50 30 64 4H74Q73 34 92 44V112H8V44Q27 34 26 4z';
@@ -1181,7 +1189,7 @@ const PISO_NO_ATAQUE = {
 function htmlPiso(quinteto, time, cabeEm = [], meu = false, curto = false) {
   const lugares = meu ? PISO_NO_ATAQUE[estado.ataque] : LUGAR_NO_PISO;
   const linhas = `<svg class="linhas" viewBox="0 0 300 312" preserveAspectRatio="none" aria-hidden="true"><path d="M100 0h100v128H100z" fill="${time.cores[0]}" opacity=".8"/><g fill="none" stroke="#fff" stroke-width="3"><path d="M100 0v128h100V0M100 128a50 44 0 0 0 100 0M24 0v62C40 236 260 236 276 62V0M100 312a50 44 0 0 1 100 0"/><path d="M4 4h292v304H4z"/></g></svg>`;
-  return linhas + POSICOES.map(([id, nome]) => {
+  return `${linhas}<span class="marca">${escudo(time)}</span>` + POSICOES.map(([id, nome]) => {
     const j = quinteto[id];
     const onde = `style="left:${lugares[id][0]}%;top:${lugares[id][1]}%"`;
     if (!j) return `<div class="vaga livre${cabeEm.includes(id) ? ' agora' : ''}" data-pos="${id}" ${onde}><span class="bola"></span><span class="nome">${nome}</span></div>`;
@@ -1787,7 +1795,9 @@ function prepararQuadra(p, jogo) {
       const { quinteto } = p.times.find((t) => t.id === id);
       return POSICOES.map(([pos], i) => ({ id, nome: quinteto[pos].nome, veste, dir, pos, x: 300 - dir * (40 + (i % 3) * 55), y: LUGARES[pos][1], alto: 0, fase: i * 1.7 }));
     });
-    $('quadra').innerHTML = `${CHAO}${tabela(50, 1)}${tabela(550, -1)}`;
+    // No centro da quadra vai o escudo de quem está olhando; no jogo dos outros, o do time da casa.
+    const casa = [jogo.a, jogo.b].includes(estado.voce) ? estado.voce : jogo.a;
+    $('quadra').innerHTML = `${CHAO}${escudoNoChao(timeDe(casa), 300, 238, 118, 88)}${tabela(50, 1)}${tabela(550, -1)}`;
     for (const b of quadra.bonecos) {
       b.poses = {};
       // Cada um olha quase sempre para o ataque do seu time; só correndo é que vira para o outro lado.
