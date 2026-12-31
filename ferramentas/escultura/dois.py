@@ -1,5 +1,5 @@
 import sys,time;from cabeca import *;from gente import GENTE
-A='/tmp/claude-0/s/570927941144/scratchpad/mh/'
+A='./'
 modo=sys.argv[1]
 for k in sys.argv[2:]:
     if modo=='grande': rosto(GENTE[k]);fotografar(f'{A}R-{k}.png',560,658,am=22)

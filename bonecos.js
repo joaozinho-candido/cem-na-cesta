@@ -77,7 +77,7 @@ Franz Wagner | 1 | franja d1 | loiro | -
 Max Strus | 2 | curto d2 cheio | castanho | cheia | #ffffff
 Alperen Şengün | 2 | lado d2 cheio | preto | cheia
 Scottie Barnes | 5 | twists | preto | rala
-Victor Wembanyama | 4 | black alto d1 baixo | castanho | cavanhaque
+Victor Wembanyama | 3 | black alto d1 baixo | castanho | cavanhaque
 Chet Holmgren | 1 | franja ondas d2 | preto | -
 Paolo Banchero | 3 | curto d2 cheio | preto | rala
 Jabari Smith Jr. | 4 | curto | preto | -
