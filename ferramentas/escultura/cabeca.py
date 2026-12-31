@@ -6,7 +6,7 @@ ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 g=lambda x,c,w:np.exp(-((x-c)/w)**2/2)
 hexa=lambda h:np.array([((int(h[i:i+2],16)/255+.055)/1.055)**2.4 for i in (1,3,5)])
 PELE={1:'#e3ad90',2:'#cf9670',3:'#b87e58',4:'#8f5a3b',5:'#6b4029',6:'#452a1d'}
-CAB={'preto':'#0b0908','castanho':'#432c1c','mel':'#6b4526','loiro':'#b08a4e','ruivo':'#7c3c1c','grisalho':'#6f6a65','platinado':'#d8cba8'}
+CAB={'preto':'#0b0908','castanho':'#4d3423','mel':'#6b4526','loiro':'#b08a4e','ruivo':'#7c3c1c','grisalho':'#6f6a65','platinado':'#d8cba8'}
 N=2
 BASE=subdiv(V[IDX],N);F4=cache['f'];BX,BY,BZ=BASE.T;AX=abs(BX)
 def peso(*ns):
@@ -22,7 +22,7 @@ def alvos(t):
     for n,w in t['forma'].items():
         a.update(lr(n,w)) if n.split('/')[0] in ('eyes','cheek','ears') else a.update({n:w})
     for k in ('eyes/eye-scale-incr','cheek/cheek-bones-incr'):
-        for n,w in lr(k,.45).items(): a[n]=a.get(n,0)+w
+        for n,w in lr(k,t.get('olhos',.45) if 'eye' in k else .3).items(): a[n]=a.get(n,0)+w
     e=t.get('expr','serio');u='expression/units/caucasian/'
     X={'serio':{'eyebrows-left-down':.25,'eyebrows-right-down':.25,'mouth-compression':.1,'eye-left-opened-up':.35,'eye-right-opened-up':.35},
        'bravo':{'eyebrows-left-down':.8,'eyebrows-right-down':.8,'mouth-depression':.25,'nose-left-elevation':.2,'nose-right-elevation':.2},
@@ -49,9 +49,9 @@ def ruido(p,s,seed=0):
 # ---- pele ----
 def fazPele(P,tom,t,sombraCab,sombraBarba,corCab):
     p=P;n=normais(p,F4)
-    c=np.tile(hexa(PELE[tom]),(len(p),1));esc=tom>=4
+    c=np.tile(hexa(t.get('pele',PELE[tom])),(len(p),1));esc=tom>=4
     verm=.55*g(AX,0,.10)*g(BY,6.93,.10)*(BZ>1.3)+.45*g(AX,.42,.14)*g(BY,6.95,.14)*(BZ>.9)+.6*((AX>.77)&(BY>6.8)&(BY<7.4)&(BZ<.75)).astype(float)+.25*g(AX,0,.2)*g(BY,6.3,.12)
-    c*=1+verm[:,None]*(np.array([.10,-.10,-.10]) if esc else np.array([.10,-.20,-.17]))
+    verm=verm*t.get('corado',1);c*=1+verm[:,None]*(np.array([.10,-.10,-.10]) if esc else np.array([.10,-.20,-.17]))
     olheira=g(AX,.31,.13)*g(BY,7.20,.09)*(BZ>1);c*=1-olheira[:,None]*np.array([.12,.20,.16])
     c*=1+.05*ruido(BASE,9,3)[:,None]+.035*ruido(BASE,31,4)[:,None]
     lab=hexa(t.get('corLabio') or {1:'#b8685e',2:'#a85e50',3:'#99584a',4:'#7d4940',5:'#643a33',6:'#4a2a28'}[tom])
@@ -145,10 +145,10 @@ def mBarba(tipo,b=None):
     m=np.maximum(corpo*pesc,np.maximum(bigode,mosca*.9))*(z>.45)
     if tipo=='cavanhaque': m=m*ss(.44,.36,a)
     return m*np.where((a>.80)&(y>6.86)&(z<.66),0,1)
-def agrupar(H,O,r,qt,aperta,solto=.0,passa=None):
+def agrupar(H,O,r,qt,aperta,comp=None):
     """Junta fios vizinhos em mechas: as pontas se aproximam da mecha."""
     q,k,_=O.shape;c=H.rng.choice(q,qt,replace=False);_,j=cKDTree(r[c]).query(r);t=np.linspace(0,1,k)[None,:,None];guia=O[c][j]
-    f=aperta*t**1.1*H.rng.uniform(.6,1.1,(q,1,1));return O*(1-f)+guia*f,j
+    f=(1 if comp is None else ss(.02,.075,comp)[:,None,None])*aperta*t**1.1*H.rng.uniform(.6,1.1,(q,1,1));return O*(1-f)+guia*f,j
 def faixa(P,cor,cima=7.93,baixo=7.60,inc=.17):
     bv=BVHTree.FromPolygons(P.tolist(),F4.tolist());nu,nv=200,18;pts=[]
     for j in range(nv):
@@ -164,8 +164,21 @@ _ol=sorted({i for s in 'lr' for f in G[f'helper-{s}-eye'] for i,_ in f});_nu=sor
 def alinhar(Q):
     # os alvos mexem na altura do corpo: volta a cabeça para o lugar e o tamanho da original
     alt=lambda A:A[IDX][:,1].max()-A[_nu][:,1].mean();e=alt(V)/alt(Q);Q=Q*e;return Q+(V[_ol].mean(0)-Q[_ol].mean(0))*np.array([0,1,1])
+def moldar(Q,m):
+    # o formato da cabeça: largura em cada altura (queixo, mandíbula, bochecha, têmpora, topo), alongamento e nariz
+    if not m: return Q
+    Q=Q.copy();y=V[:,1];w=np.interp(y,[6.0,6.25,6.55,6.95,7.40,7.85,8.45],[1,m.get('queixo',1),m.get('mandibula',1),m.get('bochecha',1),m.get('olhos',1),m.get('testa',1),m.get('topo',1)])
+    Q[:,0]*=w;c=7.28;a=m.get('longo',1);baixo=np.minimum(y-c,0);Q[:,1]+=np.maximum(baixo,-1.08)*(a-1)+np.maximum(y-c,0)*(m.get('alto',1)-1)
+    x=V[:,0];z=V[:,2];nz=np.exp(-(x/.24)**4)*ss(6.76,6.88,y)*ss(7.42,7.15,y)*ss(1.42,1.60,z);n=m.get('nariz',(1,1,0))
+    Q[:,0]*=1+nz*(n[0]-1);Q[:,2]+=nz*(n[1]-1)*.32;Q[:,1]-=nz*n[2]
+    bo=np.exp(-(x/.42)**4-((y-6.655)/.17)**4)*(z>1.1);b=m.get('boca',(1,1));Q[:,0]*=1+bo*(b[0]-1);Q[:,2]+=bo*(b[1]-1)*.2
+    return Q
+def argola(Pt):
+    # brinco na orelha
+    i=IDX[np.argmin(np.linalg.norm(V[IDX]-np.array([-.82,6.90,.52]),axis=1))];p=Pt[i]
+    bpy.ops.mesh.primitive_torus_add(major_radius=.062,minor_radius=.013,major_segments=48,minor_segments=16,location=tuple(conv(p+np.array([.03,.0,.03]))),rotation=(math.pi/2,0,.35));o=bpy.context.object;o.data.shade_smooth();mt,b=mat('ouro',hexa('#d9a83c'),Metallic=1.,Roughness=.18);o.data.materials.append(mt)
 def rosto(t):
-    cen();Pt=alinhar(soma(alvos(t)));P=subdiv(Pt[IDX],N);n=normais(P,F4);tom=t['tom'];cc=t.get('cor','preto');K=hexa(CAB[cc]);sem=t.get('semente',5);H=Pelos(P,n,sem);corte=t.get('corte','careca');hl=t.get('linha',{})
+    cen();Pt=moldar(alinhar(soma(alvos(t))),t.get('molde'));P=subdiv(Pt[IDX],N);n=normais(P,F4);tom=t['tom'];cc=t.get('cor','preto');K=hexa(CAB[cc]);sem=t.get('semente',5);H=Pelos(P,n,sem);corte=t.get('corte','careca');hl=t.get('linha',{})
     mc=mCouro(**hl);dentro=mCouro(**{**hl,'mole':.20});barba=t.get('barba','-');mb=mBarba(barba) if barba!='-' else BY*0
     deg=t.get('deg',1);fz=lambda y,z:ss(*[(6.2,6.9),(6.95,7.60),(7.10,7.80),(7.30,7.98)][deg],y+.10*ss(.3,-.2,z))
     ff=fz(BY,BZ);d_cab={'careca':.16 if t.get('sombra') else 0,'curto':.72,'crespo':.72,'black':.75,'liso':.6,'longo':.5}[corte];db={'-':0,'rala':.30,'curta':.42,'cheia':.55,'barbao':.7,'cavanhaque':.4,'bigode':.35}[barba]
@@ -181,7 +194,7 @@ def rosto(t):
             if t.get('faixa'): comp=np.where((b[:,1]>7.40)&(b[:,1]<7.99),.012,comp)
             O=H.crescer(r,nn,comp,nn+cima*topo[:,None]*.6,passos=16 if corte!='curto' else 7,cachoR=0,desvio=.16,colide=False)
             if corte!='curto':
-                O,mec=agrupar(H,O,r,3600 if corte=='crespo' else 4200,.62)
+                O,mec=agrupar(H,O,r,3600 if corte=='crespo' else 4200,.62,comp)
                 k=O.shape[1];tt=np.linspace(0,1,k)[None,:];rm=np.random.default_rng(3);fa=rm.uniform(0,6.28,mec.max()+1)[mec][:,None];vo=rm.uniform(.8,1.25,mec.max()+1)[mec][:,None]
                 e1=np.cross(nn,np.array([.3,1,.2]));e1/=np.linalg.norm(e1,axis=1,keepdims=True)+1e-9;e2=np.cross(nn,e1);amp=(.020 if corte=='crespo' else .026)*np.minimum(1,tt*2.2)*R.uniform(.7,1.25,(q,1))*np.minimum(1,comp[:,None]/.045);v=vo*tt*comp[:,None]*62+fa+R.normal(0,.35,(q,1))
                 O=O+e1[:,None]*(np.cos(v)*amp)[...,None]+e2[:,None]*(np.sin(v)*amp)[...,None]
@@ -189,7 +202,7 @@ def rosto(t):
         elif corte in('curto','crespo','black','liso'):
             pa=np.array(t.get('pente',(.15,.10,.75)));lat=np.stack([b[:,0]*.25,-1+0*topo,-.30+0*topo],1);fl=pa*topo[:,None]+lat*(1-topo[:,None])
             comp=(.022+(L-.022)*f*(.45+.55*den)*(.45+.55*topo))*R.uniform(.72,1.1,q);O=H.crescer(r,nn,comp,nn*t.get('volume',.55)+fl,passos=9,grav=.06,chao=.012,desvio=.10,colide=corte=='liso')
-            O,mec=agrupar(H,O,r,2600,.45);raio=.0032
+            O,mec=agrupar(H,O,r,2600,.45,comp);raio=.0032
         else:
             lado=t.get('risca',.12);s_=np.sign(b[:,0]-lado);fl=np.stack([s_*(.60+.25*topo),-.55+.35*topo,-.45+.15*topo],1);comp=L*R.uniform(.80,1.0,q)*(1-.16*ss(.2,.9,b[:,2]))
             O=H.crescer(r,nn,comp,nn*.55+fl,passos=30,grav=lambda k:np.array([0,-2.6,0])+np.stack([-s_*.5*(k>.42),0*s_,-.55*(k<.35)+0*s_],1),chao=.05+.09*R.random(q),desvio=.03,rostoLivre=(lado,))
@@ -199,10 +212,11 @@ def rosto(t):
             desl=(O[jj]*w[...,None,None]).sum(1);base=(gr[jj]*w[...,None]).sum(1);ap=1-.62*tt[0]**.8;prop=O[mec]-gr[mec][:,None];mist=desl-base[:,None];mx=(tt[0]**.7*.75)[None,:,None]
             O=r[:,None]+mist*(1-mx)+(prop+(gr[mec]-r)[:,None]*(1-ap)[None,:,None])*mx+R.normal(0,.016,(q,1,3))*tt[...,None]
             corta=R.uniform(.86,1,q);idx=tt*corta[:,None]*29;i0=np.floor(idx).astype(int).clip(0,28);u=(idx-i0)[...,None];ar=np.arange(q)[:,None];O=O[ar,i0]*(1-u)+O[ar,i0+1]*u;raio=.0036
+            fica=~((O[:,:,1]<7.62)&(O[:,:,1]>6.1)&(abs(O[:,:,0])<.60)&(O[:,:,2]>.95)).any(1);O=O[fica];mec=mec[fica]
         fios('cabelo',O,K,raio,rug=.42 if crespo else .30,var=.18,sem=sem,mecha=mec,tomM=.38 if corte=='longo' else .28)
     if barba!='-':
         L,q={'rala':(.022,17000),'curta':(.038,34000),'cheia':(.090,62000),'barbao':(.60,80000),'cavanhaque':(.05,17000),'bigode':(.05,8000)}[barba];r,nn,b=H.raizes(q,mb);a=abs(b[:,0]);y=b[:,1];big=(y>6.60)&(a<.36);queixo=ss(6.62,6.30,y)*ss(.80,.25,a);cost=ss(6.75,7.0,y)
-        L=np.where(big,min(L,.055),L*(.40+.60*queixo)*(1-.55*cost))*R.uniform(.7,1.1,q);sg=np.sign(b[:,0])
+        L=np.where(big,min(L*t.get('compBarba',1),.055),t.get('compBarba',1)*L*(.40+.60*queixo)*(1-.55*cost))*R.uniform(.7,1.1,q);sg=np.sign(b[:,0])
         fl=np.where(big[:,None],np.stack([sg*(.35+a),-.8+0*a,.1+0*a],1),np.stack([-sg*.12*ss(.3,.8,a),-1+0*a,.30+0*a],1))
         O=H.crescer(r,nn,L,nn*(.75 if crespo else .5)+fl*.75,passos=9 if barba!='barbao' else 18,desvio=.16,grav=.15 if barba=='barbao' else 0,colide=False);O,mb_=agrupar(H,O,r,q//11,.34)
         if crespo:
@@ -217,6 +231,7 @@ def rosto(t):
             fs=G[f'helper-{l}-eyelashes-{k}'];i=np.array(sorted({i for f in fs for i,_ in f}));q=Pt[i];d,j=H.kd.query(q);perto=i[d<np.quantile(d,.45)];w=Pt[perto];w=w[np.argsort(w[:,0])];u=np.sort(R.uniform(0,len(w)-1,70 if k=='2' else 30));z=np.floor(u).astype(int).clip(0,len(w)-2);p0=w[z]+(w[z+1]-w[z])*(u-z)[:,None];ce=w.mean(0)
             dr=np.stack([(p0[:,0]-ce[0])*2.2,np.full(len(p0),.15*sinal),np.full(len(p0),1.)],1);comp_=comp*(1.35 if t.get('fem') else 1);tt=np.linspace(0,1,6);O=p0[:,None]+dr[:,None]*comp_*tt[None,:,None];O[:,:,1]+=sinal*.05*(tt**2)*(1.4 if t.get('fem') else 1);fios('cil',O,hexa('#0a0706'),.0024,ponta=.1)
     if t.get('faixa'): faixa(P,t['faixa'])
+    if t.get('brinco'): argola(Pt)
 def fotografar(arq,larg=400,alt=470,am=14,th=1,az=-18,escala=3.1,alvo_=(0,-.45,7.12)):
     motor(am,th);camera(larg,alt,alvo_,16,escala,az,3)
     luz((-4.5,-7,11.5),760,2.4,(1,.93,.84));luz((5,-7,7.5),90,5,(.82,.9,1));luz((4,5,10.5),620,2.5,(.9,.95,1));luz((-5,4,8),200,2.5,(1,.85,.7))
