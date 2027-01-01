@@ -398,6 +398,12 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
 .placarzao #pronto { margin-top: 14px; }
 .arena::after { content: 'Câmera lenta'; position: absolute; inset: 0; z-index: 1; display: flex; align-items: flex-end; padding: 8px 14px; font: 800 22px/1 var(--t); color: #fff; text-shadow: 0 2px 0 var(--tinta); pointer-events: none; opacity: 0; transition: opacity .25s; background: radial-gradient(ellipse 62% 78% at 50% 45%, transparent 55%, rgb(18 11 7 / .72)); }
 .arena.lenta::after { opacity: 1; }
+#apertado { position: absolute; inset: 0; z-index: 2; display: grid; align-items: end; pointer-events: none; overflow: hidden; }
+#apertado > div { display: flex; align-items: center; justify-content: center; gap: 4px 18px; flex-wrap: wrap; margin: 0 -20px 16%; padding: 8px 24px; transform: rotate(-3deg); color: #fff; background: repeating-linear-gradient(115deg, #c01f10 0 22px, #a3170a 22px 44px); border: solid #ffd257; border-width: 4px 0; animation: passar-faixa 1.9s both; }
+#apertado b { font: 800 clamp(30px, 6vw, 52px)/1 var(--t); color: #ffd257; }
+#apertado span { font: 800 clamp(18px, 3vw, 26px)/1 var(--t); }
+@keyframes passar-faixa { 0% { transform: translateX(-110%) rotate(-3deg); } 14%, 78% { transform: rotate(-3deg); opacity: 1; } 100% { transform: translateX(110%) rotate(-3deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #apertado { display: none; } }
 #anuncio { z-index: 2; position: absolute; left: 50%; top: 8px; transform: translateX(-50%); pointer-events: none; width: max-content; max-width: calc(100% - 16px); }
 #anuncio > div { display: flex; align-items: center; gap: 12px; background: var(--tinta); color: #fff; border: 2px solid var(--bola); border-radius: 12px; padding: 6px 14px 6px 6px; line-height: 1.05; animation: anuncio var(--dura, 1.2s) both; }
 #anuncio .retrato { width: 48px; height: 58px; border-radius: 8px; flex: none; }
@@ -813,7 +819,7 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
   <div class="tres-partes" id="partes">
     <div class="meio">
       <section class="placarzao quadra"><div id="painel"></div>
-        <div class="arena" id="arena"><div id="filme"><svg id="quadra" viewBox="0 52 600 278" role="img" aria-label="Quadra com os dois quintetos jogando"></svg><canvas id="gente" width="1800" height="834" aria-hidden="true"></canvas></div><div id="anuncio" aria-hidden="true"></div><canvas id="cinema" aria-hidden="true" hidden></canvas></div>
+        <div class="arena" id="arena"><div id="filme"><svg id="quadra" viewBox="0 52 600 278" role="img" aria-label="Quadra com os dois quintetos jogando"></svg><canvas id="gente" width="1800" height="834" aria-hidden="true"></canvas></div><div id="apertado" aria-hidden="true"></div><div id="anuncio" aria-hidden="true"></div><canvas id="cinema" aria-hidden="true" hidden></canvas></div>
         <button id="mira" type="button" hidden><b></b><span class="barra"><i></i></span></button>
         <button class="botao" id="pronto" type="button">Estou pronto</button></section>
       <section id="duelo-numeros" class="comparacao"></section>
@@ -2514,6 +2520,8 @@ const SONS = {
     nota(784, t + 0.5, 0.25); nota(1047, t + 0.6, 0.35);
     if (caro) for (let i = 0; i < 12; i++) nota(1700 + (i * 377) % 1300, t + 0.45 + i * 0.09, 0.08, 'triangle', 0.07);
   },
+  sirene: () => { for (const f of [311, 313, 156]) nota(f, 0, 0.7, 'sawtooth', 0.09); },
+  explosao: () => { chiado(0, 2.2, 1100, 0.3); chiado(0.15, 1.8, 2400, 0.16); [523, 659, 784, 1047].forEach((f, i) => nota(f, 0.1 + i * 0.1, 0.5, 'triangle', 0.16)); },
   coracao: () => { for (const t of [0, 0.22, 0.85, 1.07]) nota(62, t, 0.16, 'sine', 0.55, 42); },
   vendido: () => { for (const t of [0, 0.17]) { nota(170, t, 0.14, 'sine', 0.5, 70); chiado(t, 0.05, 1800, 0.5); } nota(784, 0.36, 0.25); nota(1047, 0.46, 0.35); },
   sobrou: () => { nota(330, 0, 0.18, 'triangle', 0.2, 290); nota(247, 0.19, 0.35, 'triangle', 0.2, 185); },
@@ -2639,6 +2647,8 @@ function prepararQuadra(p, jogo) {
       vestirBoneco(b);
     }
     quadra.lances = [];
+    quadra.apertou = false;
+    $('apertado').innerHTML = '';
     $('anuncio').innerHTML = '';
     quadra.cena = null;
     quadra.n = jogo.jogada?.n;
@@ -2666,9 +2676,14 @@ function prepararQuadra(p, jogo) {
   if (jogo.jogada && jogo.jogada.n !== quadra.n) {
     if (quadra.cena?.depois) mudarPlacar(quadra.cena.depois);
     quadra.n = jogo.jogada.n;
-    const { craque } = jogo.jogada, especial = craque && p.velocidade <= 2;
-    quadra.cena = montarCena(jogo.jogada, agora, (craque && !especial ? 1400 : jogo.jogada.dura || 1400) / p.velocidade);
-    if (especial) prepararCraque(quadra.cena);
+    const { craque, decide } = jogo.jogada, especial = (craque || decide) && p.velocidade <= 2;
+    if (jogo.jogada.lento && !quadra.apertou && !decide) {
+      quadra.apertou = true;
+      $('apertado').innerHTML = `<div><b>CLUTCH TIME!</b><span>Jogo apertado: ${quadra.placar.pa} x ${quadra.placar.pb}</span></div>`;
+      tocar('sirene');
+    }
+    quadra.cena = montarCena(jogo.jogada, agora, ((craque || decide) && !especial ? 1400 : jogo.jogada.dura || 1400) / p.velocidade);
+    if (especial) (decide ? prepararFinal : prepararCraque)(quadra.cena);
   }
 }
 
@@ -3092,7 +3107,7 @@ function desacelerar(u) {
 function moverQuadra(agora, dt) {
   const { cena } = quadra;
   let t = cena ? (agora - cena.inicio) / cena.duracao : 0, compasso = cena ? cena.duracao : 1400;
-  const lento = !!cena?.jogada.lento && !cena.jogada.craque && !PARADO.matches;
+  const lento = !!cena?.jogada.lento && !cena.jogada.craque && !cena.craque?.pronto && !PARADO.matches;
   if (lento) { let v; [t, v] = desacelerar(t); compasso /= v; }
   const freio = lento && t > 0.43 && t < 0.84;
   $('arena').classList.toggle('lenta', freio);
@@ -3215,7 +3230,7 @@ function moverQuadra(agora, dt) {
 
 // ---- Lance de craque ----
 // Três partes: apresentação, a jogada em câmera lenta e a comemoração. GOLPE é quando a bola cai (ou o toco acontece).
-const PARTES = { ouro: [0.15, 0.62], prata: [0, 0.68], comum: [0, 0.9] }; // quando a jogada começa e o GOLPE
+const PARTES = { final: [0.17, 0.68], ouro: [0.15, 0.62], prata: [0, 0.68], comum: [0, 0.9] }; // quando a jogada começa e o GOLPE
 const COMEMORA = { frio: ['frio', 'frio', 900, 0], relogio: ['relogio', 'relogio2', 260, 0], cozinha: ['cozinha', 'cozinha2', 300, 0], bebe: ['bebe', 'bebe2', 520, 0], pequeno: ['pequeno', 'pequeno2', 380, 0], negar: ['negar', 'negar2', 230, 0], orelha: ['orelha', 'dedo', 1700, 0], dormir: ['dormir', 'dormir', 900, 0], forte: ['forte', 'bracos', 1500, 0], silencio: ['bracos', 'empurra', 620, 0], ombros: ['ombros', 'espera', 1300, 0], aviao: ['aviao', 'aviao', 700, 4], dedo: ['dedo', 'dedo', 800, 3], peito: ['peito', 'forte', 420, 0], testa: ['testa', 'dedo', 1400, 0], danca: ['vibra', 'vibra2', 360, 5], festa: ['bracos', 'vibra', 520, 12] };
 const PAPEIS = Array.from({ length: 46 }, (_, i) => [(i * 0.618) % 1, (i * 0.377) % 1, 0.5 + (i * 0.233) % 0.8]);
 // Cada lance tem vários jeitos, e eles se revezam para a animação não repetir. 'espelha' carrega o boneco virado.
@@ -3269,6 +3284,7 @@ function pintarCraque(c, u, agora) {
   x.setTransform(largura / L, 0, 0, altura / A, 0, 0);
   x.imageSmoothingQuality = 'high';
   x.fillStyle = '#120b07'; x.fillRect(0, 0, L, A);
+  if (c.nivel === 'final') { pintarFinal(x, c, u, L, A, agora); x.fillStyle = '#000'; x.fillRect(0, 0, L, 11); x.fillRect(0, A - 11, L, 11); return; }
   const [ABRE, GOLPE] = PARTES[c.nivel], jogando = c.nivel === 'comum' || (u >= ABRE && u < GOLPE + 0.03);
   if (jogando) pintarJogada(x, c, trecho(u, ABRE, GOLPE), L, A, agora);
   else pintarPalco(x, c, u, L, A, agora);
@@ -3284,6 +3300,92 @@ function pintarCraque(c, u, agora) {
     }
   }
   x.fillStyle = '#000'; x.fillRect(0, 0, L, 9); x.fillRect(0, A - 9, L, 9);
+}
+
+// ---- A bola do jogo ----
+// Só na última cesta de um jogo apertado, quando ela é de quem ganhou: o rosto, o arremesso com o relógio zerando e a festa.
+function prepararFinal(cena) {
+  const { jogada, autor, marca } = cena;
+  if (!marca || !autor) return;
+  const final = cena.depois, casa = autor.dir > 0;
+  const c = { nome: autor.nome, nivel: 'final', veste: autor.veste, dir: 1, antes: `${final.pa - (casa ? jogada.pontos : 0)} x ${final.pb - (casa ? 0 : jogada.pontos)}`, placar: `${final.pa} x ${final.pb}`, titulo: jogada.vitoria ? 'CESTA DA VITÓRIA!' : 'MATOU O JOGO!',
+    lance: jogada.enterrada ? 'enterrada' : jogada.deTres ? 'tres' : 'arremesso', jeito: jogada.enterrada ? 'crava' : 'estouro', feitos: {} };
+  cena.craque = c;
+  const amigos = quadra.bonecos.filter((b) => b.id === autor.id && b !== autor).slice(0, 4);
+  Promise.all([montarPecas(c.nome, c.veste, false, 'lado', 1), montarPecas(c.nome, c.veste, false, 'frente', 1), montarPecas(c.nome, c.veste, false, 'frente', 1, true), montarPecas(marca.nome, marca.veste, true, 'lado', 1),
+    ...amigos.map((b) => montarPecas(b.nome, b.veste, false, 'frente', 0.5, true))]).then(([lado, serio, frente, rival, ...time]) => {
+    const t = (performance.now() - cena.inicio) / cena.duracao;
+    if (!lado || !serio || !frente || t > 0.3 || quadra.cena !== cena) return;
+    Object.assign(c, { lado, serio, frente, rival, time: time.filter(Boolean), t0: Math.max(0, t), pronto: true });
+  });
+}
+function letreiro(x, texto, cx, y, tamanho, cor, vao) {
+  const fonte = (px) => { x.font = `800 ${px}px "Barlow Condensed", "Arial Narrow", Arial, sans-serif`; };
+  fonte(tamanho);
+  const px = tamanho * Math.min(1, vao / x.measureText(texto).width);
+  fonte(px);
+  x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = px * 0.2; x.strokeStyle = '#1d130d'; x.fillStyle = cor;
+  x.strokeText(texto, cx, y); x.fillText(texto, cx, y);
+}
+function pintarFinal(x, c, u, L, A, agora) {
+  const [ABRE, GOLPE] = PARTES.final, [a, b] = c.veste.cores;
+  const som = (nome, quando) => { if (u >= quando && !c.feitos[nome + quando]) { c.feitos[nome + quando] = true; tocar(nome); } };
+  const bate = Math.max(0, Math.sin(agora / 1000 * 2 * Math.PI * 1.15)) ** 6; // o coração
+  som('coracao', 0); som('coracao', 0.24); som('coracao', 0.44);
+  if (u < ABRE) {
+    // O rosto de quem vai decidir, no escuro.
+    const q = u / ABRE, px = L * 0.27, escala = 128 + q * 26 + bate * 4;
+    const luz = x.createRadialGradient(px, A * 0.45, 10, px, A * 0.45, L * 0.6);
+    luz.addColorStop(0, '#8f1a0c'); luz.addColorStop(0.5, '#3a0b06'); luz.addColorStop(1, '#0b0504');
+    x.fillStyle = luz; x.fillRect(0, 0, L, A);
+    const ossos = OSSOS.segura.slice();
+    ossos[42] += Math.sin(agora / 260) * 0.02;
+    desenharOssos(x, c.serio, ossos, { x: px, y: A * 0.55 + escala * 3.05, escala, dir: 1 });
+    const tx = L * 0.72, vao = L * 0.48, resta = Math.max(1.4, 5 - q * 3.6);
+    letreiro(x, 'ÚLTIMA BOLA', tx, A * 0.27, 40, '#fff', vao);
+    letreiro(x, resta.toFixed(1).replace('.', ','), tx, A * 0.64, 104 + bate * 14, '#ff3b1f', vao);
+    letreiro(x, c.antes, tx, A * 0.84, 38, '#ffd257', vao);
+  } else if (u < GOLPE) {
+    // A bola sai da mão e o tempo quase para.
+    const q = trecho(u, ABRE, GOLPE), tempo = q < 0.36 ? q / 0.36 * 0.5 : 0.5 + (q - 0.36) / 0.64 * 0.5;
+    pintarJogada(x, c, tempo, L, A, agora);
+    if (c.lance !== 'enterrada') som('sirene', ABRE + (GOLPE - ABRE) * (0.36 + 0.06 / 0.5 * 0.64));
+    const sombra = x.createRadialGradient(L / 2, A * 0.5, A * 0.35, L / 2, A * 0.5, L * 0.62);
+    sombra.addColorStop(0, 'rgb(11 5 4 / 0)'); sombra.addColorStop(1, `rgb(${40 + bate * 90} 5 4 / .88)`);
+    x.fillStyle = sombra; x.fillRect(0, 0, L, A);
+    letreiro(x, c.nome, L / 2, A - 22, 28, '#fff', L * 0.8);
+  } else {
+    // A arena explode.
+    som('explosao', GOLPE);
+    const q = trecho(u, GOLPE, 1), desde = (u - GOLPE) * 7000;
+    const claro = [a, b].find((h) => parseInt(h.slice(1, 3), 16) + parseInt(h.slice(3, 5), 16) + parseInt(h.slice(5, 7), 16) < 560) || a;
+    x.fillStyle = claro; x.fillRect(0, 0, L, A);
+    x.fillStyle = 'rgb(255 244 205 / .22)';
+    for (let i = 0; i < 14; i++) { const g = i * Math.PI / 7 + agora / 1800; x.beginPath(); x.moveTo(L / 2, A * 0.62); x.arc(L / 2, A * 0.62, L, g, g + 0.2); x.fill(); }
+    for (let i = 0; i < 5; i++) { // fogos
+      const f = ((desde / 1000 + i * 0.37) % 1.5) / 1.5, cx = L * (0.08 + (i * 0.618 % 1) * 0.84), cy = A * (0.16 + (i * 0.377 % 1) * 0.3);
+      x.fillStyle = ['#ffd257', '#fff', '#ff8a3c'][i % 3]; x.globalAlpha = Math.max(0, 1 - f * 1.2);
+      for (let k = 0; k < 14; k++) { const g = k * Math.PI / 7, d = 62 * (1 - (1 - f) ** 3); x.beginPath(); x.arc(cx + Math.cos(g) * d, cy + Math.sin(g) * d + f * f * 26, 3.4 * (1 - f * 0.6), 0, 7); x.fill(); }
+      x.globalAlpha = 1;
+    }
+    // Os companheiros chegam correndo para abraçar o herói.
+    const chegou = suave(Math.min(1, q / 0.28)), vao = Math.min(74, L / 6.4);
+    c.time.forEach((pecas, i) => {
+      const lado = i % 2 ? 1 : -1, longe = (1 + (i >> 1)) * vao, pulo = Math.abs(Math.sin(agora / 170 + i * 1.3)) * 20;
+      desenharOssos(x, pecas, misturar(OSSOS.bracos, OSSOS[i % 2 ? 'vibra' : 'vibra2'], (1 + Math.sin(agora / 210 + i)) / 2), { x: L / 2 + lado * (longe + (1 - chegou) * L * 0.6), y: A + 6 - pulo + (i >> 1) * -6, escala: 47 - (i >> 1) * 4, dir: 1 });
+    });
+    desenharOssos(x, c.frente, misturar(OSSOS.vibra, OSSOS.bracos, (1 + Math.sin(agora / 240)) / 2), { x: L / 2, y: A + 14 - Math.abs(Math.sin(agora / 190)) * 24, escala: 56, dir: 1 });
+    for (const [i, [px, s, v]] of PAPEIS.entries()) {
+      const y = ((s + agora / 2000 * v) % 1) * (A + 20) - 10;
+      x.save(); x.translate(px * L + Math.sin(agora / 300 + i) * 7, y); x.rotate(agora / 240 + i);
+      x.fillStyle = [a, b, '#ffd257', '#fff'][i % 4]; x.fillRect(-4, -2.5, 8, 5); x.restore();
+    }
+    const entra = 1 + (1 - suave(Math.min(1, q / 0.1))) * 1.2;
+    letreiro(x, c.titulo, L / 2, 52, 46 * entra, '#ffd257', L * 0.92);
+    letreiro(x, `${c.nome}   ${c.placar}`, L / 2, A - 20, 32, '#fff', L * 0.92);
+  }
+  const clarao = Math.max(1 - Math.abs(u - ABRE) / 0.02, 1 - Math.abs(u - GOLPE) / 0.03, 0);
+  if (clarao) { x.fillStyle = `rgb(255 250 235 / ${clarao * 0.9})`; x.fillRect(0, 0, L, A); }
 }
 
 // O jogador de frente, com holofotes: serve para a apresentação e para a comemoração.

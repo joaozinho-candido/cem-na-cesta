@@ -52,6 +52,7 @@ const LANCE_DE_CRAQUE_MS = 5200; // a animação especial de um jogador dourado;
 const TAMANHO_DO_LANCE = { ouro: 1, prata: 0.75, comum: 0.5 };
 const CHANCE_DOS_OUTROS = 0.25;
 const LANCE_LENTO_MS = 3400; // finalzinho de jogo apertado: a quadra mostra em câmera lenta
+const BOLA_DO_JOGO_MS = 7000; // a cena da cesta que decide um jogo apertado
 const LANCES_LENTOS = 2; // só os últimos lances do 4º quarto
 const JOGO_APERTADO = 4; // diferença máxima de pontos
 const LANCES_ENTRE_CRAQUES = 6;
@@ -303,7 +304,10 @@ class Campeonato {
     jogada.lento = true;
     jogada.dura = jogada.craque ? jogada.dura * 1.25 : LANCE_LENTO_MS;
     const margem = jogo.pa - jogo.pb, venceu = margem > 0 ? jogo.a : jogo.b;
-    jogada.vitoria = !!jogada.ultima && margem !== 0 && jogada.id === venceu && jogada.pontos >= Math.abs(margem);
+    // A última cesta foi de quem ganhou: ou ela virou o jogo, ou garantiu a vitória.
+    jogada.decide = !!jogada.ultima && margem !== 0 && jogada.id === venceu;
+    jogada.vitoria = jogada.decide && jogada.pontos >= Math.abs(margem);
+    if (jogada.decide) jogada.dura = BOLA_DO_JOGO_MS;
   }
 
   escolherJogada(jogo, jogadas, ultima) {
