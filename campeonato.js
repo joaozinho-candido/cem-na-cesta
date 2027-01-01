@@ -307,7 +307,14 @@ class Campeonato {
     // A última cesta foi de quem ganhou: ou ela virou o jogo, ou garantiu a vitória.
     jogada.decide = !!jogada.ultima && margem !== 0 && jogada.id === venceu;
     jogada.vitoria = jogada.decide && jogada.pontos >= Math.abs(margem);
-    if (jogada.decide) jogada.dura = BOLA_DO_JOGO_MS;
+    if (jogada.decide || jogada.perdeu) jogada.dura = BOLA_DO_JOGO_MS;
+  }
+
+  ultimaChance(jogo, jogadas) {
+    const perde = jogo.pa < jogo.pb ? jogo.a : jogo.b, falta = Math.abs(jogo.pa - jogo.pb);
+    const i = jogadas.findLastIndex((j) => j.id === perde), j = jogadas[i];
+    if (!falta || j.pontos || j.falta || j.roubo || (j.deTres ? 3 : 2) < falta) return null;
+    return jogadas.slice(i + 1).some((x) => x.pontos) ? null : j;
   }
 
   escolherJogada(jogo, jogadas, ultima) {
@@ -322,6 +329,9 @@ class Campeonato {
     }
     const bola = jogadas.filter((j) => !j.falta);
     if (!bola.length) return;
+    // Quem estava perdendo teve a última chance de empatar ou virar e errou.
+    const errou = ultima && this.ultimaChance(jogo, jogadas);
+    if (errou) { jogo.jogada = { ...errou, perdeu: true, n: (jogo.jogada?.n || 0) + 1 }; return; }
     // Na última bola de um jogo apertado, mostra a última cesta de verdade.
     const final = ultima && bola.findLast((j) => j.pontos);
     if (final) { jogo.jogada = { ...final, ultima: jogadas.findLast((j) => j.pontos) === final, n: (jogo.jogada?.n || 0) + 1 }; return; }
