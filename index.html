@@ -1361,6 +1361,25 @@ for (const [nome, perto, longe, resto] of [
   ['dedo', [[.55, 2.26, .02], [.70, 2.74, .10], [.66, 3.24, .16], [0, 1, 0]], [...ABERTO, [.58, 1.62, .18], [-.6, -.5, .2]], { inc: -.05, cab: -.14 }],
   ['peito', [[.57, 2.12, .06], [.94, 1.84, .28], [.44, 1.96, .56], [-.9, .2, 0]], [...ABERTO, [1.14, 1.50, .24], [.1, -.8, .3]], { inc: -.04, cab: -.06 }],
   ['testa', [[.57, 2.20, .04], [1.02, 2.36, .14], [.60, 2.66, .26], [-.7, .5, 0]], [...ABERTO, [.58, 1.62, .18], [-.6, -.5, .2]], { inc: -.02, cab: -.02 }],
+  // Abraçado, tremendo de frio.
+  ['frio', [[.55, 2.16, .08], [.74, 1.78, .38], [.26, 1.92, .60], [-.8, .5, 0]], [[.55, 2.16, .08], [.74, 1.74, .36], [.26, 1.78, .58], [-.8, .5, 0]], { inc: .10, cab: .10 }],
+  // Aponta para o relógio no pulso.
+  ['relogio', [[.56, 2.14, .08], [.78, 1.80, .42], [.30, 1.96, .62], [-.7, -.6, 0]], [[.56, 2.16, .08], [.80, 2.00, .46], [.32, 2.16, .62], [-1, .1, 0]], { inc: .02, cab: .08 }],
+  ['relogio2', [[.56, 2.14, .08], [.78, 1.84, .42], [.26, 2.08, .62], [-.7, -.6, 0]], [[.56, 2.16, .08], [.80, 2.00, .46], [.32, 2.16, .62], [-1, .1, 0]], { inc: .05, cab: .12 }],
+  // Mexe a panela.
+  ['cozinha', [[.56, 2.14, .08], [.92, 1.90, .36], [.58, 1.96, .74], [-.5, -.7, .2]], [[.56, 2.08, .08], [.76, 1.68, .34], [.28, 1.62, .60], [-.8, .2, 0]], { inc: .06, cab: .08 }],
+  ['cozinha2', [[.56, 2.14, .08], [.78, 1.88, .44], [.28, 2.02, .66], [-.5, -.7, .2]], [[.56, 2.08, .08], [.76, 1.68, .34], [.28, 1.62, .60], [-.8, .2, 0]], { inc: .06, cab: .02 }],
+  // Embala o neném nos braços.
+  ['bebe', [[.56, 2.10, .08], [.84, 1.78, .32], [.34, 1.90, .58], [-.9, .3, 0]], [[.56, 2.06, .08], [.72, 1.60, .28], [.24, 1.60, .56], [-.9, .1, 0]], { inc: .05, cab: .10 }],
+  ['bebe2', [[.56, 2.06, .08], [.72, 1.60, .28], [.24, 1.60, .56], [-.9, .1, 0]], [[.56, 2.10, .08], [.84, 1.78, .32], [.34, 1.90, .58], [-.9, .3, 0]], { inc: .05, cab: .02 }],
+  // Mostra que o marcador é baixinho.
+  ['pequeno', [[.58, 2.08, .04], [.96, 1.78, .20], [1.14, 1.34, .46], [.3, .1, .6]], [...ABERTO, [.58, 1.62, .18], [-.6, -.5, .2]], { inc: .16, cab: .06 }],
+  ['pequeno2', [[.58, 2.06, .04], [.94, 1.70, .20], [1.12, 1.22, .42], [.3, .1, .6]], [...ABERTO, [.58, 1.62, .18], [-.6, -.5, .2]], { inc: .22, cab: .10 }],
+  // Dedo que diz "não".
+  ['negar', [[.57, 2.18, .04], [.98, 2.06, .28], [.82, 2.54, .38], [-.3, .9, 0]], [...ABERTO, [.58, 1.62, .18], [-.6, -.5, .2]], { cab: -.04 }],
+  ['negar2', [[.57, 2.18, .04], [.98, 2.06, .28], [1.16, 2.52, .38], [.4, .9, 0]], [...ABERTO, [.58, 1.62, .18], [-.6, -.5, .2]], { cab: -.04 }],
+  // Mão na orelha, para ouvir a torcida.
+  ['orelha', [[.57, 2.22, .02], [1.06, 2.32, .06], [.70, 2.68, .10], [-.3, .9, 0]], [...ABERTO, [1.18, 1.56, .22], [.2, -.8, .2]], { inc: .06, cab: .04 }],
 ]) POSES[nome] = { perto, longe: longe || perto, pernas: [ABERTA, ABERTA], ...resto };
 // Gestos: quais poses, e em que ponto do gesto (0 a 1) cada uma acontece.
 const GESTOS = {
@@ -2850,7 +2869,7 @@ function moverQuadra(agora, dt) {
 // ---- Lance de craque ----
 // Três partes: apresentação, a jogada em câmera lenta e a comemoração. GOLPE é quando a bola cai (ou o toco acontece).
 const PARTES = { ouro: [0.15, 0.62], prata: [0, 0.68], comum: [0, 0.9] }; // quando a jogada começa e o GOLPE
-const COMEMORA = { dormir: ['dormir', 'dormir', 900, 0], forte: ['forte', 'bracos', 1500, 0], silencio: ['bracos', 'empurra', 620, 0], ombros: ['ombros', 'espera', 1300, 0], aviao: ['aviao', 'aviao', 700, 4], dedo: ['dedo', 'dedo', 800, 3], peito: ['peito', 'forte', 420, 0], testa: ['testa', 'dedo', 1400, 0], danca: ['vibra', 'vibra2', 360, 5], festa: ['bracos', 'vibra', 520, 12] };
+const COMEMORA = { frio: ['frio', 'frio', 900, 0], relogio: ['relogio', 'relogio2', 260, 0], cozinha: ['cozinha', 'cozinha2', 300, 0], bebe: ['bebe', 'bebe2', 520, 0], pequeno: ['pequeno', 'pequeno2', 380, 0], negar: ['negar', 'negar2', 230, 0], orelha: ['orelha', 'dedo', 1700, 0], dormir: ['dormir', 'dormir', 900, 0], forte: ['forte', 'bracos', 1500, 0], silencio: ['bracos', 'empurra', 620, 0], ombros: ['ombros', 'espera', 1300, 0], aviao: ['aviao', 'aviao', 700, 4], dedo: ['dedo', 'dedo', 800, 3], peito: ['peito', 'forte', 420, 0], testa: ['testa', 'dedo', 1400, 0], danca: ['vibra', 'vibra2', 360, 5], festa: ['bracos', 'vibra', 520, 12] };
 const PAPEIS = Array.from({ length: 46 }, (_, i) => [(i * 0.618) % 1, (i * 0.377) % 1, 0.5 + (i * 0.233) % 0.8]);
 function prepararCraque(cena) {
   const { craque } = cena.jogada, heroi = quadra.bonecos.find((b) => b.nome === craque.nome);
@@ -2895,9 +2914,9 @@ function pintarCraque(c, u, agora) {
 
 // O jogador de frente, com holofotes: serve para a apresentação e para a comemoração.
 function pintarPalco(x, c, u, L, A, agora) {
-  const [, GOLPE] = PARTES[c.nivel], prata = c.nivel === 'prata', fim = u >= GOLPE, [a, b] = c.veste.cores, px = L * (L < 480 ? 0.25 : 0.3);
+  const [, GOLPE] = PARTES[c.nivel], prata = c.nivel === 'prata', fim = u >= GOLPE, gelo = fim && c.festa === 'frio', [a, b] = c.veste.cores, px = L * (L < 480 ? 0.25 : 0.3);
   const luz = x.createRadialGradient(px, A * 0.5, 10, px, A * 0.5, L * 0.75);
-  luz.addColorStop(0, fim ? (prata ? '#f4f7fa' : '#ffe9a6') : a); luz.addColorStop(0.35, fim ? (prata ? '#8497a8' : '#d98f1d') : a); luz.addColorStop(1, '#120b07');
+  luz.addColorStop(0, gelo ? '#effbff' : fim ? (prata ? '#f4f7fa' : '#ffe9a6') : a); luz.addColorStop(0.35, gelo ? '#3b9bd1' : fim ? (prata ? '#8497a8' : '#d98f1d') : a); luz.addColorStop(1, '#120b07');
   x.fillStyle = luz; x.fillRect(0, 0, L, A);
   x.fillStyle = `rgb(255 244 205 / ${fim ? 0.22 : 0.1})`;
   for (let i = 0; i < 12; i++) { const g = i * Math.PI / 6 + agora / 5200; x.beginPath(); x.moveTo(px, A * 0.5); x.arc(px, A * 0.5, L, g, g + 0.2); x.fill(); }
@@ -2907,12 +2926,17 @@ function pintarPalco(x, c, u, L, A, agora) {
   ossos[42] += Math.sin(agora / 420) * 0.02; ossos[43] += Math.sin(agora / 600) * 0.03;
   const entra = suave(Math.min(1, (fim ? u - GOLPE : u) / 0.05)), escala = (fim ? 78 : 74) * (0.9 + 0.1 * entra);
   const alto = Math.abs(Math.sin(agora / ritmo * Math.PI)) * pulo;
-  const maos = desenharOssos(x, c.frente, ossos, { x: px, y: A + (fim ? 34 : 24) - alto + (1 - entra) * 40, escala, dir: 1 });
+  const maos = desenharOssos(x, c.frente, ossos, { x: px + (gelo ? Math.sin(agora / 17) * 1.6 : 0), y: A + (fim ? 34 : 24) - alto + (1 - entra) * 40, escala, dir: 1 });
   if (!fim) desenharBola(x, [maos.perto[0], maos.perto[1] - 29], 24, agora / 90);
   if (fim) for (const [i, [q, s, v]] of PAPEIS.entries()) {
     const y = ((s + agora / 2600 * v) % 1) * (A + 20) - 10;
     x.save(); x.translate(q * L + Math.sin(agora / 300 + i) * 6, y); x.rotate(agora / 260 + i);
-    x.fillStyle = [a, b, '#ffd257', '#fff'][i % 4]; x.fillRect(-3, -2, 6, 4); x.restore();
+    if (gelo) { // flocos de neve
+      x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.beginPath();
+      for (let g = 0; g < 3; g++) { const f = g * Math.PI / 3; x.moveTo(-Math.cos(f) * 5, -Math.sin(f) * 5); x.lineTo(Math.cos(f) * 5, Math.sin(f) * 5); }
+      x.stroke();
+    } else { x.fillStyle = [a, b, '#ffd257', '#fff'][i % 4]; x.fillRect(-3, -2, 6, 4); }
+    x.restore();
   }
   if (fim && c.festa === 'dormir') {
     x.fillStyle = '#fff'; x.textAlign = 'center';
