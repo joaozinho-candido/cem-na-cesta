@@ -99,7 +99,9 @@ alguém de lugar, o jogo faz a mudança sozinho.
   menor. Nos outros jogos, o empate vai para a prorrogação.
 - Cada jogo da rodada tem o seu relógio: a cobrança só para a quadra de quem está cobrando.
   Quem acaba antes espera os outros jogos terminarem.
-- No leilão, a carta fica dourada para nota acima de 95. No Lendas, todas são douradas (`dourado`, no `index.html`).
+- No leilão, a carta fica dourada para nota acima de 95. No Lendas, todas são douradas.
+  LeBron e Curry são dourados com qualquer nota (`SEMPRE_DOURADOS`, no `craques.js`).
+- Cada dourado tem um lance de craque, com animação e comemoração próprias: no máximo dois por jogo.
 - Na quadra, cada jogada é encenada de um jeito: bandeja, enterrada, ponte aérea, passo para trás, passe, toco, roubo e rebote.
 - Antes do resultado final tem a premiação: garçom, rei dos rebotes, melhor defensor, cestinha e MVP.
 - O dono muda a velocidade dos jogos: 1x, 2x ou 4x.
@@ -112,6 +114,7 @@ alguém de lugar, o jogo faz a mudança sozinho.
 | `bonecos/` | Imagens prontas dos bonequinhos. |
 | `ferramentas/bonecos/` | Refaz as imagens dos bonequinhos. Os traços do rosto ficam em `tracos.js`. O jogo não usa. |
 | `campeonato.js` | Táticas, formatos e jogos depois do leilão. |
+| `craques.js` | Lance, comemoração e frase de cada jogador dourado. |
 | `lances.js` | Aproveitamento de lances livres de cada jogador na vida real, em %. |
 | `jogadores.js` | Nomes, times, notas e cores dos uniformes. É o que você mais deve querer mudar. |
 | `jogo.js` | Regras do leilão e bots |
@@ -134,9 +137,8 @@ arquivo `jogadores.js`.
 
 ## Sobre as listas
 
-No modo NBA, as notas são as do **NBA 2K27**: o
-[top 100 oficial](https://nba.2k.com/2k27/top-100-ratings/) e, para quem ficou fora dele, as
-de sites de notas. No NBB e no Lendas, são **opinião do jogo**. Os times foram conferidos em 30/12/2026 e
+No modo NBA, as notas são as do **NBA 2K27** com as atualizações da temporada,
+conferidas no [2kratings](https://www.2kratings.com/current-teams) em 31/12/2026. No NBB e no Lendas, são **opinião do jogo**. Os times foram conferidos em 30/12/2026 e
 mudam com as trocas: para atualizar, edite a linha do jogador em
 `jogadores.js`, no formato `Nome | time | nota`. Mantenha de 12 a 18 por posição.
 

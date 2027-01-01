@@ -187,6 +187,8 @@ legend { font: 800 32px/1 var(--t); padding: 0; margin-bottom: 12px; }
 .boneco { display: block; object-fit: contain; }
 .arena { position: relative; border: 3px solid var(--tinta); border-radius: 12px; overflow: hidden; background: #2a1c14; }
 .placarzao .arena { margin-inline: -8px; }
+#cinema { z-index: 2; cursor: pointer; }
+#cinema[hidden] { display: none; }
 #filme { position: relative; will-change: transform; transform-origin: 0 0; }
 .arena canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .credito { font-size: 13px; line-height: 1.3; margin-top: 6px; min-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -748,7 +750,7 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
   <div class="tres-partes" id="partes">
     <div class="meio">
       <section class="placarzao quadra"><div id="painel"></div>
-        <div class="arena" id="arena"><div id="filme"><svg id="quadra" viewBox="0 52 600 278" role="img" aria-label="Quadra com os dois quintetos jogando"></svg><canvas id="gente" width="1800" height="834" aria-hidden="true"></canvas></div><div id="anuncio" aria-hidden="true"></div></div>
+        <div class="arena" id="arena"><div id="filme"><svg id="quadra" viewBox="0 52 600 278" role="img" aria-label="Quadra com os dois quintetos jogando"></svg><canvas id="gente" width="1800" height="834" aria-hidden="true"></canvas></div><div id="anuncio" aria-hidden="true"></div><canvas id="cinema" aria-hidden="true" hidden></canvas></div>
         <button id="mira" type="button" hidden><b></b><span class="barra"><i></i></span></button>
         <button class="botao" id="pronto" type="button">Estou pronto</button></section>
       <section id="duelo-numeros" class="comparacao"></section>
@@ -1269,11 +1271,11 @@ const [L_FOLHA, A_FOLHA, POR_PONTO, CHAO_DO_CORPO] = [1160, 532, 220, -0.49];
 const VIRADA = { lado: 0.88, frente: 0.3, costas: 2.62 }; // quanto o corpo está virado
 
 // Veste as peças com as cores do time. Tamanho 0.5 basta para a quadra; 1 é para ver de perto.
-function montarPecas(nome, veste, espelho = false, vista = 'lado', tamanho = 0.5) {
-  const [corpo, cabeca] = BONECOS[nome] || ['0', 'sem-pintura'];
+function montarPecas(nome, veste, espelho = false, vista = 'lado', tamanho = 0.5, sorrindo = false) {
+  const [corpo, cabeca, temFeliz] = BONECOS[nome] || ['0', 'sem-pintura', true];
   const costas = vista === 'costas', folha = costas ? 'costas' : 'pecas';
   const mascara = `${folha}-mascara${corpo.slice(1)}`;
-  return Promise.all([`${folha}-${corpo}`, mascara, cabeca + (vista === 'frente' ? '' : `-${vista}`)].map(imagem)).then((imgs) => {
+  return Promise.all([`${folha}-${corpo}`, mascara, cabeca + (vista === 'frente' ? (sorrindo && temFeliz ? '-feliz' : '') : `-${vista}`)].map(imagem)).then((imgs) => {
     if (imgs.includes(null)) return null;
     const [base, mapa, rosto] = imgs;
     const partes = recortar(mascara, mapa);
@@ -1348,6 +1350,18 @@ const POSES = {
   lamenta: { perto: [[.57, 2.20, .04], [.96, 2.42, .16], [.56, 2.76, .20], [-.6, .4, 0]], longe: [[.57, 2.20, .04], [.96, 2.42, .16], [.56, 2.76, .20], [-.6, .4, 0]], pernas: [EM_PE, EM_PE], inc: -.08, cab: .12 },
   giraBola: { perto: [[.57, 2.18, .02], [.98, 1.94, .02], [1.06, 2.44, .10], [0, 1, .05]], longe: [[.58, 2.08, .02], [.92, 1.72, -.10], [.60, 1.44, .10], [-.9, -.2, .2]], pernas: [EM_PE, EM_PE], inc: -.04, cab: -.04 },
 };
+// Comemorações dos dourados: o corpo é sempre o mesmo, só mudam os braços.
+const ABERTO = [[.57, 2.18, .02], [.98, 1.94, .02]];
+for (const [nome, perto, longe, resto] of [
+  ['dormir', [[.56, 2.14, .08], [.88, 2.18, .46], [.50, 2.52, .58], [-.5, .8, 0]], [[.56, 2.14, .10], [.24, 2.06, .52], [-.24, 2.28, .62], [-.6, .8, 0]], { inc: .04, cab: .12 }],
+  ['forte', [[.57, 2.20, 0], [1.04, 2.22, .06], [.90, 2.70, .14], [-.4, .8, .1]], null, { inc: -.05, cab: -.06 }],
+  ['empurra', [[.57, 2.12, .04], [.96, 1.86, .24], [.92, 1.48, .58], [0, -.3, 1]], null, { inc: .10, cab: -.02 }],
+  ['ombros', [[.58, 2.28, .02], [.84, 1.84, .10], [1.24, 1.98, .42], [.8, .3, .4]], null, { inc: -.03, cab: -.04 }],
+  ['aviao', [[.58, 2.20, 0], [1.08, 2.24, .02], [1.58, 2.34, .04], [1, .1, 0]], null, { inc: .08, cab: -.08 }],
+  ['dedo', [[.55, 2.26, .02], [.70, 2.74, .10], [.66, 3.24, .16], [0, 1, 0]], [...ABERTO, [.58, 1.62, .18], [-.6, -.5, .2]], { inc: -.05, cab: -.14 }],
+  ['peito', [[.57, 2.12, .06], [.94, 1.84, .28], [.44, 1.96, .56], [-.9, .2, 0]], [...ABERTO, [1.14, 1.50, .24], [.1, -.8, .3]], { inc: -.04, cab: -.06 }],
+  ['testa', [[.57, 2.20, .04], [1.02, 2.36, .14], [.60, 2.66, .26], [-.7, .5, 0]], [...ABERTO, [.58, 1.62, .18], [-.6, -.5, .2]], { inc: -.02, cab: -.02 }],
+]) POSES[nome] = { perto, longe: longe || perto, pernas: [ABERTA, ABERTA], ...resto };
 // Gestos: quais poses, e em que ponto do gesto (0 a 1) cada uma acontece.
 const GESTOS = {
   chuta: [[0, 'carrega'], [0.16, 'testa'], [0.32, 'chuta'], [0.7, 'solta'], [1, 'parado']],
@@ -1572,7 +1586,7 @@ function retrato(nome, clube) {
 }
 const nomesPos = (l) => (l.posicoes || [l.pos]).map((p) => NOME_POS[p]).join(' ou ');
 // Craque: no Lendas, todo mundo; na NBA e no NBB, nota acima de 95. Com a nota escondida, ninguém entrega o segredo.
-const dourado = (l) => estado.modo === 'lendas' || l.nota > 95;
+const dourado = (l) => estado.modo === 'lendas' || l.nota > 95 || l.dourado;
 function htmlFigurinha(l) {
   const sabe = !!l.nome;
   const nota = sabe ? (l.nota ? `<div class="nota titulo num">${l.nota}<small>de nota</small></div>` : '<div class="clube">Nota escondida</div>')
@@ -2010,7 +2024,7 @@ function craque(p) {
 }
 
 // ---- Premiação ----
-// Um prêmio por vez: o jogador entra correndo e o troféu desce até as mãos dele.
+// Um prêmio por vez: o jogador entra correndo e o troféu desce até as seguram dele.
 let premiacao = null;
 let vimosJogos = false;
 const PREMIOS = [
@@ -2120,7 +2134,7 @@ function cerimonia(agora) {
   const A = 224, L = A * 2 / 3, chao = 316;
   x.fillStyle = 'rgb(29 19 13 / .35)';
   x.beginPath(); x.ellipse(px, chao, 36 - pulo * 0.6, 8, 0, 0, 7); x.fill();
-  // O troféu para na altura das mãos, logo acima da cabeça.
+  // O troféu para na altura das seguram, logo acima da cabeça.
   const alto = chao - A * 0.955 + 6;
   const ty = c.entregue ? alto - pulo : mistura(-10, alto - 26, trecho(t, 500, ENTREGA) ** 0.7);
   if (c.entregue) {
@@ -2332,7 +2346,9 @@ function prepararQuadra(p, jogo) {
   if (jogo.jogada && jogo.jogada.n !== quadra.n) {
     if (quadra.cena?.depois) mudarPlacar(quadra.cena.depois);
     quadra.n = jogo.jogada.n;
-    quadra.cena = montarCena(jogo.jogada, agora, (jogo.jogada.dura || 1400) / p.velocidade);
+    const { craque } = jogo.jogada, especial = craque && p.velocidade <= 2;
+    quadra.cena = montarCena(jogo.jogada, agora, (craque && !especial ? 1400 : jogo.jogada.dura || 1400) / p.velocidade);
+    if (especial) prepararCraque(quadra.cena);
   }
 }
 
@@ -2562,7 +2578,7 @@ function moverLance(x, cena, t, agora) {
   if (autor.deTras && troca < 1) ossos = misturar(autor.deTras, ossos, suave(troca));
   autor.ossosTras = ossos;
   x.fillStyle = 'rgb(29 19 13 / .3)'; x.beginPath(); x.ellipse(px, py, k * .85, k * .2, 0, 0, 7); x.fill();
-  const segura = ({ perto, longe }) => { // a bola nas mãos fica do outro lado do corpo
+  const segura = ({ perto, longe }) => { // a bola nas seguram fica do outro lado do corpo
     if (!c || c.u < .34 || c.u >= SOLTA) return;
     const p = [(perto[0] + longe[0]) / 2 + k * .05, Math.min(perto[1], longe[1]) - k * .12];
     cena.soltaTras = p;
@@ -2647,7 +2663,7 @@ function montarCena(jogada, depois, duracao) {
 const mistura = (a, b, t) => a + (b - a) * t;
 const trecho = (t, de, ate) => Math.min(1, Math.max(0, (t - de) / (ate - de)));
 const ALTURA = 124;
-// Onde estão as mãos de verdade neste quadro.
+// Onde estão as seguram de verdade neste quadro.
 const mao = (b) => (b.maos ? [b.maos.perto[0], b.maos.perto[1] + 3] : [b.x + b.dir * 14, b.y - 50 - b.alto]);
 const noAlto = (b) => {
   if (!b.maos) return [b.x + b.dir * 12, b.y - 100 - b.alto];
@@ -2725,13 +2741,16 @@ function moverQuadra(agora, dt) {
   }
   // Entre uma cobrança e outra do desempate, a câmera continua atrás do jogador.
   if (cena?.jogada.disputa) t = Math.min(t, 0.985);
-  const momento = cena?.tipo === 'livre' ? COBRANCAS[1][0] + (COBRANCAS[1][1] - COBRANCAS[1][0]) * CHEGA : cena?.tipo === 'roubo' ? 0.46 : cena?.toco ? 0.62 : CAI;
+  const momento = cena?.tipo === 'livre' ? COBRANCAS[1][0] + (COBRANCAS[1][1] - COBRANCAS[1][0]) * CHEGA : cena?.craque?.pronto ? cena.craque.t0 + (1 - cena.craque.t0) * GOLPE : cena?.tipo === 'roubo' ? 0.46 : cena?.toco ? 0.62 : CAI;
   if (cena?.tipo === 'livre') {
     if (!cena.apitou && t > 0.07) { cena.apitou = true; tocar('apito'); avisarFalta(cena.jogada, cena.duracao + (cena.jogada.mira ? 9000 : 0)); if (cena.jogada.mira && cena.jogada.id === estado.voce) $('arena').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     if (!cena.primeira && t > COBRANCAS[0][0] + (COBRANCAS[0][1] - COBRANCAS[0][0]) * CHEGA) { cena.primeira = true; tocar(cena.jogada.livres[0] ? 'cesta' : 'aro'); marcarCobrancas(cena.jogada, 1); }
     if (cena.depois && t >= momento) { marcarCobrancas(cena.jogada, 2); if (cena.jogada.mira) setTimeout(() => { if (quadra.cena === cena || !quadra.cena) $('anuncio').innerHTML = ''; }, 900); }
   }
   if (cena?.depois && t >= momento) { mudarPlacar(cena.depois); cena.depois = null; tocar(cena.tipo === 'roubo' ? 'roubo' : cena.toco ? 'toco' : (cena.jogada.livres ? !cena.jogada.livres[1] : !cena.jogada.pontos) ? 'aro' : cena.jogada.enterrada ? 'enterrada' : 'cesta'); if (estado?.partida?.campeonato) desenharJogo(estado.partida); }
+  const filme = cena?.craque?.pronto && !cena.craque.pulou && t < 1 ? cena.craque : null;
+  $('cinema').hidden = !filme;
+  if (filme) { pintarCraque(filme, (t - filme.t0) / (1 - filme.t0), agora); return; }
   const x = $('gente').getContext('2d');
   x.setTransform(3, 0, 0, 3, 0, -156);
   x.clearRect(0, 52, 600, 278);
@@ -2827,6 +2846,182 @@ function moverQuadra(agora, dt) {
   } else quadra.rastro = [];
   desenharBola(x, bola, 7, agora / 170);
 }
+
+// ---- Lance de craque ----
+// Três partes: apresentação, a jogada em câmera lenta e a comemoração. GOLPE é quando a bola cai (ou o toco acontece).
+const GOLPE = 0.62, ABRE = 0.15;
+const COMEMORA = { dormir: ['dormir', 'dormir', 900, 0], forte: ['forte', 'bracos', 1500, 0], silencio: ['bracos', 'empurra', 620, 0], ombros: ['ombros', 'espera', 1300, 0], aviao: ['aviao', 'aviao', 700, 4], dedo: ['dedo', 'dedo', 800, 3], peito: ['peito', 'forte', 420, 0], testa: ['testa', 'dedo', 1400, 0], danca: ['vibra', 'vibra2', 360, 5], festa: ['bracos', 'vibra', 520, 12] };
+const PAPEIS = Array.from({ length: 46 }, (_, i) => [(i * 0.618) % 1, (i * 0.377) % 1, 0.5 + (i * 0.233) % 0.8]);
+function prepararCraque(cena) {
+  const { craque } = cena.jogada, heroi = quadra.bonecos.find((b) => b.nome === craque.nome);
+  if (!heroi) return;
+  const toco = craque.lance === 'toco', outro = toco ? cena.autor : cena.marca;
+  const c = { ...craque, veste: heroi.veste, dir: toco ? -1 : 1 };
+  cena.craque = c;
+  Promise.all([montarPecas(c.nome, c.veste, toco, 'lado', 1), montarPecas(c.nome, c.veste, false, 'frente', 1, true), montarPecas(outro.nome, outro.veste, !toco, 'lado', 1)]).then(([lado, frente, rival]) => {
+    const t = (performance.now() - cena.inicio) / cena.duracao;
+    if (!lado || !frente || t > 0.35 || quadra.cena !== cena) return;
+    Object.assign(c, { lado, frente, rival, t0: Math.max(0, t), pronto: true });
+    tocar('apito');
+  });
+}
+$('cinema').addEventListener('click', () => { if (quadra.cena?.craque) quadra.cena.craque.pulou = true; });
+
+function pintarCraque(c, u, agora) {
+  const cv = $('cinema'), A = 278, L = A * cv.clientWidth / (cv.clientHeight || 1) || 600;
+  const altura = Math.min(900, Math.round(cv.clientHeight * Math.min(2, devicePixelRatio || 1))), largura = Math.round(altura * L / A);
+  if (cv.width !== largura || cv.height !== altura) { cv.width = largura; cv.height = altura; }
+  const x = cv.getContext('2d');
+  x.setTransform(largura / L, 0, 0, altura / A, 0, 0);
+  x.imageSmoothingQuality = 'high';
+  x.fillStyle = '#120b07'; x.fillRect(0, 0, L, A);
+  if (u >= ABRE && u < GOLPE + 0.03) pintarJogada(x, c, trecho(u, ABRE, GOLPE), L, A, agora);
+  else pintarPalco(x, c, u, L, A, agora);
+  // Clarão na troca de cada parte.
+  const luz = Math.max(1 - Math.abs(u - ABRE) / 0.018, 1 - Math.abs(u - GOLPE - 0.03) / 0.022, 0);
+  if (luz) { x.fillStyle = `rgb(255 250 235 / ${luz * 0.8})`; x.fillRect(0, 0, L, A); }
+  x.fillStyle = '#000'; x.fillRect(0, 0, L, 9); x.fillRect(0, A - 9, L, 9);
+}
+
+// O jogador de frente, com holofotes: serve para a apresentação e para a comemoração.
+function pintarPalco(x, c, u, L, A, agora) {
+  const fim = u >= GOLPE, [a, b] = c.veste.cores, px = L * (L < 480 ? 0.25 : 0.3);
+  const luz = x.createRadialGradient(px, A * 0.5, 10, px, A * 0.5, L * 0.75);
+  luz.addColorStop(0, fim ? '#ffe9a6' : a); luz.addColorStop(0.35, fim ? '#d98f1d' : a); luz.addColorStop(1, '#120b07');
+  x.fillStyle = luz; x.fillRect(0, 0, L, A);
+  x.fillStyle = `rgb(255 244 205 / ${fim ? 0.22 : 0.1})`;
+  for (let i = 0; i < 12; i++) { const g = i * Math.PI / 6 + agora / 5200; x.beginPath(); x.moveTo(px, A * 0.5); x.arc(px, A * 0.5, L, g, g + 0.2); x.fill(); }
+  const [p1, p2, ritmo, pulo] = fim ? COMEMORA[c.festa] : ['giraBola', 'giraBola', 900, 0];
+  const onda = (1 - Math.cos(agora / ritmo * Math.PI)) / 2;
+  const ossos = misturar(OSSOS[p1], OSSOS[p2], suave(onda)).slice();
+  ossos[42] += Math.sin(agora / 420) * 0.02; ossos[43] += Math.sin(agora / 600) * 0.03;
+  const entra = suave(Math.min(1, (fim ? u - GOLPE : u) / 0.05)), escala = (fim ? 78 : 74) * (0.9 + 0.1 * entra);
+  const alto = Math.abs(Math.sin(agora / ritmo * Math.PI)) * pulo;
+  const maos = desenharOssos(x, c.frente, ossos, { x: px, y: A + (fim ? 34 : 24) - alto + (1 - entra) * 40, escala, dir: 1 });
+  if (!fim) desenharBola(x, [maos.perto[0], maos.perto[1] - 29], 24, agora / 90);
+  if (fim) for (const [i, [q, s, v]] of PAPEIS.entries()) {
+    const y = ((s + agora / 2600 * v) % 1) * (A + 20) - 10;
+    x.save(); x.translate(q * L + Math.sin(agora / 300 + i) * 6, y); x.rotate(agora / 260 + i);
+    x.fillStyle = [a, b, '#ffd257', '#fff'][i % 4]; x.fillRect(-3, -2, 6, 4); x.restore();
+  }
+  if (fim && c.festa === 'dormir') {
+    x.fillStyle = '#fff'; x.textAlign = 'center';
+    for (let i = 0; i < 3; i++) { const q = (agora / 1500 + i / 3) % 1; x.globalAlpha = Math.sin(q * Math.PI); x.font = `800 ${14 + q * 20}px "Barlow Condensed", "Arial Narrow", Arial, sans-serif`; x.fillText('Z', px + 48 + q * 34, 74 - q * 48); }
+    x.globalAlpha = 1;
+  }
+  // Textos: diminuem até caber.
+  const tx = L * (L < 480 ? 0.52 : 0.55), vao = L * 0.45, desliza = (1 - entra) * 60;
+  const escrever = (texto, y, tamanho, cor) => {
+    x.font = `800 ${tamanho}px "Barlow Condensed", "Arial Narrow", Arial, sans-serif`;
+    const k = Math.min(1, vao / x.measureText(texto).width);
+    x.font = `800 ${tamanho * k}px "Barlow Condensed", "Arial Narrow", Arial, sans-serif`;
+    x.lineJoin = 'round'; x.lineWidth = tamanho * k * 0.2; x.strokeStyle = '#1d130d'; x.fillStyle = cor;
+    x.strokeText(texto, tx + desliza, y); x.fillText(texto, tx + desliza, y);
+  };
+  x.textAlign = 'left';
+  escrever(fim ? c.frase : 'Lance de craque', A * 0.43, fim ? 50 : 30, '#ffd257');
+  escrever(c.nome, A * (fim ? 0.58 : 0.57), fim ? 30 : 44, '#fff');
+}
+
+// A jogada de lado, com a câmera seguindo. p vai de 0 a 1, e em 1 a bola cai.
+function pintarJogada(x, c, p, L, A, agora) {
+  const E = 46, CHAO_Y = 250, ARO = 104, { lance, dir } = c;
+  const voo = (de, ate, alto) => Math.sin(trecho(p, de, ate) * Math.PI) * alto;
+  const cesta = [{ tres: 700, arremesso: 520, enterrada: 560, toco: 560 }[lance], ARO];
+  const eu = { correndo: false, alto: 0 }, ele = { correndo: false, alto: 0 };
+  if (lance === 'enterrada') {
+    eu.x = p < 0.45 ? mistura(90, 350, p / 0.45) : mistura(350, cesta[0] - 30, suave(trecho(p, 0.45, 0.86)));
+    eu.alto = p < 0.45 ? 0 : p < 0.86 ? Math.sin(trecho(p, 0.45, 0.86) * Math.PI * 0.72) * 52 : 40 - trecho(p, 0.86, 1) * 6;
+    eu.correndo = p < 0.45; eu.ossos = p < 0.45 ? null : doGesto('enterra', mistura(0.16, 0.8, trecho(p, 0.45, 0.9)));
+    ele.x = mistura(330, 440, trecho(p, 0, 0.5)); ele.alto = voo(0.5, 0.85, 20); ele.pose = p > 0.48 && p < 0.86 ? 'defende' : 'guarda';
+  } else if (lance === 'toco') {
+    eu.x = p < 0.4 ? mistura(700, 540, p / 0.4) : mistura(540, 478, suave(trecho(p, 0.4, 0.7)));
+    eu.alto = voo(0.42, 1.06, 50); eu.correndo = p < 0.4; eu.ossos = p < 0.4 ? null : doGesto('toco', mistura(0.1, 0.68, trecho(p, 0.4, 0.66)));
+    ele.x = p < 0.45 ? mistura(170, 380, p / 0.45) : mistura(380, 424, trecho(p, 0.45, 0.72)); ele.correndo = p < 0.45; ele.alto = voo(0.46, 0.98, 24);
+    ele.ossos = p < 0.45 ? null : doGesto('bandeja', mistura(0.1, 0.7, trecho(p, 0.45, 0.66)));
+  } else {
+    // Finge que vai, dá o passo para trás e chuta.
+    const base = cesta[0] - (lance === 'tres' ? 390 : 210);
+    eu.x = p < 0.2 ? mistura(base - 110, base + 24, p / 0.2) : mistura(base + 24, base - 14, suave(trecho(p, 0.2, 0.32)));
+    eu.correndo = p < 0.2; eu.alto = voo(0.38, 0.68, 24);
+    eu.ossos = p < 0.34 ? null : doGesto('chuta', mistura(0, 0.72, trecho(p, 0.34, 0.66)));
+    if (lance === 'arremesso') eu.x -= trecho(p, 0.38, 0.68) * 16;
+    ele.x = mistura(base + 74, base + 58, trecho(p, 0.1, 0.4)); ele.alto = voo(0.42, 0.72, 18); ele.pose = p > 0.38 && p < 0.72 ? 'defende' : 'guarda';
+  }
+  // Câmera.
+  const solta = 0.52, bolaNoAr = !['enterrada', 'toco'].includes(lance) && p > solta;
+  c.largou ||= null;
+  const arcoDaBola = () => arco(c.largou, cesta, trecho(p, solta, 0.97), lance === 'tres' ? 96 : 62);
+  const perto = trecho(p, 0.3, 0.6), foco = bolaNoAr && c.largou ? mistura(c.largou[0], arcoDaBola()[0], 0.9) : eu.x + dir * 30;
+  const z = bolaNoAr ? 1.3 - trecho(p, solta, 0.75) * 0.25 : 1.05 + perto * (lance === 'enterrada' || lance === 'toco' ? 0.12 : 0.3);
+  c.cam = c.cam === undefined ? foco : mistura(c.cam, foco, 0.14);
+  const treme = (lance === 'enterrada' && p > 0.9) || (lance === 'toco' && p > 0.68 && p < 0.84) ? Math.sin(agora / 14) * 3 : 0;
+  // Arquibancada com flashes, e o telão de luz na cor do time.
+  const fundo = x.createLinearGradient(0, 0, 0, A);
+  fundo.addColorStop(0, '#160d0a'); fundo.addColorStop(0.7, c.veste.cores[0]); fundo.addColorStop(1, '#160d0a');
+  x.globalAlpha = 0.55; x.fillStyle = fundo; x.fillRect(0, 0, L, A); x.globalAlpha = 1;
+  for (let f = 0; f < 6; f++) for (let i = -1; i < L / 15 + 1; i++) {
+    const gx = i * 15 + (f % 2) * 7 - (c.cam * 0.3) % 15, n = Math.floor((c.cam * 0.3) / 15) + i, s = Math.abs(Math.sin(n * 12.99 + f * 78.2)) * 43758 % 1;
+    x.fillStyle = Math.sin(agora / 130 + s * 900) > 0.995 ? '#fff' : `rgb(${40 + s * 50} ${26 + s * 34} ${24 + s * 30})`;
+    x.beginPath(); x.arc(gx, 34 + f * 18 + Math.sin(agora / 160 + s * 40) * 1.5, 6.5, 0, 7); x.fill();
+  }
+  x.save();
+  // No pulo e no arco da bola, a câmera sobe para não cortar ninguém.
+  const topo = bolaNoAr && c.largou ? CHAO_Y - arcoDaBola()[1] + 22 : Math.max(eu.alto, lance === 'toco' ? ele.alto : 0) + 3.9 * E;
+  c.sobe = mistura(c.sobe || 0, Math.max(0, topo * z - (A - 42)), 0.2);
+  x.translate(L / 2 + treme, A - 14 + c.sobe); x.scale(z, z); x.translate(-c.cam, -CHAO_Y - 14 / z);
+  // Piso de madeira.
+  x.fillStyle = '#d99a55'; x.fillRect(c.cam - L, CHAO_Y - 34, L * 2, 90);
+  x.fillStyle = '#2a1c14'; x.fillRect(c.cam - L, CHAO_Y - 38, L * 2, 5);
+  x.strokeStyle = 'rgb(122 70 28 / .45)'; x.lineWidth = 1;
+  for (let i = Math.floor((c.cam - L) / 34); i < (c.cam + L) / 34; i++) { x.beginPath(); x.moveTo(i * 34, CHAO_Y - 33); x.lineTo(i * 34 - 26, CHAO_Y + 50); x.stroke(); }
+  // Tabela e aro.
+  const [ax, ay] = cesta, balanca = lance === 'enterrada' && p > 0.9 ? Math.sin(agora / 40) * 2.5 : 0;
+  x.fillStyle = '#3a2a20'; x.fillRect(ax + 62, ay - 20, 9, CHAO_Y - ay + 4); x.fillRect(ax + 22, ay - 16, 46, 6);
+  x.fillStyle = 'rgb(255 255 255 / .92)'; x.strokeStyle = '#1d130d'; x.lineWidth = 2; x.fillRect(ax + 17, ay - 56, 7, 62); x.strokeRect(ax + 17, ay - 56, 7, 62);
+  const rede = () => {
+    x.strokeStyle = 'rgb(255 255 255 / .9)'; x.lineWidth = 1.3; x.beginPath();
+    const puxa = !bolaNoAr ? 0 : trecho(p, 0.95, 1) * 6;
+    for (let i = 0; i <= 4; i++) { const q = i / 4; x.moveTo(ax - 15 + q * 30, ay + balanca); x.lineTo(ax - 9 + (1 - q) * 18, ay + 27 + puxa); x.moveTo(ax - 15 + q * 30, ay + balanca); x.lineTo(ax - 9 + q * 18, ay + 27 + puxa); }
+    x.stroke(); x.strokeStyle = '#f0561d'; x.lineWidth = 4; x.beginPath(); x.moveTo(ax - 16, ay + balanca); x.lineTo(ax + 18, ay); x.stroke();
+  };
+  const por = (q, pecas, lado, agacha) => {
+    if (!pecas) return null;
+    const passo = agora / 520;
+    let ossos = q.ossos || (q.correndo ? correndoEm(passo, 0.2) : OSSOS[q.pose || 'parado']);
+    if (agacha) ossos = driblando(ossos, quique(agora, 110));
+    x.fillStyle = 'rgb(29 19 13 / .35)'; x.beginPath(); x.ellipse(q.x, CHAO_Y, E * 0.5 * (1 - q.alto / 130), 5, 0, 0, 7); x.fill();
+    return desenharOssos(x, pecas, ossos, { x: q.x, y: CHAO_Y - q.alto, escala: E, dir: lado });
+  };
+  // Riscos de velocidade no salto.
+  if ((lance === 'enterrada' || lance === 'toco') && p > 0.42 && p < 0.9) {
+    x.strokeStyle = 'rgb(255 240 200 / .5)'; x.lineWidth = 2;
+    for (let i = 0; i < 7; i++) { const y = CHAO_Y - eu.alto - 20 - i * 18, s = (i * 37 + agora / 6) % 50; x.beginPath(); x.moveTo(eu.x - dir * (34 + s), y); x.lineTo(eu.x - dir * (74 + s), y + 5); x.stroke(); }
+  }
+  rede();
+  const ataca = lance === 'toco' ? ele : eu, dribla = !ataca.ossos;
+  const maosDele = por(ele, c.rival, -dir, lance === 'toco' && dribla);
+  const minhas = por(eu, c.lado, dir, lance !== 'toco' && dribla);
+  const seguram = lance === 'toco' ? maosDele : minhas;
+  const alta = (m) => { const q = m.perto[1] < m.longe[1] ? m.perto : m.longe; return Math.abs(m.perto[1] - m.longe[1]) < 9 ? [(m.perto[0] + m.longe[0]) / 2, Math.min(m.perto[1], m.longe[1]) - 7] : [q[0], q[1] - 8]; };
+  let bola = [ax, ay];
+  if (seguram && dribla) bola = [seguram.perto[0] + 3, mistura(seguram.perto[1] + 6, CHAO_Y - 9, quique(agora, 110))];
+  else if (seguram && lance === 'enterrada') bola = p < 0.9 ? alta(seguram) : [ax, mistura(ay, ay + 44, trecho(p, 0.9, 1))];
+  else if (seguram && lance === 'toco') {
+    if (p < 0.68) { bola = alta(seguram); c.largou = minhas ? mistura2(bola, alta(minhas), trecho(p, 0.6, 0.68)) : bola; bola = c.largou; }
+    else bola = [c.largou[0] - trecho(p, 0.68, 1) * 250, c.largou[1] - Math.sin(trecho(p, 0.68, 1) * 2.2) * 40];
+  } else if (seguram) { if (p < solta) c.largou = bola = alta(seguram); else bola = c.largou ? arcoDaBola() : alta(seguram); }
+  // Rastro de fogo.
+  c.rastro = (c.rastro || []).concat([bola]).slice(-12);
+  if (!dribla) c.rastro.forEach(([rx, ry], i) => { x.fillStyle = `rgb(255 ${110 + i * 11} 40 / ${0.05 * i})`; x.beginPath(); x.arc(rx, ry, 3 + i * 0.7, 0, 7); x.fill(); });
+  desenharBola(x, bola, 9, agora / 150);
+  if (bola[1] > ay - 4 && Math.abs(bola[0] - ax) < 14) rede();
+  // Estouro na hora do toco.
+  if (lance === 'toco' && p > 0.68 && p < 0.86) { const q = trecho(p, 0.68, 0.86); x.strokeStyle = `rgb(255 226 120 / ${1 - q})`; x.lineWidth = 5; x.beginPath(); x.arc(...c.largou, 10 + q * 60, 0, 7); x.stroke(); }
+  x.restore();
+}
+const mistura2 = (a, b, u) => [mistura(a[0], b[0], u), mistura(a[1], b[1], u)];
+
 let ultimoQuadro = 0;
 function animarQuadra(agora) {
   const fase = estado?.partida?.fase;

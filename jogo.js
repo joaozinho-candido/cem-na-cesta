@@ -1,6 +1,7 @@
 'use strict';
 // Regras do leilão. Não sabe nada de internet: o server.js chama estas funções.
 
+const { SEMPRE_DOURADOS } = require('./craques.js');
 const { POSICOES, MODOS } = require('./jogadores.js');
 
 const MOEDAS_INICIAIS = 100;
@@ -485,7 +486,7 @@ class Partida {
       rodada: this.trocas.rodada,
       rodadas: RODADAS_TROCA,
       lotes: this.trocas.lotes.map((l) => this.semNota({
-        numero: l.numero, nome: l.jogador.nome, time: l.jogador.time, posicoes: l.jogador.posicoes, estilos: l.jogador.estilos, nota: l.jogador.nota,
+        numero: l.numero, nome: l.jogador.nome, time: l.jogador.time, posicoes: l.jogador.posicoes, estilos: l.jogador.estilos, nota: l.jogador.nota, dourado: SEMPRE_DOURADOS.has(l.jogador.nome),
         lance: l.lance, lider: l.lider, sai: l.lider && l.sai, fechado: l.fechado, passaram: [...l.passaram],
         restaMs: l.fechado ? 0 : Math.max(0, l.prazo - agora), duracaoMs: l.duracao,
       })),
@@ -495,6 +496,7 @@ class Partida {
   iniciarCampeonato(agora) {
     this.completarBancos();
     this.campeonato = new Campeonato(this.times, this.sorte, this.formato);
+    this.campeonato.todosDourados = this.modo === 'lendas';
     for (const t of this.times) if (t.auto) this.campeonato.armarRobo(t);
     this.fase = 'tatica';
     this.marcarPrazo(agora, TEMPO_TATICA_MS);
@@ -686,7 +688,7 @@ class Partida {
     if (misterio && !revelado) {
       return this.semNota({ ...base, letra: [...jogador.nome][0].toUpperCase(), faixa: faixaDeNota(jogador.nota) });
     }
-    return this.semNota({ ...base, nome: jogador.nome, time: jogador.time, estilos: jogador.estilos, nota: jogador.nota });
+    return this.semNota({ ...base, nome: jogador.nome, time: jogador.time, estilos: jogador.estilos, nota: jogador.nota, dourado: SEMPRE_DOURADOS.has(jogador.nome) });
   }
 
   visao(agora) {

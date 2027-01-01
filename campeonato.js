@@ -4,6 +4,7 @@
 
 // Estilos dos jogadores (letras usadas em jogadores.js).
 const LANCES = require('./lances.js');
+const { assinaturaDe } = require('./craques.js');
 const ESTILOS = { T: 'Chute de três', P: 'Passe', V: 'Velocidade', G: 'Garrafão', D: 'Defesa' };
 
 // Cada tática pede um estilo e leva vantagem sobre outra.
@@ -47,6 +48,9 @@ const ALTURA = { ALA: 1.4, ALA_PIV: 2.2, PIV: 3 };
 
 const TEMPO_TATICA_MS = 40000;
 const LANCE_MS = 1400;
+const LANCE_DE_CRAQUE_MS = 5200; // a animação especial de um jogador dourado
+const CRAQUES_POR_JOGO = 2;
+const LANCES_ENTRE_CRAQUES = 6;
 const LANCES_POR_QUARTO = 6;
 const POSSES_POR_LANCE = 3;
 const LANCE_LIVRE_MS = 4200; // a falta demora mais para ser mostrada
@@ -127,6 +131,7 @@ class Campeonato {
   constructor(times, sorte, formato = 'corridos') {
     this.times = times;
     this.sorte = sorte;
+    this.todosDourados = false; // no modo Lendas, todo mundo é dourado
     this.formato = times.length === 2 ? 'serie' : formato;
     const ids = times.map((t) => t.id);
     this.turno = ['corridos', 'misto'].includes(this.formato) ? pontosCorridos(ids) : [];
@@ -294,11 +299,35 @@ class Campeonato {
     }
     const bola = jogadas.filter((j) => !j.falta);
     if (!bola.length) return;
+    const craque = this.lanceDeCraque(jogo, bola);
+    if (craque) {
+      jogo.jogada = { ...craque, dura: LANCE_DE_CRAQUE_MS, n: (jogo.jogada?.n || 0) + 1 };
+      return;
+    }
     const cestas = bola.filter((j) => j.pontos);
     const arremessos = bola.filter((j) => !j.roubo);
     const defesas = jogadas.filter((j) => j.roubo || j.toco);
     const lista = defesas.length && this.sorte() < 0.2 ? defesas : cestas.length ? cestas : arremessos.length ? arremessos : bola;
     jogo.jogada = { ...lista[Math.floor(this.sorte() * lista.length)], n: (jogo.jogada?.n || 0) + 1 };
+  }
+
+  // Lance de craque: um dourado fez a jogada que é a marca dele. No máximo dois por jogo, um por jogador.
+  lanceDeCraque(jogo, bola) {
+    jogo.craques ||= [];
+    const n = jogo.jogada?.n || 0;
+    if (jogo.craques.length >= CRAQUES_POR_JOGO || (jogo.craques.length && n - jogo.ultimoCraque < LANCES_ENTRE_CRAQUES)) return null;
+    for (const jogada of bola) {
+      const nome = jogada.pontos ? jogada.nome : jogada.toco;
+      if (!nome || jogo.craques.includes(nome)) continue;
+      const quem = [jogo.a, jogo.b].flatMap((id) => Object.values(this.emQuadra(this.time(id)))).find((j) => j.nome === nome);
+      const craque = assinaturaDe(quem, this.todosDourados);
+      const fez = !jogada.pontos ? 'toco' : jogada.deTres ? 'tres' : 'dois';
+      if (!craque || (craque.lance !== fez && !(fez === 'dois' && ['enterrada', 'arremesso'].includes(craque.lance)))) continue;
+      jogo.craques.push(nome);
+      jogo.ultimoCraque = n;
+      return { ...jogada, enterrada: craque.lance === 'enterrada', craque };
+    }
+    return null;
   }
 
   // Falta: quem sofreu cobra dois lances livres, com o aproveitamento que tem na vida real.
