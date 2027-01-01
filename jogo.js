@@ -575,7 +575,7 @@ class Partida {
       }
       const fim = this.campeonato.jogar(jogo);
       if (jogo.cobranca) this.esperarCobranca(jogo, agora, true);
-      else jogo.prazo = agora + Math.max(fim === 'quarto' ? PAUSA_QUARTO_MS : fim === 'empate' ? PAUSA_DO_EMPATE_MS : 0, this.campeonato.duracaoDoLance(jogo)) / this.velocidade;
+      else jogo.prazo = agora + Math.max(fim === 'quarto' ? PAUSA_QUARTO_MS : fim === 'empate' ? PAUSA_DO_EMPATE_MS + (jogo.jogada?.lento ? 2000 : 0) : 0, this.campeonato.duracaoDoLance(jogo)) / this.velocidade;
     }
     if (jogos.every((j) => j.acabou)) {
       this.campeonato.fecharRodada();

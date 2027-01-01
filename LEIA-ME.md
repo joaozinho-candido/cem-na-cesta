@@ -77,6 +77,8 @@ alguém de lugar, o jogo faz a mudança sozinho.
 
 ## Táticas e campeonato
 
+- No finalzinho de jogo apertado, a quadra mostra os lances em câmera lenta. Os limites são
+  `LANCES_LENTOS` e `JOGO_APERTADO`, no `campeonato.js`.
 - Cada jogador tem dois estilos (chute de três, passe, velocidade, garrafão, defesa).
   Eles estão em `LISTA_ESTILOS`, no `jogadores.js`, e também são opinião do jogo.
 - Cada pessoa escolhe a tática na sala e pode trocar depois do leilão e durante os

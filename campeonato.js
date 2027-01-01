@@ -51,6 +51,9 @@ const LANCE_MS = 1400;
 const LANCE_DE_CRAQUE_MS = 5200; // a animação especial de um jogador dourado; a dos outros é mais curta
 const TAMANHO_DO_LANCE = { ouro: 1, prata: 0.75, comum: 0.5 };
 const CHANCE_DOS_OUTROS = 0.25;
+const LANCE_LENTO_MS = 3400; // finalzinho de jogo apertado: a quadra mostra em câmera lenta
+const LANCES_LENTOS = 2; // só os últimos lances do 4º quarto
+const JOGO_APERTADO = 4; // diferença máxima de pontos
 const LANCES_ENTRE_CRAQUES = 6;
 const LANCES_POR_QUARTO = 6;
 const POSSES_POR_LANCE = 3;
@@ -188,6 +191,7 @@ class Campeonato {
   // Um "lance" são algumas posses de cada time. Devolve 'lance', 'quarto', 'empate' ou 'fim'.
   jogar(jogo) {
     if (jogo.disputa) return this.desempatar(jogo);
+    if (jogo.ultimaBola) { jogo.acabou = true; return 'fim'; }
     // No último lance da partida não dá tempo de mostrar uma falta.
     this.podeMostrarFalta = jogo.quarto < 4 || jogo.lances < LANCES_POR_QUARTO - 1;
     this.posses(jogo, POSSES_POR_LANCE);
@@ -203,7 +207,9 @@ class Campeonato {
       jogo.disputa = { a: [], b: [] };
       return 'empate';
     }
-    while (jogo.pa === jogo.pb) { this.posses(jogo, 1); jogo.prorrogacao = true; }
+    while (jogo.pa === jogo.pb) { jogo.prorrogacao = true; this.posses(jogo, 1); }
+    // Jogo apertado: a festa espera a última bola cair.
+    if (jogo.jogada?.lento) { jogo.ultimaBola = true; return 'lance'; }
     jogo.acabou = true;
     return 'fim';
   }
@@ -285,10 +291,22 @@ class Campeonato {
     const b = this.time(jogo.b);
     jogo.banco = [a, b].map((t) => substituicao(t, jogo.quarto)).filter(Boolean);
     const diferenca = forca(a, b) - forca(b, a);
+    const antes = jogo.jogada;
     const jogadas = [];
     for (let i = 0; i < quantas; i++) {
       jogadas.push(this.posse(jogo, 'pa', a, b, diferenca), this.posse(jogo, 'pb', b, a, -diferenca));
     }
+    const aperto = jogo.quarto === 4 && (jogo.prorrogacao || jogo.lances >= LANCES_POR_QUARTO - LANCES_LENTOS) && Math.abs(jogo.pa - jogo.pb) <= JOGO_APERTADO;
+    this.escolherJogada(jogo, jogadas, aperto && (jogo.prorrogacao || jogo.lances >= LANCES_POR_QUARTO - 1));
+    const { jogada } = jogo;
+    if (!aperto || jogada === antes || !jogada || jogada.falta) return;
+    jogada.lento = true;
+    jogada.dura = jogada.craque ? jogada.dura * 1.25 : LANCE_LENTO_MS;
+    const margem = jogo.pa - jogo.pb, venceu = margem > 0 ? jogo.a : jogo.b;
+    jogada.vitoria = !!jogada.ultima && margem !== 0 && jogada.id === venceu && jogada.pontos >= Math.abs(margem);
+  }
+
+  escolherJogada(jogo, jogadas, ultima) {
     // A quadra mostra uma jogada por lance: quase sempre uma cesta, às vezes um roubo ou um toco.
     const falta = jogadas.find((j) => j.falta);
     if (falta && this.podeMostrarFalta && this.sorte() < 0.2) {
@@ -300,6 +318,9 @@ class Campeonato {
     }
     const bola = jogadas.filter((j) => !j.falta);
     if (!bola.length) return;
+    // Na última bola de um jogo apertado, mostra a última cesta de verdade.
+    const final = ultima && bola.findLast((j) => j.pontos);
+    if (final) { jogo.jogada = { ...final, ultima: jogadas.findLast((j) => j.pontos) === final, n: (jogo.jogada?.n || 0) + 1 }; return; }
     const craque = this.lanceDeCraque(jogo, bola);
     if (craque) {
       jogo.jogada = { ...craque, dura: LANCE_DE_CRAQUE_MS * TAMANHO_DO_LANCE[craque.craque.nivel], n: (jogo.jogada?.n || 0) + 1 };

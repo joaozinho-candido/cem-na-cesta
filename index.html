@@ -199,6 +199,9 @@ legend { font: 800 32px/1 var(--t); padding: 0; margin-bottom: 12px; }
 .placar .valor.texto { font-size: 34px; }
 .carimbo { position: absolute; z-index: 2; left: 10px; bottom: 12px; font: 800 38px/1 var(--t); color: var(--tinta); background: var(--ouro); border: 3px solid var(--tinta); border-radius: 8px; padding: 5px 14px 7px; transform: rotate(-7deg); }
 .carimbo.nada { background: #fff; }
+.carimbo:not(.nada) { display: flex; align-items: center; gap: 8px; font-size: 34px; padding: 4px 12px 5px 8px; }
+.carimbo svg, .carimbo img { width: 38px; height: 38px; object-fit: contain; flex: none; }
+.martelo, .impacto, .chove { display: none; position: absolute; pointer-events: none; }
 .controles { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; width: auto !important; background: var(--tinta); color: #fff; padding: 8px 14px calc(14px + env(safe-area-inset-bottom)); }
 .controles > div { max-width: 640px; margin: 0 auto; }
 #situacao { min-height: 40px; display: flex; align-items: center; line-height: 1.2; font-size: 16px; }
@@ -393,7 +396,9 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
 .lado-tatica .elenco small { font-size: 13px; text-align: right; margin: 0; }
 .lado-tatica .elenco .combina small { color: var(--ferrugem); font-weight: 700; }
 .placarzao #pronto { margin-top: 14px; }
-#anuncio { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); pointer-events: none; width: max-content; max-width: calc(100% - 16px); }
+.arena::after { content: 'Câmera lenta'; position: absolute; inset: 0; z-index: 1; display: flex; align-items: flex-end; padding: 8px 14px; font: 800 22px/1 var(--t); color: #fff; text-shadow: 0 2px 0 var(--tinta); pointer-events: none; opacity: 0; transition: opacity .25s; background: radial-gradient(ellipse 62% 78% at 50% 45%, transparent 55%, rgb(18 11 7 / .72)); }
+.arena.lenta::after { opacity: 1; }
+#anuncio { z-index: 2; position: absolute; left: 50%; top: 8px; transform: translateX(-50%); pointer-events: none; width: max-content; max-width: calc(100% - 16px); }
 #anuncio > div { display: flex; align-items: center; gap: 12px; background: var(--tinta); color: #fff; border: 2px solid var(--bola); border-radius: 12px; padding: 6px 14px 6px 6px; line-height: 1.05; animation: anuncio var(--dura, 1.2s) both; }
 #anuncio .retrato { width: 48px; height: 58px; border-radius: 8px; flex: none; }
 #anuncio b { display: block; font: 800 26px/1 var(--t); color: #ffd23f; }
@@ -408,6 +413,7 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
 #mira .barra { position: relative; display: block; height: 26px; border-radius: 7px; background: linear-gradient(90deg, #d63a2f 0 var(--a), #ffc928 var(--a) var(--v), #2fae4e var(--v) calc(100% - var(--v)), #ffc928 calc(100% - var(--v)) calc(100% - var(--a)), #d63a2f calc(100% - var(--a))); }
 #mira .barra i { position: absolute; top: -5px; bottom: -5px; left: 0; width: 8px; margin-left: -4px; border-radius: 4px; background: #fff; border: 2px solid var(--tinta); }
 /* Na visão de trás, o aviso sai da frente da cesta. */
+@media (max-width: 859px) { .arena:not(.tras) #anuncio { top: 4px; } .arena:not(.tras) #anuncio > div:not(:has(.cobrancas)) { padding: 3px 10px 3px 4px; gap: 8px; } .arena:not(.tras) #anuncio .retrato { width: 30px; height: 36px; } .arena:not(.tras) #anuncio b { font-size: 18px; white-space: nowrap; } .arena:not(.tras) #anuncio strong { font-size: 15px; } .arena:not(.tras) #anuncio > div:not(:has(.cobrancas)) small { display: none; } .arena:not(.tras) #anuncio .num { font-size: 22px; } }
 .arena.tras #anuncio { left: auto; right: 8px; transform: none; max-width: 37%; }
 .arena.tras #anuncio > div { flex-wrap: wrap; gap: 4px 10px; padding: 6px 10px; }
 .arena.tras #anuncio .retrato { display: none; }
@@ -631,6 +637,18 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
   .figurinha.ouro::before { animation: raios 40s linear infinite; }
   @keyframes raios { to { transform: rotate(1turn); } }
   .carimbo { animation: carimbar .22s ease-in; }
+  .batida { --bate: .3s; animation: tremer .38s var(--bate) linear; }
+  .batida.especial { --bate: 1.65s; }
+  .batida .carimbo, .batida.especial .carimbo { animation: surgir .3s var(--bate) cubic-bezier(.2, 1.7, .4, 1) backwards; }
+  .batida .martelo { display: block; z-index: 5; left: 52px; bottom: 40px; width: 190px; transform-origin: 96% 62%; animation: martelar 1s calc(var(--bate) - .3s) both; }
+  .batida .impacto { display: block; z-index: 4; left: 96px; bottom: 36px; width: 10px; height: 10px; border-radius: 50%; opacity: 0; animation: impacto .45s var(--bate) ease-out; box-shadow: 0 0 0 5px #fff; }
+  .batida .chove { display: block; z-index: 3; top: -34px; margin: 0; animation: chover 1.15s calc(var(--bate) + .05s + var(--d)) cubic-bezier(.4, 0, .9, .7) both; }
+  .carta.bateu { animation: tremer .38s linear; }
+  @keyframes martelar { 0% { transform: rotate(38deg); opacity: 0; } 12% { opacity: 1; } 18% { transform: rotate(58deg); } 30% { transform: rotate(-7deg); animation-timing-function: ease-out; } 42% { transform: rotate(9deg); } 50% { transform: rotate(-4deg); } 62% { transform: rotate(0); opacity: 1; } 100% { transform: translate(60px, -50px) rotate(40deg); opacity: 0; } }
+  @keyframes surgir { from { transform: rotate(-7deg) scale(1.7, .3); opacity: 0; } }
+  @keyframes impacto { from { transform: scale(.6); opacity: 1; } to { transform: scale(15); opacity: 0; } }
+  @keyframes tremer { 0%, 100% { translate: 0 0; } 12% { translate: 0 8px; } 28% { translate: -6px -4px; } 45% { translate: 5px 3px; } 62% { translate: -3px -2px; } 80% { translate: 2px 1px; } }
+  @keyframes chover { 0% { transform: none; opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(380px) rotate(var(--g)); opacity: 0; } }
   @keyframes carimbar { from { transform: rotate(-22deg) scale(2.2); opacity: 0; } }
   .foto-oficial > div > * { animation: comemorar 1.5s ease-in-out infinite; }
   .foto-oficial > div > :nth-child(even) { animation-delay: -.6s; }
@@ -1676,11 +1694,16 @@ function htmlFigurinha(l) {
       <div class="pos">${nomesPos(l)}</div><div class="clube">${sabe ? esc(l.time) : 'Misterioso até a venda'}</div>${sabe ? `<div class="estilos">${nomesEstilos(l)}</div>` : ''}</div>`;
 }
 
+// O martelo bate 0,3 s depois da venda; se o misterioso for dourado, espera a revelação dele.
+const CARO = 30, BATE_MS = 300;
+const MARTELO = `<svg viewBox="0 0 170 120"><g stroke="#1d130d" stroke-width="5" stroke-linejoin="round"><path d="M60 47l100 24q7 3 5 10t-9 7L56 64z" fill="#c9803f"/><path d="M26 22h44v66H26z" fill="#a85f2a"/><path d="M20 14h56v16H20zM20 80h56v16H20z" fill="#8a4719"/></g><path d="M33 34v42" stroke="#e0a468" stroke-width="6" stroke-linecap="round"/></svg>`;
+const esperaDoMartelo = (l) => (PARADO.matches ? 0 : l.misterio && temEntrada(l) ? 1350 : 0);
 // O bonecão do leilão dribla, gira a bola no dedo e comemora (ou lamenta) quando o martelo bate.
 const vitrine = { chave: '', pecas: null, desde: 0, ossos: null, deOnde: null, jeito: '', mudou: 0 };
 const SEM_ROSTO = { sigla: '', desenho: 'lisa', cores: ['#1d130d', '#1d130d', '#1d130d'] };
 function porNaVitrine(l, vendido, levou) {
   const chave = `${estado.codigo}:${l.numero}:${l.nome || '?'}`;
+  if (vendido && !(vitrine.vendido && vitrine.chave === chave)) vitrine.bate = performance.now() + (levou && !PARADO.matches ? esperaDoMartelo(l) + BATE_MS : 0);
   Object.assign(vitrine, { vendido, levou, misterio: !l.nome });
   if (vitrine.chave === chave) return;
   Object.assign(vitrine, { chave, pecas: null, desde: performance.now(), deOnde: null, ossos: null, jeito: '' });
@@ -1695,7 +1718,7 @@ function moverVitrine(agora) {
   x.imageSmoothingQuality = 'high';
   const parado = PARADO.matches, entrada = v.especial && !parado, t = agora - v.desde - (entrada ? ENTRADA_MS - 250 : 0);
   const volta = t % 9000;
-  const jeito = parado ? 'dribla' : v.vendido ? (v.levou ? (agora % 1100 < 550 ? 'vibra' : 'vibra2') : 'lamenta') : t < 250 && entrada ? 'espera' : t < (entrada ? 1500 : 620) ? (entrada ? 'forte' : 'bracos') : volta > 5600 && volta < 8300 ? 'giraBola' : 'dribla';
+  const jeito = parado ? 'dribla' : v.vendido ? (v.levou ? (agora < v.bate ? 'espera' : agora % 1100 < 550 ? 'vibra' : 'vibra2') : 'lamenta') : t < 250 && entrada ? 'espera' : t < (entrada ? 1500 : 620) ? (entrada ? 'forte' : 'bracos') : volta > 5600 && volta < 8300 ? 'giraBola' : 'dribla';
   const q = parado ? 0.3 : quique(agora, 190);
   let ossos = (jeito === 'dribla' ? driblando(OSSOS.parado, q, true) : OSSOS[jeito]).slice();
   const ar = parado ? 0 : Math.sin(agora / 420);
@@ -1704,7 +1727,7 @@ function moverVitrine(agora) {
   const u = (agora - v.mudou) / 260;
   if (v.deOnde && u < 1 && !parado) ossos = misturar(v.deOnde, ossos, suave(u));
   v.ossos = ossos;
-  const escala = 142, alto = parado ? 0 : v.vendido && v.levou ? Math.abs(Math.sin(agora / 175)) * 22 : t > 0 && t < 620 ? Math.sin(t / 620 * Math.PI) * (entrada ? 44 : 26) : 0;
+  const escala = 142, alto = parado ? 0 : v.vendido && v.levou ? (agora < v.bate ? 0 : Math.abs(Math.sin((agora - v.bate) / 175)) * 22) : t > 0 && t < 620 ? Math.sin(t / 620 * Math.PI) * (entrada ? 44 : 26) : 0;
   const base = { x: 310, y: 630 - alto, escala, dir: 1 };
   const maos = desenharOssos(x, v.pecas, ossos, base);
   if (jeito === 'dribla') desenharBola(x, [maos.perto[0] - 14, mistura(maos.perto[1] + 34, 596, q)], 37, agora / 380);
@@ -1816,6 +1839,7 @@ function voar(antes) {
     const dx = de.left + de.width / 2 - ate.left - ate.width / 2, dy = de.top + de.height / 2 - ate.top - ate.height / 2;
     if (Math.hypot(dx, dy) > 6) idas.push({ el, dx, dy, novo, cresce: Math.min(1.6, de.width / ate.width) });
   }
+  let demora = 0;
   const formacao = idas.length > 2 && !idas.some((i) => i.novo); // mudou a formação: todos deslizam juntos
   for (const { el, dx, dy, novo, cresce } of idas) {
     const bola = bolaDe(el), longe = Math.hypot(dx, dy), curva = formacao ? 0 : Math.min(58, longe * 0.32), dura = formacao ? 380 : Math.min(620, 400 + longe * 0.35);
@@ -1827,7 +1851,10 @@ function voar(antes) {
     const grupo = el.closest('section, aside');
     grupo?.classList.add('por-cima');
     el.style.zIndex = 7;
-    const voo = el.animate(caminho, { duration: dura, easing: 'linear' });
+    // Comprado no leilão: sai da carta depois que o martelo bate.
+    const atraso = novo && estado.partida.fase === 'vendido' ? esperaDoMartelo(estado.partida.lote) + BATE_MS + 250 : 0;
+    demora = Math.max(demora, atraso);
+    const voo = el.animate(caminho, { duration: dura, delay: atraso, fill: 'backwards', easing: 'linear' });
     const solta = () => { el.style.zIndex = ''; if (!grupo?.querySelector('[data-voa][style*="z-index"]')) grupo?.classList.remove('por-cima'); };
     voo.oncancel = solta;
     voo.onfinish = () => {
@@ -1837,10 +1864,11 @@ function voar(antes) {
       bola.animate([{ outline: '4px solid rgb(255 210 87 / 1)', outlineOffset: '0px' }, { outline: '4px solid rgb(255 210 87 / 0)', outlineOffset: '18px' }], { duration: 420, easing: 'ease-out' });
     };
     if (formacao) continue;
-    bola.animate([{ scale: cresce.toFixed(2) }, { scale: '1.2', offset: 0.45 }, { scale: '1' }], { duration: dura, easing: 'ease-in-out' });
-    el.querySelector('.nome')?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.75 }, { opacity: 1 }], { duration: dura });
+    bola.animate([{ scale: cresce.toFixed(2) }, { scale: '1.2', offset: 0.45 }, { scale: '1' }], { duration: dura, delay: atraso, fill: 'backwards', easing: 'ease-in-out' });
+    el.querySelector('.nome')?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.75 }, { opacity: 1 }], { duration: dura, delay: atraso, fill: 'backwards' });
+    if (atraso) bola.animate([{ opacity: 0 }, { opacity: 0 }], { duration: atraso }); // espera escondido na carta
   }
-  if (idas.length && !formacao) setTimeout(() => tocar('encaixe'), 430);
+  if (idas.length && !formacao) setTimeout(() => tocar('encaixe'), 430 + demora);
 }
 
 // Tocar: o primeiro toque escolhe o jogador e acende de verde os lugares dele; o segundo escolhe o lugar.
@@ -1994,6 +2022,7 @@ function desenharTrocas(p) {
     const passei = l.passaram.includes(estado.voce);
     carta.classList.toggle('minha', minha);
     carta.classList.toggle('fechada', l.fechado);
+    carta.classList.toggle('bateu', l.fechado && !!l.lider);
     carta.classList.toggle('foco', i === cartaFoco && !l.fechado);
     const quem = l.lider && (minha ? 'você' : esc(lugar(l.lider).nome));
     const oferta = l.lider ? `<span class="com-escudo">${escudo(timeDe(l.lider))}<span>${l.fechado ? 'Foi para' : 'Maior lance:'} <b>${quem}</b></span></span>${moedas(l.lance)}`
@@ -2074,10 +2103,11 @@ function desenharLeilao(p) {
   const marca = `${estado.codigo}:${l.numero}:${l.nome || ''}:${vendido}`;
   if (marca !== loteNaTela) {
     loteNaTela = marca;
-    const carimbo = !vendido ? '' : p.lider ? '<div class="carimbo">Vendido!</div>' : '<div class="carimbo nada">Sobrou</div>';
+    const caro = vendido && p.lider ? Math.min(34, Math.max(0, p.lance - CARO + 1) * 2 + (p.lance >= CARO ? 12 : 0)) : 0;
+    const carimbo = !vendido ? '' : p.lider ? `<div class="carimbo">${escudo(timeDe(p.lider))}<span>Vendido!</span></div><i class="impacto" aria-hidden="true"></i><div class="martelo" aria-hidden="true">${MARTELO}</div>${Array.from({ length: caro }, (_, i) => `<i class="moeda chove" aria-hidden="true" style="left:${(i * 61.8 + 7) % 96}%;--d:${(i * 0.377 % 1 * 1.1).toFixed(2)}s;--g:${i % 2 ? 420 : -380}deg;width:${20 + i % 3 * 6}px;height:${20 + i % 3 * 6}px"></i>`).join('')}` : '<div class="carimbo nada">Sobrou</div>';
     const especial = temEntrada(l) && (!vendido || l.misterio) ? ENTRADAS[l.numero % 3] : '';
     vitrine.especial = !!especial;
-    $('figurinha').innerHTML = `<div class="figurinha${especial ? ` especial ${especial}` : ''}${vendido ? '' : ' nova'}${l.nome ? '' : ' misterio'}${dourado(l) ? ' ouro' : ''}">${htmlFigurinha(l)}${carimbo}${especial ? '<i class="abre" aria-hidden="true"></i><i class="clarao" aria-hidden="true"></i>' : ''}</div>
+    $('figurinha').innerHTML = `<div class="figurinha${especial ? ` especial ${especial}` : ''}${vendido ? (p.lider ? ' batida' : '') : ' nova'}${l.nome ? '' : ' misterio'}${dourado(l) ? ' ouro' : ''}">${htmlFigurinha(l)}${carimbo}${especial ? '<i class="abre" aria-hidden="true"></i><i class="clarao" aria-hidden="true"></i>' : ''}</div>
       <p class="credito">${l.nome && FOTOS[l.nome] ? `Foto: ${esc(FOTOS[l.nome][1])}, <a href="/creditos" target="_blank">${esc(FOTOS[l.nome][2])}</a>` : ''}</p>`;
   }
 
@@ -2174,7 +2204,7 @@ function mudarPlacar(novo) {
   if (jogada && jogada.n !== quadra.lances.find((l) => l.jogada)?.jogada.n) {
     quadra.lances.unshift({ jogada, quarto: novo.quarto });
     quadra.lances.length = Math.min(quadra.lances.length, 6);
-    if (jogada.deTres && jogada.pontos || jogada.enterrada) avisarCesta(novo);
+    if (jogada.deTres && jogada.pontos || jogada.enterrada || jogada.vitoria) avisarCesta(novo);
   }
   quadra.placar = novo;
 }
@@ -2182,7 +2212,7 @@ function avisarCesta({ pa, pb, jogada }) {
   const p = estado.partida;
   const j = acharJogador(p, jogada);
   $('anuncio').style.setProperty('--dura', `${Math.max(0.7, 1.9 / p.velocidade)}s`);
-  $('anuncio').innerHTML = `<div>${retrato(j.nome, j.time)}<span><b>${jogada.enterrada ? 'ENTERRADA!' : 'CESTA DE 3!'}</b><strong>${esc(j.nome)}</strong><small>${jogada.id === estado.voce ? 'Seu time' : esc(lugar(jogada.id).nome)}</small></span><span class="num">${pa} x ${pb}</span></div>`;
+  $('anuncio').innerHTML = `<div>${retrato(j.nome, j.time)}<span><b>${jogada.vitoria ? 'CESTA DA VITÓRIA!' : jogada.enterrada ? 'ENTERRADA!' : 'CESTA DE 3!'}</b><strong>${esc(j.nome)}</strong><small>${jogada.id === estado.voce ? 'Seu time' : esc(lugar(jogada.id).nome)}</small></span><span class="num">${pa} x ${pb}</span></div>`;
 }
 
 function avisarFalta(jogada, duracao) {
@@ -2200,7 +2230,7 @@ function avisarEmpate(p, jogo) {
     $('anuncio').style.setProperty('--dura', `${2 / p.velocidade}s`);
     $('anuncio').innerHTML = '<div style="padding-left:14px"><span><b>EMPATE!</b><strong>Decisão nos lances livres</strong></span></div>';
     tocar('apito');
-  }, 1100 / p.velocidade);
+  }, (jogo.jogada?.lento ? 3000 : 1100) / p.velocidade);
 }
 function marcarCobrancas(jogada, quantas) {
   document.querySelectorAll('#anuncio .cobrancas i').forEach((i, n) => { if (n < quantas) i.className = jogada.livres[jogada.disputa ? 1 : n] ? 'fez' : 'errou'; });
@@ -2478,6 +2508,13 @@ const SONS = {
   lance: (valor) => { const f = 480 + Math.min(valor, 80) * 7; nota(f, 0, 0.09, 'square', 0.09); nota(f * 1.5, 0.08, 0.16, 'square', 0.09); },
   passar: () => nota(260, 0, 0.16, 'triangle', 0.16, 170),
   novo: () => nota(660, 0, 0.08, 'sine', 0.1),
+  martelo: ({ atraso: t, caro }) => {
+    chiado(t + 0.1, 0.18, 900, 0.14);
+    nota(150, t + 0.3, 0.2, 'sine', 0.6, 55); chiado(t + 0.3, 0.07, 1700, 0.6);
+    nota(784, t + 0.5, 0.25); nota(1047, t + 0.6, 0.35);
+    if (caro) for (let i = 0; i < 12; i++) nota(1700 + (i * 377) % 1300, t + 0.45 + i * 0.09, 0.08, 'triangle', 0.07);
+  },
+  coracao: () => { for (const t of [0, 0.22, 0.85, 1.07]) nota(62, t, 0.16, 'sine', 0.55, 42); },
   vendido: () => { for (const t of [0, 0.17]) { nota(170, t, 0.14, 'sine', 0.5, 70); chiado(t, 0.05, 1800, 0.5); } nota(784, 0.36, 0.25); nota(1047, 0.46, 0.35); },
   sobrou: () => { nota(330, 0, 0.18, 'triangle', 0.2, 290); nota(247, 0.19, 0.35, 'triangle', 0.2, 185); },
   misterio: () => [523, 659, 784, 1047].forEach((f, i) => nota(f, 0.4 + i * 0.09, 0.22, 'sine', 0.2)),
@@ -2505,7 +2542,7 @@ function ouvir(antes, depois) {
   if (!a || !d) return;
   if (d.fase === 'vendido' && a.fase === 'leilao') {
     if (d.lider && d.lance !== a.lance) tocar('lance', d.lance);
-    tocar(d.lider ? 'vendido' : 'sobrou');
+    tocar(d.lider ? 'martelo' : 'sobrou', { atraso: esperaDoMartelo(d.lote) / 1000, caro: d.lance >= CARO });
     if (d.lote.misterio) tocar(temEntrada(d.lote) ? 'dourado' : 'misterio');
   } else if (d.fase === 'leilao') {
     if (a.lote?.numero !== d.lote.numero) tocar(temEntrada(d.lote) ? 'dourado' : 'novo');
@@ -2557,7 +2594,7 @@ const NA_DEFESA = {
 };
 const LUGARES = { ARM: [262, 240], ALA_ARM: [205, 178], ALA: [172, 314], ALA_PIV: [100, 184], PIV: [66, 276] };
 const tabela = (x, dir) => `<path d="M${x - dir * 32} 212V96l${dir * 24}-10" stroke="#1d130d" stroke-width="7" fill="none"/><path d="M${x - dir * 14} 62l${dir * 12} 10v60l${-dir * 12}-10z" fill="#fff" stroke="#f58220" stroke-width="3"/><path d="M${x - dir * 2} 121l${dir * 5} 24h${dir * 12}l${dir * 5}-24M${x + dir * 4} 145l${dir * 14}-22M${x + dir * 14} 145L${x} 123" stroke="#fff" stroke-width="1.8" fill="none"/><path d="M${x - dir * 5} ${ARO_Y}h${dir * 29}" stroke="#d8401f" stroke-width="5" stroke-linecap="round"/>`;
-const CHAO = `<rect width="600" height="330" fill="#2a1c14"/>${Array.from({ length: 66 }, (_, i) => `<circle cx="${(i % 33) * 18.5 + (i > 32 ? 9 : 0) + 4}" cy="${i > 32 ? 104 : 82}" r="7" fill="${['#5a4032', '#6d4c3a', '#4a3327'][i * 7 % 3]}"/>`).join('')}
+const CHAO = `<rect width="600" height="330" fill="#2a1c14"/>${[0, 1, 2].map((g) => `<g class="torcida">${Array.from({ length: 66 }, (_, i) => i % 3 !== g ? '' : `<circle cx="${(i % 33) * 18.5 + (i > 32 ? 9 : 0) + 4}" cy="${i > 32 ? 104 : 82}" r="7" fill="${['#5a4032', '#6d4c3a', '#4a3327'][(i * 7 + (i >> 2)) % 3]}"/>`).join('')}</g>`).join('')}
   <rect y="116" width="600" height="28" fill="#f58220"/><path d="M0 144h600v186H0z" fill="#e2a869"/><path d="M0 181h600M0 218h600M0 255h600M0 292h600" stroke="#c98d50" stroke-width="1.5"/>
   <g fill="none" stroke="#fff" stroke-width="3"><path d="M14 156h572v164H14zM300 156v164"/><ellipse cx="300" cy="238" rx="52" ry="32"/><path d="M14 172C250 172 250 304 14 304M586 172C350 172 350 304 586 304"/><path d="M14 206h112v64H14zM586 206H474v64h112z" fill="#f58220" fill-opacity=".45"/></g>`;
 
@@ -2968,7 +3005,6 @@ function gesto(b, cena, t) {
   if (b === toco && t > 0.44 && t < 0.82) return faz('toco', 0.44, 0.82, pulo(0.5, 0.8, 34));
   if (b === ladrao) return t > 0.4 && t < 0.5 ? faz('passa', 0.34, 0.54, 0) : t >= 0.5 ? { bola: true } : null;
   if (b === autor && tipo !== 'roubo') {
-    if (jogada.pontos && t > 0.86 && (jogada.deTres || jogada.enterrada)) return { pose: Math.sin((t - 0.86) * 26) > 0 ? 'vibra' : 'vibra2', alto: Math.abs(Math.sin((t - 0.86) * 22)) * 9 };
     if (tipo === 'corrida') { if (t > 0.46 && t < 0.92) return faz('enterra', 0.46, 0.92, pulo(0.5, 0.92, 42)); }
     else if (tipo === 'ponte') { if (t > 0.40 && t < 0.92) return faz(t < 0.6 ? 'pega' : 'enterra', t < 0.6 ? 0.36 : 0.46, t < 0.6 ? 0.76 : 0.92, pulo(0.42, 0.92, 46)); }
     else if (tipo === 'bandeja' || tipo === 'corta') { if (t > 0.44 && t < 0.86) return faz('bandeja', 0.44, 0.86, pulo(0.48, 0.84, 32)); }
@@ -3013,9 +3049,54 @@ function lugarDaBola(cena, t, agora) {
   return rebote ? arco(alvo, noAlto(rebote), trecho(t, CAI, 0.92), 34) : arco(alvo, [aro - dir * 95, 250], trecho(t, CAI, 1), 46);
 }
 
+// Reações: quem fez vibra, quem errou lamenta e a torcida levanta. Elas passam para a jogada
+// seguinte: se o boneco já saiu correndo, comemora só com os braços.
+function reagir(cena, agora) {
+  const { jogada, autor, passe, sozinho, marca, ladrao, toco, rebote, tipo } = cena, { velocidade } = estado.partida;
+  if (tipo === 'livre') return;
+  const filme = cena.craque?.pronto && !cena.craque.pulou ? Math.max(0, cena.inicio + cena.duracao - agora) : 0;
+  const ms = (jogada.lento ? 2300 : 1500) / velocidade, feito = !!jogada.pontos;
+  const da = (b, poses, pulo = 0, atraso = 0) => { if (b) { const de = agora + filme + atraso / velocidade; b.reage = { poses, pulo, de, ate: de + ms }; } };
+  const amigos = (b) => quadra.bonecos.filter((x) => x.id === b.id && x !== b).sort(() => Math.random() - 0.5);
+  const grande = feito && (jogada.deTres || jogada.enterrada || jogada.lento);
+  const FELIZ = [['vibra', 'vibra2'], ['bracos', 'bracos'], ['forte', 'peito'], ['dedo', 'dedo']], TRISTE = [['lamenta', 'lamenta'], ['ombros', 'ombros']];
+  const dono = toco || ladrao || (feito ? autor : null); // quem se deu bem
+  if (feito) {
+    da(autor, sorteia(FELIZ), grande ? 9 : 0);
+    amigos(autor).filter((b) => sozinho || b !== passe).slice(0, grande ? 3 : 1).forEach((b, i) => da(b, sorteia(FELIZ), grande ? 6 : 0, 90 + i * 110));
+    if (!sozinho) da(passe, ['dedo', 'forte'], 0, 60);
+    da(marca, sorteia(TRISTE), 0, 120);
+    if (grande && marca) da(amigos(marca)[0], ['lamenta', 'lamenta'], 0, 200);
+  } else {
+    if (autor !== rebote) da(autor, sorteia(TRISTE), 0, 120);
+    if (toco) da(toco, ['negar', 'negar2'], 0, 350);
+    if (dono) da(amigos(dono)[0], sorteia(FELIZ), 4, 120);
+    else da(amigos(autor).find((b) => b !== rebote), ['lamenta', 'lamenta'], 0, 180);
+  }
+  if (grande || toco) $('quadra').querySelectorAll('.torcida').forEach((g, i) => g.animate([{ transform: 'none' }, { transform: `translateY(-${jogada.lento ? 11 : 8}px)` }, { transform: 'none' }], { duration: 300 + i * 45, delay: filme + i * 70, iterations: jogada.lento ? 6 : 3, easing: 'ease-in-out' }));
+}
+const reacao = (b, agora) => {
+  const r = b.reage;
+  if (!r || agora < r.de || agora > r.ate || quadra.fim) return null;
+  return { nome: r.poses[0], pulo: Math.abs(Math.sin((agora - r.de) / 130)) * r.pulo, ossos: misturar(OSSOS[r.poses[0]], OSSOS[r.poses[1]], (1 - Math.cos((agora - r.de) / 190)) / 2) };
+};
+// Câmera lenta: a jogada começa normal, freia quando a bola vai sair da mão e volta ao normal depois da cesta.
+// [momento do relógio, momento da jogada]
+const LENTO = [[0, 0], [0.24, 0.44], [0.82, 0.80], [1, 1]];
+function desacelerar(u) {
+  if (u >= 1) return [u, 1];
+  const i = LENTO.findLastIndex(([q]) => q <= u), [a, b] = [LENTO[Math.max(0, i)], LENTO[Math.max(0, i) + 1]], passo = (b[1] - a[1]) / (b[0] - a[0]);
+  return [a[1] + (u - a[0]) * passo, passo];
+}
+
 function moverQuadra(agora, dt) {
   const { cena } = quadra;
-  let t = cena ? (agora - cena.inicio) / cena.duracao : 0;
+  let t = cena ? (agora - cena.inicio) / cena.duracao : 0, compasso = cena ? cena.duracao : 1400;
+  const lento = !!cena?.jogada.lento && !cena.jogada.craque && !PARADO.matches;
+  if (lento) { let v; [t, v] = desacelerar(t); compasso /= v; }
+  const freio = lento && t > 0.43 && t < 0.84;
+  $('arena').classList.toggle('lenta', freio);
+  if (freio && !cena.bateu) { cena.bateu = true; tocar('coracao'); }
   // Lance livre de uma pessoa: o relógio da jogada para na linha até ela arremessar.
   if (cena?.jogada.mira) {
     const vez = cena.jogada.livres.indexOf(null);
@@ -3030,7 +3111,7 @@ function moverQuadra(agora, dt) {
     if (!cena.primeira && t > COBRANCAS[0][0] + (COBRANCAS[0][1] - COBRANCAS[0][0]) * CHEGA) { cena.primeira = true; tocar(cena.jogada.livres[0] ? 'cesta' : 'aro'); marcarCobrancas(cena.jogada, 1); }
     if (cena.depois && t >= momento) { marcarCobrancas(cena.jogada, 2); if (cena.jogada.mira) setTimeout(() => { if (quadra.cena === cena || !quadra.cena) $('anuncio').innerHTML = ''; }, 900); }
   }
-  if (cena?.depois && t >= momento) { mudarPlacar(cena.depois); cena.depois = null; tocar(cena.tipo === 'roubo' ? 'roubo' : cena.toco ? 'toco' : (cena.jogada.livres ? !cena.jogada.livres[1] : !cena.jogada.pontos) ? 'aro' : cena.jogada.enterrada ? 'enterrada' : 'cesta'); if (estado?.partida?.campeonato) desenharJogo(estado.partida); }
+  if (cena?.depois && t >= momento) { mudarPlacar(cena.depois); cena.depois = null; reagir(cena, agora); tocar(cena.tipo === 'roubo' ? 'roubo' : cena.toco ? 'toco' : (cena.jogada.livres ? !cena.jogada.livres[1] : !cena.jogada.pontos) ? 'aro' : cena.jogada.enterrada ? 'enterrada' : 'cesta'); if (estado?.partida?.campeonato) desenharJogo(estado.partida); }
   const filme = cena?.craque?.pronto && !cena.craque.pulou && t < 1 ? cena.craque : null;
   $('cinema').hidden = !filme;
   if (filme) { pintarCraque(filme, (t - filme.t0) / (1 - filme.t0), agora); return; }
@@ -3065,14 +3146,14 @@ function moverQuadra(agora, dt) {
     const antes = [b.x, b.y];
     const destino = b.rota?.findLast(([quando]) => quando <= t) || b.rota?.[0];
     if (destino && dt) {
-      const passo = 1 - Math.exp(-dt * 11 / (cena ? cena.duracao : 1400));
+      const passo = 1 - Math.exp(-dt * 11 / compasso);
       b.x = mistura(b.x, destino[1], passo);
       b.y = mistura(b.y, destino[2], passo);
     }
     const veloz = dt ? (b.x - antes[0]) / dt : 0;
     const correndo = dt && Math.hypot(veloz, (b.y - antes[1]) / dt) > 0.035;
     const k = 0.86 + (b.y - 180) * 0.0016, escala = ALTURA * 109 / 480 * k;
-    b.fase += dt * 0.011;
+    b.fase += dt * (freio ? 0.004 : 0.011);
     // A passada acompanha o chão que ele percorre, para o pé não escorregar.
     const andou = Math.hypot(b.x - antes[0], b.y - antes[1]);
     b.passo = (b.passo || b.fase) + Math.min(dt / 230, Math.max(correndo ? dt / 900 : 0, andou / (escala * 2.7)));
@@ -3080,13 +3161,15 @@ function moverQuadra(agora, dt) {
     const triste = quadra.fim && !festa;
     const faz = festa ? { pose: b.fase % 8 < 4 ? 'vibra' : b.fase % 16 < 8 ? 'bracos' : 'vibra2', alto: Math.abs(Math.sin(b.fase * 0.6)) * 24 }
       : triste ? { pose: b.pos === 'ALA' || b.pos === 'PIV' ? 'lamenta' : 'espera', alto: 0, solto: true } : gesto(b, cena, t);
-    b.alto = faz?.alto || 0;
+    const reage = faz ? null : reacao(b, agora);
+    b.alto = faz?.alto || (reage && !correndo ? reage.pulo : 0);
     const pose = faz?.pose && !(faz.solto && correndo) ? faz.pose : null;
     const volta = correndo && !pose && !faz?.bola && veloz * b.dir < -0.05;
     const inclina = Math.min(0.24, 0.09 + Math.abs(veloz) * 0.9);
     // Quem tem a bola vai driblando; quem marca fica na posição de defesa.
     const marcando = cena && b.dir !== cena.dir && !quadra.fim;
     let ossos = pose ? doGesto(pose, faz.u ?? 0) : correndo ? correndoEm(b.passo, inclina) : OSSOS[marcando ? 'guarda' : 'parado'];
+    if (reage) ossos = correndo ? [...reage.ossos.slice(0, 24), ...ossos.slice(24, 43), reage.ossos[43], ...ossos.slice(44)] : reage.ossos;
     if (!pose && faz?.bola) ossos = driblando(ossos, quique(agora));
     if (!correndo) { // respira
       ossos = ossos.slice();
@@ -3094,9 +3177,9 @@ function moverQuadra(agora, dt) {
       ossos[42] += ar; ossos[4] += ar; ossos[16] += ar;
     }
     // Ao mudar de movimento, as juntas saem de onde estavam e vão até a pose nova.
-    const jeito = (pose || (correndo ? 'corre' : 'para')) + (faz?.bola ? 'bola' : '');
+    const jeito = (pose || (correndo ? 'corre' : 'para') + (reage?.nome || '')) + (faz?.bola ? 'bola' : '');
     if (b.jeito !== jeito) { b.jeito = jeito; b.deOnde = b.ossos; b.mudou = agora; }
-    const troca = Math.min(1, (agora - b.mudou) / Math.min(170, (cena ? cena.duracao : 1400) * 0.12));
+    const troca = Math.min(1, (agora - b.mudou) / Math.min(freio ? 320 : 170, compasso * 0.12));
     if (b.deOnde && dt && troca < 1) ossos = misturar(b.deOnde, ossos, suave(troca));
     b.ossos = ossos;
     x.fillStyle = 'rgb(29 19 13 / .28)';
@@ -3110,14 +3193,14 @@ function moverQuadra(agora, dt) {
   // A câmera chega perto e acompanha a bola.
   const zoom = PARADO.matches ? 1 : LARGA.matches ? 1 : 1.42;
   const mira = Math.max(0, Math.min(1 - 1 / zoom, bola[0] / 600 - 0.5 / zoom));
-  quadra.camera = dt ? mistura(quadra.camera ?? mira, mira, 1 - Math.exp(-dt / ((cena ? cena.duracao : 1400) * 0.13))) : mira;
+  quadra.camera = dt ? mistura(quadra.camera ?? mira, mira, 1 - Math.exp(-dt / (Math.min(compasso, 2600) * 0.13))) : mira;
   // Na falta, a câmera fecha no lance livre.
-  const perto = cena?.tipo === 'livre' && !PARADO.matches ? 1 + 0.5 * suave(trecho(t, 0.1, 0.3)) * (1 - suave(trecho(t, 0.97, 1.03))) : 1;
+  const perto = cena?.tipo === 'livre' && !PARADO.matches ? 1 + 0.5 * suave(trecho(t, 0.1, 0.3)) * (1 - suave(trecho(t, 0.97, 1.03))) : lento ? 1 + 0.32 * suave(trecho(t, 0.40, 0.50)) * (1 - suave(trecho(t, 0.84, 0.94))) : 1;
   quadra.perto = dt ? mistura(quadra.perto ?? 1, perto, 1 - Math.exp(-dt / 110)) : perto;
   const z = quadra.perto;
   const preso = (v, vao) => Math.max(0, Math.min(1 - vao, v));
   const foco = z > 1.004 && cena?.autor ? [(cena.autor.x + cena.aro) / 1200, 0.36] : [quadra.camera + 0.5 / zoom, 0.5];
-  const u = (z - 1) / 0.5;
+  const u = (z - 1) / (lento ? 0.32 : 0.5);
   const cx = preso(mistura(quadra.camera + 0.5 / zoom, foco[0], Math.min(1, u)) - 0.5 / (zoom * z), 1 / (zoom * z));
   $('filme').style.width = `${zoom * 100}%`;
   $('filme').style.transform = `translate(${-cx * z * 100}%, ${-preso(foco[1] - 0.5 / z, 1 / z) * z * 100}%) scale(${z})`;
