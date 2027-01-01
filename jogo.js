@@ -138,7 +138,7 @@ class Partida {
 
   // A pessoa muda alguém de posição. Se a outra vaga estiver ocupada, os dois trocam.
   mover(id, de) {
-    if (this.campeonato) return 'O leilão já acabou.';
+    if (this.campeonato && this.fase !== 'tatica') return 'Com os jogos rolando, não dá mais para trocar.';
     const { quinteto } = this.time(id);
     const jogador = Object.hasOwn(quinteto, de) && quinteto[de];
     if (!jogador) return 'Escolha um jogador do seu quinteto.';

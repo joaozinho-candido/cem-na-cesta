@@ -225,6 +225,19 @@ legend { font: 800 32px/1 var(--t); padding: 0; margin-bottom: 12px; }
 .piso { position: relative; aspect-ratio: 1 / 1.04; max-height: 480px; width: 100%; border-radius: 14px; overflow: hidden; background: repeating-linear-gradient(90deg, #e9b77c 0 34px, #e3ae71 34px 68px); }
 .piso > svg.linhas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .vaga { position: absolute; transform: translate(-50%, -50%); width: 31%; display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.08; font-size: 14px; font-weight: 700; background: none; border: 0; padding: 0; color: var(--tinta); }
+#album, #piso-troca, #piso-jogo { overflow: visible; }
+.piso > svg.linhas { border-radius: 14px; }
+.por-cima { position: relative; z-index: 6; }
+[data-arrasta] .bola, .reserva-foto[data-arrasta] { touch-action: none; cursor: grab; }
+[data-arrasta] img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.reserva-foto { flex: none; border-radius: 50%; line-height: 0; }
+.arrastando { z-index: 9; cursor: grabbing; }
+.arrastando .bola, .reserva-foto.arrastando { box-shadow: 0 16px 20px rgb(29 19 13 / .4); cursor: grabbing; }
+.arrastando .nome { opacity: 0; }
+.tem-alvo .vaga:not(.alvo, .arrastando) { opacity: .45; }
+.vaga.alvo .bola, .reserva-foto.alvo { box-shadow: 0 0 0 5px #fff, 0 0 0 9px var(--bola); animation: chama .7s ease-in-out infinite alternate; }
+.vaga.alvo.perto .bola, .reserva-foto.alvo.perto { box-shadow: 0 0 0 6px #fff, 0 0 0 13px #2fae4e; animation: none; scale: 1.12; }
+@keyframes chama { to { scale: 1.07; } }
 .vaga .bola { position: relative; width: 68px; height: 68px; border-radius: 50%; border: 3px solid var(--tinta); background: #fff; flex: none; }
 .vaga .bola .retrato { width: 100%; height: 100%; border-radius: 50%; }
 .vaga.livre .bola { border: 3px dashed #7a5230; background: rgb(255 255 255 / .45); }
@@ -746,7 +759,7 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
         <p class="teclas">No teclado: 1, 2 e 3 dão lance, T aposta tudo e P passa.</p>
       </div></div>
     </div>
-    <section class="meu-lado"><header class="dono" id="titulo-quinteto"></header><div class="piso" id="album"></div><div class="formacoes" id="formacoes-leilao"></div><p class="dica" id="dica-troca">Quem tem as setas joga em duas posições. Toque para trocar.</p><p class="dica" id="tatica-leilao"></p></section>
+    <section class="meu-lado"><header class="dono" id="titulo-quinteto"></header><div class="piso" id="album"></div><div class="formacoes" id="formacoes-leilao"></div><p class="dica" id="dica-troca">Quem tem as setas joga em duas posições. Toque ou arraste para trocar.</p><p class="dica" id="tatica-leilao"></p></section>
     <section class="lado-rival"><h2 class="so-leitor">Adversários</h2><div id="rivais"></div></section>
   </div>
   <section class="bloco"><h2>O que já aconteceu</h2><ul id="historico"></ul></section>
@@ -882,13 +895,14 @@ function tratar(msg) {
   } else if (msg.t === 'estado') {
     ouvir(estado, msg);
     estado = msg;
+    conferirTroca();
     if (msg.comecaMs !== null) comecaLocal = performance.now() + msg.comecaMs;
     if (msg.partida) {
       prazoLocal = performance.now() + msg.partida.restaMs;
       for (const l of msg.partida.trocas?.lotes || []) l.prazo = performance.now() + l.restaMs;
     }
     desenhar();
-  } else if (msg.t === 'aviso') avisar(msg.texto);
+  } else if (msg.t === 'aviso') { desfazerTroca(); avisar(msg.texto); }
   else if (msg.t === 'fora') { voltarInicio(); avisar(msg.texto); }
 }
 
@@ -1033,6 +1047,11 @@ const lugar = (id) => estado.lugares.find((l) => l.id === id);
 const moedas = (n) => `<span class="grana"><i class="moeda" aria-hidden="true"></i>${n}<span class="so-leitor"> ${n === 1 ? 'NBAzito' : 'NBAzitos'}</span></span>`;
 
 function desenhar() {
+  const antes = ondeEstao();
+  desenharTela();
+  voar(antes);
+}
+function desenharTela() {
   const p = estado.partida;
   if (!p || p.fase !== 'fim') { festa = false; premiacao = null; vimosJogos = !!p?.campeonato; $('confete').textContent = ''; }
   if (!p) { mostrar('sala'); desenharSala(); }
@@ -1717,18 +1736,165 @@ function htmlPiso(quinteto, time, cabeEm = [], meu = false, curto = false) {
     const j = quinteto[id];
     const onde = `style="left:${lugares[id][0]}%;top:${lugares[id][1]}%"`;
     if (!j) return `<div class="vaga livre${cabeEm.includes(id) ? ' agora' : ''}" data-pos="${id}" ${onde}><span class="bola"></span><span class="nome">${nome}</span></div>`;
-    const outra = meu && !estado.partida.campeonato && j.posicoes.find((x) => x !== id);
+    const outra = meu && (!estado.partida.campeonato || estado.partida.fase === 'tatica') && j.posicoes.find((x) => x !== id);
     const troca = outra && (!quinteto[outra] || quinteto[outra].posicoes.includes(id));
+    const vaiPara = meu ? [troca && outra, estado.partida.times.find((t) => t.id === estado.voce).vagasDoBanco.includes(id) && 'banco'].filter(Boolean) : [];
+    const marcas = meu ? `data-voa="${esc(j.nome)}"${vaiPara.length ? ` data-arrasta="${vaiPara.join(' ')}"` : ''}` : '';
     const dentro = `<span class="bola">${retrato(j.nome, j.time)}${j.nota ? `<b class="n num">${j.nota}</b>` : ''}${troca ? SETAS : ''}</span><span class="nome">${esc(curto ? sobrenome(j.nome) : j.nome)}${moedas(j.preco)}</span>`;
-    return troca ? `<button type="button" class="vaga" data-mover="${id}" data-pos="${id}" title="Mudar para ${NOME_POS[outra].toLowerCase()}" ${onde}>${dentro}<span class="so-leitor">Mudar para ${NOME_POS[outra].toLowerCase()}</span></button>` : `<div class="vaga" data-pos="${id}" ${onde}>${dentro}</div>`;
+    return troca ? `<button type="button" class="vaga" ${marcas} data-mover="${id}" data-pos="${id}" title="Mudar para ${NOME_POS[outra].toLowerCase()}" ${onde}>${dentro}<span class="so-leitor">Mudar para ${NOME_POS[outra].toLowerCase()}</span></button>` : `<div class="vaga" ${marcas} data-pos="${id}" ${onde}>${dentro}</div>`;
   }).join('');
 }
+
+// ---- Trocar jogadores de lugar ----
+// A tela muda na hora do toque. 'pendente' guarda a troca até o servidor confirmar, e ela se desfaz se ele recusar.
+let pendente = null, arraste = null;
+const meuTime = () => estado?.partida?.times.find((t) => t.id === estado.voce);
+function podeTrocar(de, para) {
+  const t = meuTime();
+  if (!t) return false;
+  if (de === 'banco' || para === 'banco') return t.vagasDoBanco.includes(de === 'banco' ? para : de);
+  const j = t.quinteto[de], outro = t.quinteto[para];
+  return !!j && de !== para && j.posicoes.includes(para) && (!outro || outro.posicoes.includes(de));
+}
+function mexer(de, para) {
+  const t = meuTime(), pos = de === 'banco' ? para : de;
+  if (de !== 'banco' && para !== 'banco') [t.quinteto[de], t.quinteto[para]] = [t.quinteto[para], t.quinteto[de]];
+  else {
+    [t.quinteto[pos], t.sexto] = [t.sexto, t.quinteto[pos]];
+    t.vagasDoBanco = t.sexto.posicoes.filter((x) => t.quinteto[x]);
+  }
+}
+const quemEsta = (pos) => { const t = meuTime(); return (pos === 'banco' ? t?.sexto : t?.quinteto[pos])?.nome; };
+function trocarLugar(de, para) {
+  if (pendente || !podeTrocar(de, para)) return;
+  pendente = { de, para, nome: quemEsta(de), ate: performance.now() + 4000 };
+  mandar(de === 'banco' || para === 'banco' ? { t: 'usarBanco', pos: de === 'banco' ? para : de } : { t: 'mover', pos: de });
+  tocar('troca');
+  mexer(de, para);
+  desenhar();
+}
+// Um aviso que saiu do servidor antes da troca ainda traz os lugares antigos.
+function conferirTroca() {
+  if (!pendente) return;
+  const { de, para, nome, ate } = pendente;
+  if (quemEsta(de) === nome && performance.now() < ate && podeTrocar(de, para)) mexer(de, para);
+  else pendente = null;
+}
+function desfazerTroca() {
+  if (!pendente) return;
+  const { de, para, nome } = pendente;
+  pendente = null;
+  if (quemEsta(para) === nome) { mexer(para, de); desenhar(); }
+}
+
+// Onde cada jogador do meu time está na tela, para ele ir até o lugar novo em vez de pular.
+const bolaDe = (el) => el.querySelector('.bola') || el;
+function ondeEstao() {
+  const tela = document.querySelector('main:not([hidden])'), lugares = new Map(), origens = new Map();
+  if (!tela || PARADO.matches) return null;
+  for (const el of tela.querySelectorAll('[data-voa]')) lugares.set(el.dataset.voa, bolaDe(el).getBoundingClientRect());
+  for (const el of tela.querySelectorAll('[data-origem]')) origens.set(el.dataset.origem, el.getBoundingClientRect());
+  const carta = tela.id === 'leilao' && tela.querySelector('.figurinha .retrato, .figurinha .vulto, .figurinha .cartinha');
+  return { tela, lugares, origens, carta: carta && carta.getBoundingClientRect() };
+}
+function voar(antes) {
+  if (!antes || antes.tela.hidden) return;
+  const idas = [];
+  for (const el of antes.tela.querySelectorAll('[data-voa]')) {
+    const nome = el.dataset.voa, novo = !antes.lugares.has(nome);
+    const de = antes.lugares.get(nome) || antes.origens.get(nome) || antes.carta, ate = bolaDe(el).getBoundingClientRect();
+    if (!de || !de.width || !ate.width) continue;
+    const dx = de.left + de.width / 2 - ate.left - ate.width / 2, dy = de.top + de.height / 2 - ate.top - ate.height / 2;
+    if (Math.hypot(dx, dy) > 6) idas.push({ el, dx, dy, novo, cresce: Math.min(1.6, de.width / ate.width) });
+  }
+  const formacao = idas.length > 2 && !idas.some((i) => i.novo); // mudou a formação: todos deslizam juntos
+  for (const { el, dx, dy, novo, cresce } of idas) {
+    const bola = bolaDe(el), longe = Math.hypot(dx, dy), curva = formacao ? 0 : Math.min(58, longe * 0.32), dura = formacao ? 380 : Math.min(620, 400 + longe * 0.35);
+    // Cada um faz a curva pela própria direita: quem vai e quem vem não se atropelam.
+    const caminho = Array.from({ length: 13 }, (_, i) => {
+      const u = i / 12, k = 1 - suave(u), arco = Math.sin(suave(u) * Math.PI) * curva;
+      return { translate: `${(dx * k + dy / longe * arco).toFixed(1)}px ${(dy * k - dx / longe * arco).toFixed(1)}px` };
+    });
+    const grupo = el.closest('section, aside');
+    grupo?.classList.add('por-cima');
+    el.style.zIndex = 7;
+    const voo = el.animate(caminho, { duration: dura, easing: 'linear' });
+    const solta = () => { el.style.zIndex = ''; if (!grupo?.querySelector('[data-voa][style*="z-index"]')) grupo?.classList.remove('por-cima'); };
+    voo.oncancel = solta;
+    voo.onfinish = () => {
+      solta();
+      if (formacao || !el.isConnected) return;
+      bola.animate([{ scale: '1.14 .86' }, { scale: '.94 1.08', offset: 0.4 }, { scale: '1.03 .98', offset: 0.7 }, { scale: '1' }], { duration: 300, easing: 'ease-out' });
+      bola.animate([{ outline: '4px solid rgb(255 210 87 / 1)', outlineOffset: '0px' }, { outline: '4px solid rgb(255 210 87 / 0)', outlineOffset: '18px' }], { duration: 420, easing: 'ease-out' });
+    };
+    if (formacao) continue;
+    bola.animate([{ scale: cresce.toFixed(2) }, { scale: '1.2', offset: 0.45 }, { scale: '1' }], { duration: dura, easing: 'ease-in-out' });
+    el.querySelector('.nome')?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.75 }, { opacity: 1 }], { duration: dura });
+  }
+  if (idas.length && !formacao) setTimeout(() => tocar('encaixe'), 430);
+}
+
+// Arrastar com o dedo ou o mouse. Um toque sem arrastar continua valendo como clique.
+const lugarNaTela = (grupo, pos) => grupo.querySelector(pos === 'banco' ? '.reserva-foto' : `.vaga[data-pos=${pos}]`);
+document.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest?.('[data-arrasta]');
+  if (!el || arraste || e.button || !(e.target.closest('.bola') || el.matches('.reserva-foto'))) return;
+  arraste = { el, dedo: e.pointerId, x: e.clientX, y: e.clientY, ativo: false };
+});
+document.addEventListener('pointermove', (e) => {
+  const a = arraste;
+  if (!a || e.pointerId !== a.dedo) return;
+  const dx = e.clientX - a.x, dy = e.clientY - a.y;
+  if (!a.ativo) {
+    if (Math.hypot(dx, dy) < 8) return;
+    if (!a.el.isConnected) { arraste = null; return; }
+    const grupo = a.el.closest('section, aside');
+    a.ativo = true;
+    a.grupo = grupo;
+    a.alvos = a.el.dataset.arrasta.split(' ').map((pos) => ({ pos, el: lugarNaTela(grupo, pos) })).filter((v) => v.el);
+    a.el.getAnimations().forEach((v) => v.cancel());
+    a.el.classList.add('arrastando');
+    grupo.classList.add('tem-alvo', 'por-cima');
+    for (const v of a.alvos) v.el.classList.add('alvo');
+  }
+  a.el.style.translate = `${dx}px ${dy}px`;
+  a.perto = null;
+  let menor = 78;
+  for (const v of a.alvos) {
+    const c = bolaDe(v.el).getBoundingClientRect(), d = Math.hypot(c.left + c.width / 2 - e.clientX, c.top + c.height / 2 - e.clientY);
+    if (d < menor) { menor = d; a.perto = v; }
+  }
+  for (const v of a.alvos) v.el.classList.toggle('perto', v === a.perto);
+});
+function soltar(e) {
+  const a = arraste;
+  if (!a || e.pointerId !== a.dedo) return;
+  if (!a.ativo) { arraste = null; return; }
+  naoClicar = performance.now() + 60; // o soltar também vira um clique
+  const de = a.el.dataset.pos || 'banco', vale = e.type === 'pointerup' && a.perto && !pendente && podeTrocar(de, a.perto.pos);
+  for (const v of a.alvos) v.el.classList.remove('alvo', 'perto');
+  a.grupo.classList.remove('tem-alvo', 'por-cima');
+  const antes = ondeEstao(), volta = a.el.style.translate;
+  a.el.classList.remove('arrastando');
+  arraste = null;
+  if (vale) trocarLugar(de, a.perto.pos); // sai voando de onde foi solto
+  else {
+    a.el.style.translate = '';
+    if (antes) a.el.animate([{ translate: volta }, { translate: '0px 0px' }], { duration: 260, easing: 'cubic-bezier(.2, 1.3, .4, 1)' });
+    if (estado) desenharTela(); // o que mudou enquanto a pessoa segurava
+  }
+}
+document.addEventListener('pointerup', soltar);
+document.addEventListener('pointercancel', soltar);
+let naoClicar = 0;
+document.addEventListener('click', (e) => { if (performance.now() < naoClicar) { naoClicar = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+document.addEventListener('dragstart', (e) => { if (e.target.closest?.('[data-arrasta]')) e.preventDefault(); });
 
 // O sexto homem, com botões para virar titular quando o jogo permite.
 function htmlBanco(eu) {
   const j = eu.sexto;
   if (!j) return '<div class="banco"><span class="vazio"></span><div><b>Sexto homem</b><small>Seu banco está vazio. Quem não contratar ninguém recebe a sobra de menor nota.</small></div></div>';
-  return `<div class="banco">${retrato(j.nome, j.time)}<div><small>Sexto homem, joga no 2º e no 4º quarto</small><b>${esc(j.nome)}${j.nota ? ` <span class="num">${j.nota}</span>` : ''}</b><small>${nomesPos(j)}</small></div>${
+  return `<div class="banco"><span class="reserva-foto" data-voa="${esc(j.nome)}"${eu.vagasDoBanco.length ? ` data-arrasta="${eu.vagasDoBanco.join(' ')}"` : ''}>${retrato(j.nome, j.time)}</span><div><small>Sexto homem, joga no 2º e no 4º quarto</small><b>${esc(j.nome)}${j.nota ? ` <span class="num">${j.nota}</span>` : ''}</b><small>${nomesPos(j)}</small></div>${
     eu.vagasDoBanco.map((pos) => `<button type="button" class="botao" data-banco="${pos}">Trocar com ${esc(sobrenome(eu.quinteto[pos].nome))}</button>`).join('')}</div>`;
 }
 
@@ -1761,7 +1927,7 @@ function desenharTrocas(p) {
     cartaFoco = 0;
     for (const l of t.lotes) delete escolhas[l.numero];
     $('cartas').innerHTML = t.lotes.map((l) => `<article class="carta${dourado(l) ? ' ouro' : ''}" data-carta="${l.numero}">
-      <div class="alto"><div class="foto">${retrato(l.nome, l.time)}${l.nota ? `<b class="num">${l.nota}</b>` : ''}</div>
+      <div class="alto"><div class="foto" data-origem="${esc(l.nome)}">${retrato(l.nome, l.time)}${l.nota ? `<b class="num">${l.nota}</b>` : ''}</div>
         <div><div class="pos">${nomesPos(l)}</div><h3 class="quem titulo${/[^\s-]{9,}/.test(l.nome) ? ' longo' : ''}">${esc(l.nome)}</h3><div class="clube">${esc(l.time)}</div><div class="estilos">${nomesEstilos(l)}</div></div>
         <div class="relogio"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="fundo" cx="50" cy="50" r="43"/><circle class="corre" cx="50" cy="50" r="43" pathLength="1" stroke-dasharray="1"/></svg><b class="num" role="timer"></b></div></div>
       <div class="oferta" aria-live="polite"></div>
@@ -1913,6 +2079,7 @@ const quantosCombinam = (quinteto, t) => Object.values(quinteto).filter((j) => j
 // Só refaz o HTML quando muda, para não atrapalhar quem está clicando.
 const naTela = {};
 function por(id, html) {
+  if (arraste?.ativo && $(id).contains(arraste.el)) return;
   const chave = html.replace(/\bd\d+\b/g, ''); // ignora os números dos desenhos
   if (naTela[id] !== chave) { naTela[id] = chave; $(id).innerHTML = html; }
 }
@@ -2264,6 +2431,8 @@ const SONS = {
   sobrou: () => { nota(330, 0, 0.18, 'triangle', 0.2, 290); nota(247, 0.19, 0.35, 'triangle', 0.2, 185); },
   misterio: () => [523, 659, 784, 1047].forEach((f, i) => nota(f, 0.4 + i * 0.09, 0.22, 'sine', 0.2)),
   dourado: () => { nota(90, 0, 1, 'sine', 0.3, 220); chiado(0.95, 0.4, 2600, 0.3); [523, 659, 784, 1047, 1319].forEach((f, i) => nota(f, 0.98 + i * 0.07, i === 4 ? 0.7 : 0.2, 'square', 0.07)); },
+  troca: () => { chiado(0, 0.16, 1500, 0.16); nota(360, 0, 0.18, 'sine', 0.1, 620); },
+  encaixe: () => { nota(150, 0, 0.1, 'sine', 0.32, 80); nota(700, 0.02, 0.07, 'triangle', 0.09); },
   moeda: () => { nota(1319, 0, 0.09, 'sine', 0.12); nota(1976, 0.07, 0.4, 'sine', 0.12); nota(3951, 0.07, 0.18, 'sine', 0.03); },
   tique: () => nota(980, 0, 0.05, 'square', 0.06),
   cesta: () => { chiado(0, 0.28, 3200, 0.35); nota(620, 0.05, 0.12, 'sine', 0.1, 880); },
@@ -3434,7 +3603,7 @@ $('copiar').addEventListener('click', async () => {
 // Botão clicado afunda, quica como bola e solta uma onda a partir do dedo.
 function quicar(e) {
   const b = e.target.closest('button, a.botao');
-  if (!b || b.disabled || PARADO.matches || !b.animate) return;
+  if (!b || b.disabled || b.matches('.vaga') || PARADO.matches || !b.animate) return;
   b.animate([
     { transform: 'scale(.92)', offset: 0 },
     { transform: 'translateY(-5px) scale(1.05, .98)', offset: 0.35 },
@@ -3479,7 +3648,7 @@ document.addEventListener('click', (e) => {
     memoria.gravar('som', somLigado ? 'sim' : 'nao');
     pintarSom();
     if (somLigado) tocar('lance', 10);
-  } else if (d.mover) mandar({ t: 'mover', pos: d.mover });
+  } else if (d.mover) trocarLugar(d.mover, b.dataset.arrasta.split(' ')[0]);
   else if (d.velocidade) mandar({ t: 'velocidade', velocidade: Number(d.velocidade) });
   else if (d.notas) mandar({ t: 'configurar', notas: d.notas === 'sim' });
   else if (d.tirar) mandar({ t: 'tirar', id: Number(d.tirar) });
@@ -3487,7 +3656,7 @@ document.addEventListener('click', (e) => {
   else if (d.lance) {
     const p = estado.partida;
     mandar({ t: 'lance', aumento: Number(d.lance), lote: p.lote.numero, visto: p.lance });
-  } else if (d.banco) mandar({ t: 'usarBanco', pos: d.banco });
+  } else if (d.banco) trocarLugar('banco', d.banco);
   else if (d.online) jogarOnline(d.online);
   else if (b.id === 'outra-online') {
     const { modo } = estado;
