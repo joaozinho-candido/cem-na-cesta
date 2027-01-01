@@ -53,6 +53,9 @@ const LANCE_LIVRE_MS = 4200; // a falta demora mais para ser mostrada
 const CHANCE_DE_FALTA = 0.09; // em cada posse
 const MIRA_MS = 3500; // tempo para a pessoa tocar na barra do lance livre
 const COBRANCAS_POR_JOGO = 2; // quantas faltas cada pessoa cobra por jogo; as outras são automáticas
+const COBRANCAS_DO_DESEMPATE = 3; // para cada time; se continuar igual, uma para cada lado até alguém abrir vantagem
+const COMECO_DO_DESEMPATE = 0.6; // não há falta para mostrar: a animação começa com o jogador já na linha
+const PAUSA_DO_EMPATE_MS = 3200;
 const PAUSA_QUARTO_MS = 1800;
 const PAUSA_RODADA_MS = 6000;
 
@@ -79,6 +82,14 @@ function substituicao(time, quarto) {
   if (!time.sexto || !QUARTOS_DO_BANCO.includes(quarto)) return null;
   const pos = time.sexto.posicoes.slice().sort((a, b) => time.quinteto[a].nota - time.quinteto[b].nota)[0];
   return { id: time.id, pos, nome: time.sexto.nome, sai: time.quinteto[pos].nome };
+}
+
+// Aproveitamento no lance livre: o da vida real ou, sem ele, uma estimativa pela nota.
+const chanceDe = ({ nome, nota, estilos }) => LANCES[nome] / 100 || Math.min(0.9, 0.52 + (nota - 70) * 0.012 + (estilos.includes('T') ? 0.08 : 0));
+// Quem chuta bem tem o verde maior e o marcador mais lento.
+function miraDe(chance) {
+  const bom = Math.min(1, Math.max(0, (chance - 0.5) / 0.42));
+  return { verde: 0.08 + 0.2 * bom, amarelo: 0.17, volta: 640 + 480 * bom };
 }
 
 const FORMATOS = [
@@ -168,8 +179,9 @@ class Campeonato {
       .filter((par) => !par.includes(null));
   }
 
-  // Um "lance" são algumas posses de cada time. Devolve 'lance', 'quarto' ou 'fim'.
+  // Um "lance" são algumas posses de cada time. Devolve 'lance', 'quarto', 'empate' ou 'fim'.
   jogar(jogo) {
+    if (jogo.disputa) return this.desempatar(jogo);
     // No último lance da partida não dá tempo de mostrar uma falta.
     this.podeMostrarFalta = jogo.quarto < 4 || jogo.lances < LANCES_POR_QUARTO - 1;
     this.posses(jogo, POSSES_POR_LANCE);
@@ -180,9 +192,40 @@ class Campeonato {
       this.pensarRobos(jogo);
       return 'quarto';
     }
+    // Empate na semifinal ou na final vai para os lances livres; nos outros jogos, prorrogação.
+    if (jogo.pa === jogo.pb && this.eliminatoria && this.chave.length <= 4) {
+      jogo.disputa = { a: [], b: [] };
+      return 'empate';
+    }
     while (jogo.pa === jogo.pb) { this.posses(jogo, 1); jogo.prorrogacao = true; }
     jogo.acabou = true;
     return 'fim';
+  }
+
+  // Uma cobrança por vez, um time de cada vez, começando pelos melhores cobradores de cada quinteto.
+  desempatar(jogo) {
+    const { a, b } = jogo.disputa;
+    const faltam = (lista) => Math.max(0, COBRANCAS_DO_DESEMPATE - lista.length);
+    const fez = (lista) => lista.filter(Boolean).length;
+    // Acaba quando um não alcança mais o outro ou, depois das três, quando os dois cobraram e só um fez.
+    const decidido = faltam(a) + faltam(b)
+      ? fez(a) > fez(b) + faltam(b) || fez(b) > fez(a) + faltam(a)
+      : a.length === b.length && fez(a) !== fez(b);
+    if (decidido) {
+      jogo.acabou = true;
+      return 'fim';
+    }
+    const lado = a.length > b.length ? 'b' : 'a', lista = jogo.disputa[lado], time = this.time(jogo[lado]);
+    const quem = Object.values(this.emQuadra(time)).sort((x, y) => chanceDe(y) - chanceDe(x))[lista.length % 5];
+    // Depois das três, a pressão aumenta a cada rodada, para a disputa não se arrastar.
+    const aperto = 0.85 ** Math.max(0, lista.length + 1 - COBRANCAS_DO_DESEMPATE);
+    const chance = chanceDe(quem) * (1 + aperto) / 2, mira = miraDe(chanceDe(quem));
+    const jogada = { id: time.id, nome: quem.nome, pontos: 0, real: LANCES[quem.nome] || null, deTres: false, enterrada: false, disputa: true, livres: [false, null], como: [null], dura: LANCE_LIVRE_MS, n: (jogo.jogada?.n || 0) + 1 };
+    jogo.jogada = jogada;
+    jogo.cobranca = { placar: lado === 'a' ? 'pa' : 'pb', time, chance, vez: 1, lista };
+    if (time.auto || time.robo) this.cobrar(jogo);
+    else jogada.mira = { ...mira, verde: Math.max(0.05, mira.verde * aperto) };
+    return 'lance';
   }
 
   // Quando todos os jogos acabaram, os resultados entram na tabela ou na chave.
@@ -192,7 +235,10 @@ class Campeonato {
   }
 
   // Quanto tempo a quadra precisa para mostrar o lance que acabou de sair.
-  duracaoDoLance(jogo) { return Math.max(LANCE_MS, jogo.jogada?.dura || 0); }
+  duracaoDoLance(jogo) {
+    if (jogo.jogada?.disputa) return LANCE_LIVRE_MS * (1 - COMECO_DO_DESEMPATE) + 500;
+    return Math.max(LANCE_MS, jogo.jogada?.dura || 0);
+  }
 
   somarNaTabela() {
     for (const { a, b, pa, pb } of this.jogos) {
@@ -258,8 +304,7 @@ class Campeonato {
   // Falta: quem sofreu cobra dois lances livres, com o aproveitamento que tem na vida real.
   lancesLivres(jogo, placar, time, rival) {
     const nome = this.cestinha(time, false);
-    const { nota, estilos } = Object.values(this.emQuadra(time)).find((j) => j.nome === nome);
-    const chance = LANCES[nome] / 100 || Math.min(0.9, 0.52 + (nota - 70) * 0.012 + (estilos.includes('T') ? 0.08 : 0));
+    const chance = chanceDe(Object.values(this.emQuadra(time)).find((j) => j.nome === nome));
     const livres = [this.sorte() < chance, this.sorte() < chance];
     const pontos = livres.filter(Boolean).length;
     jogo[placar] += pontos;
@@ -275,16 +320,14 @@ class Campeonato {
     jogo.cobradas[time.id] = (jogo.cobradas[time.id] || 0) + 1;
     jogo[placar] -= jogada.pontos;
     if (jogada.pontos) this.anotar(jogo, time, jogada.nome, 'pts', -jogada.pontos);
-    // Quem chuta bem tem o verde maior e o marcador mais lento.
-    const bom = Math.min(1, Math.max(0, (chance - 0.5) / 0.42));
-    Object.assign(jogada, { pontos: 0, livres: [null, null], como: [], mira: { verde: 0.08 + 0.2 * bom, amarelo: 0.17, volta: 640 + 480 * bom } });
+    Object.assign(jogada, { pontos: 0, livres: [null, null], como: [], mira: miraDe(chance) });
     jogo.cobranca = { placar, time, chance, vez: 0 };
   }
 
   // onde: lugar do marcador na barra, de 0 a 1. Sem ele, o jogador cobra sozinho.
   cobrar(jogo, onde = null) {
-    const { placar, time, chance, vez } = jogo.cobranca, { jogada } = jogo;
-    const longe = Math.abs(onde - 0.5) - jogada.mira.verde / 2;
+    const { placar, time, chance, vez, lista } = jogo.cobranca, { jogada } = jogo;
+    const longe = onde === null ? 0 : Math.abs(onde - 0.5) - jogada.mira.verde / 2;
     const como = onde === null ? (this.sorte() < chance ? 'cesta' : 'aro') : longe <= 0 ? 'cesta' : longe <= jogada.mira.amarelo ? 'aro' : 'ar';
     jogada.como[vez] = como;
     jogada.livres[vez] = como === 'cesta';
@@ -293,6 +336,7 @@ class Campeonato {
       jogo[placar]++;
       this.anotar(jogo, time, jogada.nome, 'pts', 1);
     }
+    lista?.push(como === 'cesta');
     if (vez) jogo.cobranca = null;
     else jogo.cobranca.vez = 1;
   }
@@ -398,5 +442,5 @@ class Campeonato {
 
 module.exports = {
   Campeonato, FORMATOS, ESTILOS, TATICAS, ATAQUES, DEFESAS, tatica, combinam, forca,
-  TEMPO_TATICA_MS, LANCE_MS, LANCE_LIVRE_MS, MIRA_MS, PAUSA_QUARTO_MS, PAUSA_RODADA_MS,
+  TEMPO_TATICA_MS, LANCE_MS, LANCE_LIVRE_MS, MIRA_MS, COMECO_DO_DESEMPATE, PAUSA_DO_EMPATE_MS, PAUSA_QUARTO_MS, PAUSA_RODADA_MS,
 };

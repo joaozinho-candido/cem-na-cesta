@@ -390,6 +390,9 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
 .arena.tras #anuncio .retrato { display: none; }
 @media (max-width: 859px) { .arena.tras #anuncio b { font-size: 18px; } .arena.tras #anuncio strong { font-size: 16px; } .arena.tras #anuncio small { font-size: 12px; } }
 #anuncio .num { font: 800 30px/1 var(--t); white-space: nowrap; margin-left: 6px; }
+.disputa { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.disputa .cobrancas { justify-content: center; margin: 0; flex-wrap: wrap; }
+.disputa .cobrancas i { border-color: var(--tinta); color: var(--tinta); }
 .cobrancas { display: flex; gap: 6px; margin-left: 6px; }
 .cobrancas i { width: 24px; height: 24px; border-radius: 50%; border: 3px solid #a99b90; display: grid; place-items: center; font: 800 17px/1 var(--t); }
 .cobrancas i.fez { background: #37b46a; border-color: #37b46a; }
@@ -1866,7 +1869,10 @@ function desenharEstilos(quinteto) {
   por('dica-estilo', `${t.dica}.${t.vence ? ` Vence ${esc(nomeTatica(t.vence).toLowerCase())}. <b>${n} ${n === 1 ? 'jogador combina' : 'jogadores combinam'}.</b>` : ''}`);
 }
 
-const contarLance = (j) => `<b>${esc(j.nome)}</b> ${j.falta ? `sofreu falta de ${esc(j.falta)} e ${['errou os dois lances livres.', 'acertou um lance livre.', 'acertou os dois lances livres!'][j.pontos]}` : j.enterrada ? 'enterrou!' : j.pontos ? `fez cesta de ${j.pontos}.` : j.roubo ? `perdeu a bola para ${esc(j.roubo)}.` : j.toco ? `levou um toco de ${esc(j.toco)}.` : 'errou o arremesso.'}${j.passe ? ` Passe de ${esc(j.passe)}.` : ''}`;
+const contarLance = (j) => `<b>${esc(j.nome)}</b> ${j.disputa ? (j.pontos ? 'acertou a cobrança do desempate!' : 'errou a cobrança do desempate.') : j.falta ? `sofreu falta de ${esc(j.falta)} e ${['errou os dois lances livres.', 'acertou um lance livre.', 'acertou os dois lances livres!'][j.pontos]}` : j.enterrada ? 'enterrou!' : j.pontos ? `fez cesta de ${j.pontos}.` : j.roubo ? `perdeu a bola para ${esc(j.roubo)}.` : j.toco ? `levou um toco de ${esc(j.toco)}.` : 'errou o arremesso.'}${j.passe ? ` Passe de ${esc(j.passe)}.` : ''}`;
+
+// Cobranças do desempate: três para cada um e, depois, uma de cada vez.
+const bolinhas = (lista, quem) => `<span class="cobrancas" role="img" aria-label="${quem}: ${lista.filter(Boolean).length} de ${lista.length}">${Array.from({ length: Math.max(3, lista.length) }, (_, i) => `<i class="${i < lista.length ? (lista[i] ? 'fez' : 'errou') : ''}"></i>`).join('')}</span>`;
 
 // Placar e lance só mudam na tela quando a bola chega na cesta.
 function mudarPlacar(novo) {
@@ -1888,10 +1894,22 @@ function avisarCesta({ pa, pb, jogada }) {
 function avisarFalta(jogada, duracao) {
   const j = acharJogador(estado.partida, jogada);
   $('anuncio').style.setProperty('--dura', `${Math.max(0.8, duracao * 0.93 / 1000)}s`);
-  $('anuncio').innerHTML = `<div>${retrato(j.nome, j.time)}<span><b>FALTA!</b><strong>${esc(j.nome)}</strong><small>${jogada.real ? `${Math.round(jogada.real)}% na vida real` : 'Dois lances livres'}</small></span><span class="cobrancas"><i></i><i></i></span></div>`;
+  $('anuncio').innerHTML = `<div>${retrato(j.nome, j.time)}<span><b>${jogada.disputa ? 'DESEMPATE!' : 'FALTA!'}</b><strong>${esc(j.nome)}</strong><small>${jogada.real ? `${Math.round(jogada.real)}% na vida real` : jogada.disputa ? 'Uma cobrança' : 'Dois lances livres'}</small></span><span class="cobrancas"><i></i>${jogada.disputa ? '' : '<i></i>'}</span></div>`;
+}
+// O jogo empatou: avisa depois que a última bola cair e já busca quem vai cobrar, visto de trás.
+function avisarEmpate(p, jogo) {
+  quadra.empate = true;
+  const { chave } = quadra;
+  for (const b of quadra.bonecos) imagem((BONECOS[b.nome] || [0, 'sem-pintura'])[1] + '-costas');
+  setTimeout(() => {
+    if (quadra.chave !== chave || quadra.cena?.jogada.disputa) return;
+    $('anuncio').style.setProperty('--dura', `${2 / p.velocidade}s`);
+    $('anuncio').innerHTML = '<div style="padding-left:14px"><span><b>EMPATE!</b><strong>Decisão nos lances livres</strong></span></div>';
+    tocar('apito');
+  }, 1100 / p.velocidade);
 }
 function marcarCobrancas(jogada, quantas) {
-  document.querySelectorAll('#anuncio .cobrancas i').forEach((i, n) => { if (n < quantas) i.className = jogada.livres[n] ? 'fez' : 'errou'; });
+  document.querySelectorAll('#anuncio .cobrancas i').forEach((i, n) => { if (n < quantas) i.className = jogada.livres[jogada.disputa ? 1 : n] ? 'fez' : 'errou'; });
 }
 
 function desenharJogo(p) {
@@ -1936,16 +1954,16 @@ function desenharJogo(p) {
     const lado = (id) => `<div class="lado">${escudo(timeDe(id))}${nome(id)}<small>${nomeTatica(time(id).tatica)}<br>${nomeFormacao(ATAQUES, time(id).ataque)}, ${nomeFormacao(DEFESAS, time(id).defesa).toLowerCase()}</small></div>`;
     const venceu = pa > pb ? jogo.a : jogo.b;
     const intervalo = jogo.acabou;
-    por('painel', `<div class="contagem"><span>${c.etapa}</span><span>${intervalo ? 'Fim de jogo' : `${jogo.quarto}º quarto`}</span></div>
+    por('painel', `<div class="contagem"><span>${c.etapa}</span><span>${intervalo ? 'Fim de jogo' : quadra.placar.disputa ? 'Desempate' : `${jogo.quarto}º quarto`}</span></div>
       <div class="velocidade"><span>Velocidade${dono || estado.publica ? '' : ' (dono da sala)'}</span>${[1, 2, 4].map((v) => `<button type="button" class="opcao" data-velocidade="${v}" aria-pressed="${v === p.velocidade}"${dono ? '' : ' disabled'}><b>${v}x</b></button>`).join('')}</div>
       ${meuJogo ? '' : '<p>Você não joga agora. Acompanhe:</p>'}
-      <div class="duelo">${lado(jogo.a)}<div class="pontos titulo num">${pa}<i>x</i>${pb}</div>${lado(jogo.b)}</div>`);
+      <div class="duelo">${lado(jogo.a)}<div class="pontos titulo num">${pa}<i>x</i>${pb}</div>${lado(jogo.b)}</div>${quadra.placar.disputa ? `<div class="disputa">${bolinhas(quadra.placar.disputa.a, nome(jogo.a))}${bolinhas(quadra.placar.disputa.b, nome(jogo.b))}</div>` : ''}`);
     const soma = (id, conta) => jogo.numeros.filter((n) => n.id === id).reduce((t, n) => t + n[conta], 0);
     por('duelo-numeros', [['reb', 'Rebotes'], ['ast', 'Assistências'], ['tres', 'Cestas de 3']].map(([conta, titulo]) => {
       const [a, b] = [soma(jogo.a, conta), soma(jogo.b, conta)];
       return `<div><b class="num">${a}</b><span>${titulo}</span><b class="num">${b}</b></div><i style="--parte:${a + b ? Math.round(100 * a / (a + b)) : 50}%"></i>`;
     }).join(''));
-    por('narracao', (intervalo ? `<li><span></span><span>${venceu === eu.id ? 'Você venceu' : `${nome(venceu)} venceu`}${jogo.prorrogacao ? ' na prorrogação' : ''}!${p.fase === 'jogo' ? ' Esperando os outros jogos acabarem.' : ''}</span></li>` : '')
+    por('narracao', (intervalo ? `<li><span></span><span>${venceu === eu.id ? 'Você venceu' : `${nome(venceu)} venceu`}${jogo.disputa ? ' nos lances livres' : jogo.prorrogacao ? ' na prorrogação' : ''}!${p.fase === 'jogo' ? ' Esperando os outros jogos acabarem.' : ''}</span></li>` : '')
       + (quadra.lances.map((l) => `<li><span>${l.quarto}ºQ</span><span>${l.texto || contarLance(l.jogada)}</span></li>`).join('') || '<li><span></span><span>Bola ao alto!</span></li>'));
   }
 
@@ -2291,7 +2309,7 @@ function prepararQuadra(p, jogo) {
     quadra.cena = null;
     quadra.n = jogo.jogada?.n;
   }
-  const agora = { pa: jogo.pa, pb: jogo.pb, jogada: jogo.jogada, quarto: jogo.quarto };
+  const agora = { pa: jogo.pa, pb: jogo.pb, jogada: jogo.jogada, quarto: jogo.quarto, disputa: jogo.disputa };
   // O sexto homem entra (ou sai) entre um quarto e outro.
   const mudaram = quadra.bonecos.filter((b) => b.nome !== (doBanco(jogo, b) || b.titular));
   if (mudaram.length && quadra.cena?.depois) { mudarPlacar(quadra.cena.depois); quadra.cena.depois = null; }
@@ -2301,6 +2319,8 @@ function prepararQuadra(p, jogo) {
     b.nome = entra;
     vestirBoneco(b);
   }
+  if (!jogo.disputa || nova) quadra.empate = !!jogo.disputa;
+  else if (!quadra.empate) avisarEmpate(p, jogo);
   quadra.fim = jogo.acabou ? (jogo.pa > jogo.pb ? jogo.a : jogo.b) : null;
   if (nova || quadra.fim || PARADO.matches) { if (nova) quadra.placar = agora; else mudarPlacar(agora); quadra.n = jogo.jogada?.n; quadra.cena = null; if (nova || PARADO.matches) moverQuadra(performance.now(), 0); return; }
   const { cena } = quadra;
@@ -2331,7 +2351,7 @@ function moverMira(agora) {
     Object.assign(mira, { chave, n, jogada: j.n, desde: agora, tocou: false, resposta: 0 });
     caixa.style.setProperty('--v', `${50 - j.mira.verde * 50}%`);
     caixa.style.setProperty('--a', `${50 - (j.mira.verde / 2 + j.mira.amarelo) * 100}%`);
-    caixa.querySelector('b').textContent = `${n ? '2º' : '1º'} lance livre: toque no verde!`;
+    caixa.querySelector('b').textContent = j.disputa ? 'Desempate: toque no verde!' : `${n ? '2º' : '1º'} lance livre: toque no verde!`;
     caixa.hidden = false;
     caixa.scrollIntoView({ block: 'nearest', behavior: PARADO.matches ? 'auto' : 'smooth' });
   }
@@ -2361,7 +2381,7 @@ addEventListener('keydown', (e) => { if (!e.repeat && (e.key === ' ' || e.key ==
 // Falta: o jogador é derrubado, vai para a linha e cobra os lances livres com todo mundo olhando.
 const COBRANCAS = [[0.34, 0.63], [0.67, 0.96]]; // quando começa e termina cada cobrança
 const [SOLTA, CHEGA] = [0.62, 0.84]; // dentro da cobrança: a bola sai da mão e chega ao aro
-const LINHA_DO_LANCE = 74;
+const LINHA_DO_LANCE = 74, COMECO_DO_DESEMPATE = 0.6;
 function montarLanceLivre(jogada, depois, duracao) {
   const autor = quadra.bonecos.find((b) => b.nome === jogada.nome);
   const { dir } = autor;
@@ -2377,9 +2397,11 @@ function montarLanceLivre(jogada, depois, duracao) {
   for (const [b, d, y] of vagas) b.rota = [[0, ...em(d + 50, y)], [0.16, ...em(d, y)]];
   marca.rota = [[0, ...em(44, 236)], [0.16, ...em(14, 204)]];
   // As costas da camisa levam a nota dele, como número.
+  const { disputa } = jogada;
   autor.costas = null;
   montarPecas(autor.nome, { ...autor.veste, sigla: String(acharJogador(estado.partida, jogada).nota) }, false, 'costas', 1).then((c) => { autor.costas = c; });
-  return { jogada, depois, duracao, inicio: performance.now(), autor, passe: autor, aro, dir, tipo: 'livre', sozinho: true, marca, pega: resto[0], rebote: jogada.livres[1] === false ? resto[0] : null, espera: -1 };
+  // No desempate não há falta: a cena começa com ele na linha.
+  return { jogada, depois, duracao, inicio: performance.now() - (disputa ? COMECO_DO_DESEMPATE * duracao : 0), primeira: !!disputa, autor, passe: autor, aro, dir, tipo: 'livre', sozinho: true, marca, pega: resto[0], rebote: jogada.livres[1] === false ? resto[0] : null, espera: -1 };
 }
 const cobranca = (t) => { const i = COBRANCAS.findIndex(([de, ate]) => t >= de && t < ate); return i < 0 ? null : { i, u: (t - COBRANCAS[i][0]) / (COBRANCAS[i][1] - COBRANCAS[i][0]) }; };
 function gestoNoLance(b, cena, t) {
@@ -2388,7 +2410,7 @@ function gestoNoLance(b, cena, t) {
     if (t < 0.07) return { bola: true };
     if (t < 0.20) return { pose: 'tropeca', alto: Math.sin(trecho(t, 0.07, 0.17) * Math.PI) * 12 };
     const c = cobranca(t);
-    if (c && c.u < 0.34) return { bola: true };
+    if (c ? c.u < 0.34 : jogada.disputa && t < COBRANCAS[1][0]) return { bola: true };
     if (c && c.u < CHEGA) return { pose: 'livre', u: trecho(c.u, 0.34, 0.68), alto: 0 };
     const acertou = jogada.livres[t < COBRANCAS[1][0] ? 0 : 1];
     if (t > COBRANCAS[0][0]) return { pose: acertou ? (t > COBRANCAS[1][0] ? 'vibra' : 'bracos') : 'lamenta', alto: 0 };
@@ -2553,7 +2575,7 @@ function moverLance(x, cena, t, agora) {
 const sorteia = (lista) => lista[Math.floor(Math.random() * lista.length)];
 // Escolhe como a jogada vai ser encenada e o caminho de cada um. Rota: [quando, x, y], com o tempo de 0 a 1.
 function montarCena(jogada, depois, duracao) {
-  if (jogada.falta) return montarLanceLivre(jogada, depois, duracao);
+  if (jogada.falta || jogada.disputa) return montarLanceLivre(jogada, depois, duracao);
   const acha = (nome) => quadra.bonecos.find((b) => b.nome === nome);
   const ataque = quadra.bonecos.filter((b) => b.id === jogada.id);
   const autor = ataque.find((b) => b.nome === jogada.nome);
@@ -2701,6 +2723,8 @@ function moverQuadra(agora, dt) {
     const para = vez < 0 ? 9 : COBRANCAS[vez][0] + 0.087;
     if (t >= para) { t = para; cena.inicio = agora - t * cena.duracao; cena.espera = vez; }
   }
+  // Entre uma cobrança e outra do desempate, a câmera continua atrás do jogador.
+  if (cena?.jogada.disputa) t = Math.min(t, 0.985);
   const momento = cena?.tipo === 'livre' ? COBRANCAS[1][0] + (COBRANCAS[1][1] - COBRANCAS[1][0]) * CHEGA : cena?.tipo === 'roubo' ? 0.46 : cena?.toco ? 0.62 : CAI;
   if (cena?.tipo === 'livre') {
     if (!cena.apitou && t > 0.07) { cena.apitou = true; tocar('apito'); avisarFalta(cena.jogada, cena.duracao + (cena.jogada.mira ? 9000 : 0)); if (cena.jogada.mira && cena.jogada.id === estado.voce) $('arena').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
@@ -2713,7 +2737,7 @@ function moverQuadra(agora, dt) {
   x.clearRect(0, 52, 600, 278);
   x.imageSmoothingQuality = 'high';
   // Na hora de cobrar, a câmera vai para trás do jogador.
-  const tras = cena?.tipo === 'livre' && cena.autor.costas && t > 0.27 && t < 0.99;
+  const tras = cena?.tipo === 'livre' && cena.autor.costas && t > 0.27 && t < 0.99 && !(cena.jogada.disputa && quadra.fim);
   $('quadra').style.visibility = tras ? 'hidden' : '';
   $('arena').classList.toggle('tras', !!tras);
   if (tras) {

@@ -7,7 +7,7 @@ const MOEDAS_INICIAIS = 100;
 const MISTERIOSOS = 3;
 const {
   Campeonato, TATICAS, ATAQUES, DEFESAS, TEMPO_TATICA_MS, PAUSA_QUARTO_MS, PAUSA_RODADA_MS,
-  LANCE_LIVRE_MS, MIRA_MS,
+  LANCE_LIVRE_MS, MIRA_MS, COMECO_DO_DESEMPATE, PAUSA_DO_EMPATE_MS,
 } = require('./campeonato.js');
 
 const PAUSA_VENDA_MS = 3500;
@@ -539,7 +539,7 @@ class Partida {
   // A animação segue a velocidade do jogo, mas o tempo para mirar é sempre o mesmo.
   esperarCobranca(jogo, agora, comeco = false) {
     const falta = !!jogo.cobranca;
-    const parte = comeco ? 0.43 : falta ? 0.33 : 0.25; // pedaço da animação até a próxima parada
+    const parte = comeco ? 0.43 - (jogo.jogada.disputa ? COMECO_DO_DESEMPATE - 0.33 : 0) : falta ? 0.33 : 0.25; // pedaço da animação até a próxima parada
     jogo.prazo = agora + LANCE_LIVRE_MS * parte / this.velocidade + (falta ? MIRA_MS + 700 : 400);
   }
 
@@ -573,7 +573,7 @@ class Partida {
       }
       const fim = this.campeonato.jogar(jogo);
       if (jogo.cobranca) this.esperarCobranca(jogo, agora, true);
-      else jogo.prazo = agora + Math.max(fim === 'quarto' ? PAUSA_QUARTO_MS : 0, this.campeonato.duracaoDoLance(jogo)) / this.velocidade;
+      else jogo.prazo = agora + Math.max(fim === 'quarto' ? PAUSA_QUARTO_MS : fim === 'empate' ? PAUSA_DO_EMPATE_MS : 0, this.campeonato.duracaoDoLance(jogo)) / this.velocidade;
     }
     if (jogos.every((j) => j.acabou)) {
       this.campeonato.fecharRodada();
