@@ -2910,7 +2910,7 @@ function pintarPalco(x, c, u, L, A, agora) {
     x.globalAlpha = 1;
   }
   // Textos: diminuem até caber.
-  const tx = L * (L < 480 ? 0.52 : 0.55), vao = L * 0.45, desliza = (1 - entra) * 60;
+  const tx = L * (L < 480 ? 0.52 : 0.55), vao = L * 0.42, desliza = (1 - entra) * 60;
   const escrever = (texto, y, tamanho, cor) => {
     x.font = `800 ${tamanho}px "Barlow Condensed", "Arial Narrow", Arial, sans-serif`;
     const k = Math.min(1, vao / x.measureText(texto).width);
