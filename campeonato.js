@@ -56,6 +56,10 @@ const BOLA_DO_JOGO_MS = 7000; // a cena da última bola de um jogo empatado
 const LANCES_LENTOS = 2; // só os últimos lances do 4º quarto
 const LANCES_ENTRE_CRAQUES = 6;
 const LANCES_POR_QUARTO = 6;
+// Relógio do telão: quantos segundos faltam no quarto depois de cada lance. No último quarto, o final corre mais devagar.
+const RELOGIO = [720, 600, 480, 360, 240, 120, 0];
+const RELOGIO_FINAL = [720, 560, 410, 250, 110, 24, 0];
+const PRORROGACAO_S = 15;
 const POSSES_POR_LANCE = 3;
 const LANCE_LIVRE_MS = 4200; // a falta demora mais para ser mostrada
 const CHANCE_DE_FALTA = 0.09; // em cada posse
@@ -195,6 +199,8 @@ class Campeonato {
     if (jogo.empatou) { jogo.empatou = false; return this.resolverFim(jogo); }
     // No último lance da partida não dá tempo de mostrar uma falta.
     this.podeMostrarFalta = jogo.quarto < 4 || jogo.lances < LANCES_POR_QUARTO - 1;
+    const relogio = jogo.quarto < 4 ? RELOGIO : RELOGIO_FINAL;
+    jogo.tempo = { quarto: jogo.quarto, de: relogio[jogo.lances], ate: relogio[jogo.lances + 1] };
     this.posses(jogo, POSSES_POR_LANCE);
     if (++jogo.lances < LANCES_POR_QUARTO) return 'lance';
     jogo.lances = 0;
@@ -216,7 +222,7 @@ class Campeonato {
       jogo.disputa = { a: [], b: [] };
       return 'empate';
     }
-    while (jogo.pa === jogo.pb) { jogo.prorrogacao = true; this.posses(jogo, 1); }
+    while (jogo.pa === jogo.pb) { jogo.prorrogacao = true; jogo.tempo = { quarto: 5, de: PRORROGACAO_S, ate: 0 }; this.posses(jogo, 1); }
     // Clutch time: a festa espera a última bola cair.
     if (jogo.jogada?.lento) { jogo.ultimaBola = true; return 'lance'; }
     jogo.acabou = true;

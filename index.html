@@ -186,7 +186,28 @@ legend { font: 800 32px/1 var(--t); padding: 0; margin-bottom: 12px; }
 .figurinha.misterio { background: radial-gradient(ellipse 34% 7% at 27% 93%, rgb(0 0 0 / .6), transparent 72%), radial-gradient(ellipse 44% 72% at 27% 46%, #c98a4b, transparent), linear-gradient(#4a3327 80%, #35271f 80%); }
 .boneco { display: block; object-fit: contain; }
 .arena { position: relative; border: 3px solid var(--tinta); border-radius: 12px; overflow: hidden; background: #2a1c14; }
-.placarzao .arena { margin-inline: -8px; }
+.placarzao .arena, #telao { margin-inline: -8px; }
+/* O telão pendurado no teto do ginásio, com o placar e o cronômetro. */
+#telao { border: 3px solid var(--tinta); border-bottom: 0; border-radius: 12px 12px 0 0; background: linear-gradient(#120b07, #2a1c14); display: flex; justify-content: center; padding-top: 12px; }
+#telao + .arena { border-top: 0; border-radius: 0 0 12px 12px; }
+#telao > div { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; width: min(86%, 460px); padding: 5px 12px 6px; background: #0a0605; color: #fff; border: 3px solid #5b4a40; border-radius: 6px 6px 12px 12px; box-shadow: 0 5px 0 #1a110c, 0 0 26px rgb(255 180 80 / .25); }
+#telao > div::before, #telao > div::after { content: ''; position: absolute; bottom: 100%; width: 4px; height: 14px; background: #7a675b; }
+#telao > div::before { left: 20%; } #telao > div::after { right: 20%; }
+#telao .time { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#telao i { display: block; width: 32px; height: 37px; flex: none; }
+#telao i .escudo { width: 100%; height: 100%; display: block; }
+#telao b { font: 800 40px/1 var(--t); font-variant-numeric: tabular-nums; }
+#telao .time b { color: #ffd257; margin: 0 auto; }
+#telao .hora { text-align: center; min-width: 92px; }
+#telao small { display: block; font: 700 14px/1 var(--t); color: #e6d9cf; }
+#telao .hora b { color: #ff5a3c; }
+#telao .mudou { animation: telao-cesta .5s; }
+#telao.parado .hora b { animation: telao-pisca .5s steps(2, jump-none) infinite; }
+#telao.zerou > div { border-color: #ff2a14; box-shadow: 0 5px 0 #1a110c, 0 0 34px 8px rgb(255 42 20 / .75); }
+@keyframes telao-cesta { 30% { transform: scale(1.35); color: #fff; } }
+@keyframes telao-pisca { to { opacity: .25; } }
+@media (max-width: 480px) { #telao { padding-top: 9px; } #telao b { font-size: 31px; } #telao i { width: 26px; height: 30px; } #telao .hora { min-width: 76px; } #telao > div { gap: 6px; padding-inline: 8px; } }
+@media (prefers-reduced-motion: reduce) { #telao * { animation: none !important; } }
 #cinema { z-index: 2; cursor: pointer; }
 #cinema[hidden] { display: none; }
 #filme { position: relative; will-change: transform; transform-origin: 0 0; }
@@ -821,6 +842,7 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
   <div class="tres-partes" id="partes">
     <div class="meio">
       <section class="placarzao quadra"><div id="painel"></div>
+        <div id="telao" aria-hidden="true"><div><span class="time"><i></i><b></b></span><span class="hora"><small></small><b></b></span><span class="time"><b></b><i></i></span></div></div>
         <div class="arena" id="arena"><div id="filme"><svg id="quadra" viewBox="0 52 600 278" role="img" aria-label="Quadra com os dois quintetos jogando"></svg><canvas id="gente" width="1800" height="834" aria-hidden="true"></canvas></div><div id="apertado" aria-hidden="true"></div><div id="anuncio" aria-hidden="true"></div><canvas id="cinema" aria-hidden="true" hidden></canvas></div>
         <button id="mira" type="button" hidden><b></b><span class="barra"><i></i></span></button>
         <button class="botao" id="pronto" type="button">Estou pronto</button></section>
@@ -2607,6 +2629,7 @@ const SONS = {
     nota(784, t + 0.5, 0.25); nota(1047, t + 0.6, 0.35);
     if (caro) for (let i = 0; i < 12; i++) nota(1700 + (i * 377) % 1300, t + 0.45 + i * 0.09, 0.08, 'triangle', 0.07);
   },
+  buzina: () => { for (const f of [233, 236, 294, 117]) nota(f, 0, 1.25, 'sawtooth', 0.11); nota(70, 0, 0.3, 'sine', 0.45, 45); },
   sirene: () => { for (const f of [311, 313, 156]) nota(f, 0, 0.7, 'sawtooth', 0.09); },
   explosao: () => { chiado(0, 2.2, 1100, 0.3); chiado(0.15, 1.8, 2400, 0.16); [523, 659, 784, 1047].forEach((f, i) => nota(f, 0.1 + i * 0.1, 0.5, 'triangle', 0.16)); },
   coracao: () => { for (const t of [0, 0.22, 0.85, 1.07]) nota(62, t, 0.16, 'sine', 0.55, 42); },
@@ -2733,6 +2756,7 @@ function prepararQuadra(p, jogo) {
       b.nome = doBanco(jogo, b) || b.nome;
       vestirBoneco(b);
     }
+    for (const [i, id] of [jogo.a, jogo.b].entries()) $('telao').querySelectorAll('i')[i].innerHTML = escudo(timeDe(id));
     quadra.lances = [];
     quadra.apertou = false;
     $('apertado').innerHTML = '';
@@ -2752,7 +2776,14 @@ function prepararQuadra(p, jogo) {
   }
   if (!jogo.disputa || nova) quadra.empate = !!jogo.disputa;
   else if (!quadra.empate) avisarEmpate(p, jogo);
+  quadra.tempo = jogo.tempo;
   quadra.fim = jogo.acabou ? (jogo.pa > jogo.pb ? jogo.a : jogo.b) : null;
+  // O último lance já chega com o resultado: a buzina do fim toca aqui, se ainda não tocou.
+  if (nova || !quadra.fim) quadra.soou = !!quadra.fim || !!quadra.cena?.buzinou && jogo.tempo?.ate === 0;
+  else if (!quadra.soou) {
+    if (!jogo.disputa && !quadra.cena?.buzinou) { telao.zerou = performance.now(); tocar('buzina'); }
+    quadra.soou = true;
+  }
   if (nova || quadra.fim || PARADO.matches) { if (nova) quadra.placar = agora; else mudarPlacar(agora); quadra.n = jogo.jogada?.n; quadra.cena = null; if (nova || PARADO.matches) moverQuadra(performance.now(), 0); return; }
   const { cena } = quadra;
   if (cena?.jogada.mira && jogo.jogada?.n === quadra.n) { // chegou o resultado de uma cobrança
@@ -2763,6 +2794,7 @@ function prepararQuadra(p, jogo) {
   if (jogo.jogada && jogo.jogada.n !== quadra.n) {
     if (quadra.cena?.depois) mudarPlacar(quadra.cena.depois);
     quadra.n = jogo.jogada.n;
+    if (quadra.cena?.tempo?.ate === 0 && !quadra.cena.buzinou) tocar('buzina');
     const { craque } = jogo.jogada, decide = jogo.jogada.decide || jogo.jogada.perdeu, especial = (craque || decide) && p.velocidade <= 2;
     if (jogo.jogada.lento && !quadra.apertou && !decide && quadra.placar.pa === quadra.placar.pb) {
       quadra.apertou = true;
@@ -2770,6 +2802,7 @@ function prepararQuadra(p, jogo) {
       tocar('sirene');
     }
     quadra.cena = montarCena(jogo.jogada, agora, ((craque || decide) && !especial ? 1400 : jogo.jogada.dura || 1400) / p.velocidade);
+    if (quadra.cena) quadra.cena.tempo = jogo.tempo;
     if (especial) (decide ? prepararFinal : prepararCraque)(quadra.cena);
   }
 }
@@ -3212,6 +3245,36 @@ function desacelerar(u) {
   return [a[1] + (u - a[0]) * passo, passo];
 }
 
+// Quantos segundos faltam no relógio do telão, conforme o andamento da jogada.
+function segundosDaCena(cena, t) {
+  const { de, ate } = cena.tempo, { lento } = cena.jogada;
+  if (cena.craque?.nivel === 'final' && cena.craque.pronto && !cena.craque.pulou) return cena.craque.resta ?? 5;
+  if (cena.tipo === 'livre') return mistura(de, ate, trecho(t, 0, 0.25)); // com a falta, o relógio para
+  if (ate) return mistura(de, ate, trecho(t, lento ? 0.14 : 0, 0.95));
+  // Fim do quarto: no clutch time, a bola ainda está no ar quando o tempo acaba.
+  return mistura(de, 0, trecho(t, lento ? 0.14 : 0, lento && !cena.toco && !cena.jogada.enterrada ? CAI - 0.07 : CAI + 0.1));
+}
+const telao = { a: null, b: null, hora: '', parte: '', zerou: 0 };
+function pintarTelao(cena, t, agora) {
+  const el = $('telao'), { pa, pb, disputa } = quadra.placar, tempo = cena?.tempo || quadra.tempo, [ba, hora, bb] = el.querySelectorAll('b');
+  const resta = PARADO.matches || !cena?.tempo ? tempo?.ate ?? 720 : Math.max(0, segundosDaCena(cena, t));
+  // No NBB, cada quarto tem 10 minutos.
+  const s = resta > 60 && estado.modo === 'nbb' ? 60 + (resta - 60) * 540 / 660 : resta, inteiro = Math.ceil(s);
+  const mostra = disputa ? '0:00' : s < 60 && s > 0 ? s.toFixed(1).replace('.', ',') : `${Math.floor(inteiro / 60)}:${String(inteiro % 60).padStart(2, '0')}`;
+  const parte = disputa ? 'DESEMPATE' : tempo?.quarto === 5 ? 'PRORROGAÇÃO' : `${tempo?.quarto || 1}º QUARTO`;
+  if (telao.hora !== mostra) hora.textContent = telao.hora = mostra;
+  if (telao.parte !== parte) el.querySelector('small').textContent = telao.parte = parte;
+  for (const [nome, b, valor] of [['a', ba, pa], ['b', bb, pb]]) if (telao[nome] !== valor) {
+    b.classList.remove('mudou');
+    if (telao[nome] !== null && valor > telao[nome]) { void b.offsetWidth; b.classList.add('mudou'); }
+    b.textContent = telao[nome] = valor;
+  }
+  // A buzina toca uma vez, quando o cronômetro chega a zero.
+  if (cena?.tempo && !resta && !disputa && !cena.buzinou && !PARADO.matches) { cena.buzinou = true; telao.zerou = agora; tocar('buzina'); }
+  el.classList.toggle('zerou', !!telao.zerou && agora - telao.zerou < 1400);
+  el.classList.toggle('parado', !!cena?.tempo && !disputa && resta > 0 && (cena.tipo === 'livre' ? t > 0.25 : !!cena.jogada.lento && t < 0.14));
+}
+
 function moverQuadra(agora, dt) {
   const { cena } = quadra;
   let t = cena ? (agora - cena.inicio) / cena.duracao : 0, compasso = cena ? cena.duracao : 1400;
@@ -3237,7 +3300,9 @@ function moverQuadra(agora, dt) {
   if (cena?.depois && t >= momento) { mudarPlacar(cena.depois); cena.depois = null; reagir(cena, agora); tocar(cena.tipo === 'roubo' ? 'roubo' : cena.toco ? 'toco' : (cena.jogada.livres ? !cena.jogada.livres[1] : !cena.jogada.pontos) ? 'aro' : cena.jogada.enterrada ? 'enterrada' : 'cesta'); if (estado?.partida?.campeonato) desenharJogo(estado.partida); }
   const filme = cena?.craque?.pronto && !cena.craque.pulou && t < 1 ? cena.craque : null;
   $('cinema').hidden = !filme;
-  if (filme) { pintarCraque(filme, (t - filme.t0) / (1 - filme.t0), agora); return; }
+  if (filme) pintarCraque(filme, (t - filme.t0) / (1 - filme.t0), agora);
+  pintarTelao(cena, t, agora);
+  if (filme) return;
   const x = $('gente').getContext('2d');
   x.setTransform(3, 0, 0, 3, 0, -156);
   x.clearRect(0, 52, 600, 278);
@@ -3483,7 +3548,7 @@ function pintarFinal(x, c, u, L, A, agora) {
     const ossos = OSSOS.segura.slice();
     ossos[42] += Math.sin(agora / 260) * 0.02;
     desenharOssos(x, c.serio, ossos, { x: px, y: A * 0.55 + escala * c.serio.corpo.alto * 3.05, escala, dir: 1 });
-    const tx = L * 0.72, vao = L * 0.48, resta = Math.max(1.4, 5 - q * 3.6);
+    const tx = L * 0.72, vao = L * 0.48, resta = c.resta = 5 - q * 3.6;
     letreiro(x, 'ÚLTIMA BOLA', tx, A * 0.27, 40, '#fff', vao);
     letreiro(x, resta.toFixed(1).replace('.', ','), tx, A * 0.64, 104 + bate * 14, '#ff3b1f', vao);
     letreiro(x, c.antes, tx, A * 0.84, 38, '#ffd257', vao);
@@ -3492,11 +3557,15 @@ function pintarFinal(x, c, u, L, A, agora) {
     const q = trecho(u, ABRE, GOLPE), tempo = q < 0.36 ? q / 0.36 * 0.5 : 0.5 + (q - 0.36) / 0.64 * 0.5;
     pintarJogada(x, c, tempo, L, A, agora);
     if (c.errou) som('aro', ABRE + (GOLPE - ABRE) * 0.795);
-    if (c.jeito === 'estouro') som('sirene', ABRE + (GOLPE - ABRE) * (0.36 + 0.06 / 0.5 * 0.64));
+    // O cronômetro zera com a bola no ar; na enterrada e no toco, bem na hora do lance.
+    const zera = c.jeito === 'estouro' ? 0.62 : 0.97, resta = c.resta = Math.max(0, 1.4 * (1 - q / zera));
     const sombra = x.createRadialGradient(L / 2, A * 0.5, A * 0.35, L / 2, A * 0.5, L * 0.62);
     sombra.addColorStop(0, 'rgb(11 5 4 / 0)'); sombra.addColorStop(1, `rgb(${40 + bate * 90} 5 4 / .88)`);
     x.fillStyle = sombra; x.fillRect(0, 0, L, A);
     letreiro(x, c.nome, L / 2, A - 22, 28, '#fff', L * 0.8);
+    const apagou = trecho(q, zera, zera + 0.3);
+    if (!resta) { x.strokeStyle = `rgb(255 42 20 / ${1 - apagou * 0.6})`; x.lineWidth = 16; x.strokeRect(0, 8, L, A - 16); }
+    letreiro(x, resta.toFixed(1).replace('.', ','), L * 0.14, 72, 54 * (resta ? 1 + bate * 0.12 : 1.35 - apagou * 0.35), resta ? '#ffd257' : '#ff3b1f', L * 0.24);
   } else if (u < FESTA) {
     // Não caiu: silêncio, e a mão na cabeça.
     const q = trecho(u, GOLPE, FESTA), px = L * 0.27, luz = x.createRadialGradient(px, A * 0.45, 10, px, A * 0.45, L * 0.7);

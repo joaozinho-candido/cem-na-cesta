@@ -99,6 +99,8 @@ alguém de lugar, o jogo faz a mudança sozinho.
   segundos por arremesso (`MIRA_MS`); depois disso, o jogador cobra sozinho.
 - O tamanho do verde e a velocidade do marcador vêm do aproveitamento de lances livres na vida real,
   que fica em `lances.js`. Para quem não tem número publicado, o jogo estima pela nota.
+- O telão em cima da quadra mostra o placar e o cronômetro do quarto. O tempo de cada lance fica em `RELOGIO` e
+  `RELOGIO_FINAL`, no `campeonato.js`. Ele é só visual: não muda o resultado.
 - Empate na semifinal ou na final é decidido nos lances livres: três cobranças para cada time, com os
   melhores cobradores, e depois uma para cada lado até alguém abrir vantagem, com o verde cada vez
   menor. Nos outros jogos, o empate vai para a prorrogação.
