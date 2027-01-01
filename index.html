@@ -580,6 +580,30 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
 @media (max-width: 480px) { .topo nav a:first-child { display: none; } }
 @media (prefers-reduced-motion: no-preference) {
   .figurinha.nova .cartinha { animation: entrar .35s ease-out; }
+  /* Entrada dos dourados no leilão: escurece, mostra o vulto e revela. Não cobre os botões de lance. */
+  .figurinha.especial .cartinha { animation: revelar .5s 1.05s cubic-bezier(.2, 1.5, .4, 1) backwards; }
+  .figurinha.especial .nota { animation: bater .45s 1.35s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+  .figurinha.especial .carimbo { animation-delay: 1.5s; animation-fill-mode: backwards; }
+  .figurinha.especial #bonecao { z-index: 2; }
+  .figurinha.especial .abre, .figurinha.especial .clarao { position: absolute; inset: 0; pointer-events: none; }
+  .figurinha.especial .abre { z-index: 1; background: #1a0f06; animation: some .25s 1s forwards; }
+  .figurinha.especial .clarao { z-index: 3; opacity: 0; background: radial-gradient(circle at 27% 46%, #fff, #ffe48a 45%, #f0a81d); animation: clarear .6s .95s; }
+  .figurinha.cortina .abre { z-index: 3; animation: none; background: none; }
+  .figurinha.cortina .abre::before, .figurinha.cortina .abre::after { content: ''; position: absolute; top: 0; bottom: 0; width: 51%; background: repeating-linear-gradient(90deg, #7d4a08 0 10px, #c98418 10px 20px, #f4bd3b 20px 28px); }
+  .figurinha.cortina .abre::before { left: 0; animation: cortina-esq .75s .75s cubic-bezier(.6, 0, .3, 1) forwards; }
+  .figurinha.cortina .abre::after { right: 0; animation: cortina-dir .75s .75s cubic-bezier(.6, 0, .3, 1) forwards; }
+  .figurinha.holofote .abre::before, .figurinha.holofote .abre::after { content: ''; position: absolute; left: 27%; top: -12%; width: 150px; height: 130%; margin-left: -75px; transform-origin: 50% 0; clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); background: linear-gradient(rgb(255 236 160 / .9), rgb(255 210 87 / .25)); animation: varrer 1s ease-in-out both; }
+  .figurinha.holofote .abre::after { animation-name: varrer2; }
+  .figurinha.raio .abre::before { content: ''; position: absolute; left: 27%; top: 0; width: 150px; height: 100%; margin-left: -75px; background: linear-gradient(#fff, #ffd257); clip-path: polygon(58% 0, 22% 46%, 46% 46%, 26% 100%, 80% 36%, 54% 36%, 78% 0); animation: raio 1s steps(1) both; }
+  @keyframes revelar { from { transform: translateX(40px) rotateY(80deg); opacity: 0; } }
+  @keyframes bater { from { transform: scale(2.6); opacity: 0; } }
+  @keyframes some { to { opacity: 0; } }
+  @keyframes clarear { 0%, 100% { opacity: 0; } 22% { opacity: 1; } }
+  @keyframes cortina-esq { to { transform: translateX(-101%); } }
+  @keyframes cortina-dir { to { transform: translateX(101%); } }
+  @keyframes varrer { 0% { transform: rotate(48deg); } 45% { transform: rotate(-26deg); } 100% { transform: none; } }
+  @keyframes varrer2 { 0% { transform: rotate(-48deg); } 45% { transform: rotate(26deg); } 100% { transform: none; } }
+  @keyframes raio { 0%, 42% { opacity: 0; } 14%, 76% { opacity: 1; } }
   @keyframes entrar { from { transform: scale(1.18); opacity: 0; } }
   .ouro .cartinha::after { animation: brilho 3.2s .4s ease-in-out infinite; }
   @keyframes brilho { 0% { left: -60%; } 45%, 100% { left: 150%; } }
@@ -1381,12 +1405,18 @@ for (const [nome, perto, longe, resto] of [
   // Mão na orelha, para ouvir a torcida.
   ['orelha', [[.57, 2.22, .02], [1.06, 2.32, .06], [.70, 2.68, .10], [-.3, .9, 0]], [...ABERTO, [1.18, 1.56, .22], [.2, -.8, .2]], { inc: .06, cab: .04 }],
 ]) POSES[nome] = { perto, longe: longe || perto, pernas: [ABERTA, ABERTA], ...resto };
+// Moinho: a bola passa lá atrás antes de subir. Gancho: um braço só, por cima do marcador.
+POSES.moinho = { ...POSES.arma, perto: [[.56, 2.12, -.04], [.84, 1.80, -.34], [.72, 1.62, -.78], [0, -.3, -.9]], inc: .10 };
+POSES.gancho = { ...POSES.bandeja, perto: [[.54, 2.32, .02], [.66, 2.84, .06], [.44, 3.34, .22], [-.05, .9, .3]], longe: [[.58, 2.14, .04], [.92, 1.90, .34], [.84, 2.22, .70], [-.1, .7, .4]], inc: -.06 };
 // Gestos: quais poses, e em que ponto do gesto (0 a 1) cada uma acontece.
 const GESTOS = {
   chuta: [[0, 'carrega'], [0.16, 'testa'], [0.32, 'chuta'], [0.7, 'solta'], [1, 'parado']],
   livre: [[0, 'segura'], [0.3, 'carrega'], [0.62, 'testa'], [0.82, 'solta'], [1, 'solta']],
   bandeja: [[0, 'segura'], [0.3, 'bandeja'], [0.72, 'bandeja'], [1, 'parado']],
   enterra: [[0, 'segura'], [0.3, 'arma'], [0.6, 'enterra'], [0.78, 'cravou'], [0.9, 'cravou'], [1, 'parado']],
+  moinho: [[0, 'segura'], [0.28, 'moinho'], [0.44, 'arma'], [0.6, 'enterra'], [0.78, 'cravou'], [0.9, 'cravou'], [1, 'parado']],
+  costas: [[0, 'segura'], [0.35, 'pega'], [0.9, 'pega'], [1, 'parado']],
+  gancho: [[0, 'segura'], [0.4, 'gancho'], [0.8, 'gancho'], [1, 'parado']],
   passa: [[0, 'segura'], [0.35, 'passa'], [0.7, 'passa'], [1, 'parado']],
   defende: [[0, 'guarda'], [0.4, 'defende'], [0.75, 'defende'], [1, 'guarda']],
   toco: [[0, 'carrega'], [0.4, 'toco'], [0.7, 'toco'], [1, 'parado']],
@@ -1605,7 +1635,9 @@ function retrato(nome, clube) {
 }
 const nomesPos = (l) => (l.posicoes || [l.pos]).map((p) => NOME_POS[p]).join(' ou ');
 // Craque: no Lendas, todo mundo; na NBA e no NBB, nota acima de 95. Com a nota escondida, ninguém entrega o segredo.
-const dourado = (l) => estado.modo === 'lendas' || l.nota > 90 || l.dourado;
+const dourado = (l) => estado.modo === 'lendas' || l.nota >= 90 || l.dourado;
+const temEntrada = (l) => !!l.nome && (l.nota >= 90 || !!l.dourado) && !PARADO.matches; // no Lendas, só os de nota 90 para cima
+const ENTRADA_MS = 1100, ENTRADAS = ['cortina', 'holofote', 'raio'];
 function htmlFigurinha(l) {
   const sabe = !!l.nome;
   const nota = sabe ? (l.nota ? `<div class="nota titulo num">${l.nota}<small>de nota</small></div>` : '<div class="clube">Nota escondida</div>')
@@ -1633,9 +1665,9 @@ function moverVitrine(agora) {
   x.setTransform(1, 0, 0, 1, 0, 0);
   x.clearRect(0, 0, c.width, c.height);
   x.imageSmoothingQuality = 'high';
-  const t = agora - v.desde, parado = PARADO.matches;
+  const parado = PARADO.matches, entrada = v.especial && !parado, t = agora - v.desde - (entrada ? ENTRADA_MS - 250 : 0);
   const volta = t % 9000;
-  const jeito = parado ? 'dribla' : v.vendido ? (v.levou ? (agora % 1100 < 550 ? 'vibra' : 'vibra2') : 'lamenta') : t < 620 ? 'bracos' : volta > 5600 && volta < 8300 ? 'giraBola' : 'dribla';
+  const jeito = parado ? 'dribla' : v.vendido ? (v.levou ? (agora % 1100 < 550 ? 'vibra' : 'vibra2') : 'lamenta') : t < 250 && entrada ? 'espera' : t < (entrada ? 1500 : 620) ? (entrada ? 'forte' : 'bracos') : volta > 5600 && volta < 8300 ? 'giraBola' : 'dribla';
   const q = parado ? 0.3 : quique(agora, 190);
   let ossos = (jeito === 'dribla' ? driblando(OSSOS.parado, q, true) : OSSOS[jeito]).slice();
   const ar = parado ? 0 : Math.sin(agora / 420);
@@ -1644,11 +1676,20 @@ function moverVitrine(agora) {
   const u = (agora - v.mudou) / 260;
   if (v.deOnde && u < 1 && !parado) ossos = misturar(v.deOnde, ossos, suave(u));
   v.ossos = ossos;
-  const escala = 142, alto = parado ? 0 : v.vendido && v.levou ? Math.abs(Math.sin(agora / 175)) * 22 : t < 620 ? Math.sin(t / 620 * Math.PI) * 26 : 0;
+  const escala = 142, alto = parado ? 0 : v.vendido && v.levou ? Math.abs(Math.sin(agora / 175)) * 22 : t > 0 && t < 620 ? Math.sin(t / 620 * Math.PI) * (entrada ? 44 : 26) : 0;
   const base = { x: 310, y: 630 - alto, escala, dir: 1 };
   const maos = desenharOssos(x, v.pecas, ossos, base);
   if (jeito === 'dribla') desenharBola(x, [maos.perto[0] - 14, mistura(maos.perto[1] + 34, 596, q)], 37, agora / 380);
   if (jeito === 'giraBola') desenharBola(x, [maos.perto[0], maos.perto[1] - 44], 37, agora / 90);
+  if (entrada && t < 250) { // antes de revelar, só o vulto
+    x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#140c05'; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'source-over';
+  } else if (entrada && t < 1750) { // chuva de ouro
+    const q = (t - 250) / 1500;
+    for (let i = 0; i < 44; i++) {
+      const g = i * 2.4, longe = (0.35 + (i * 0.618) % 1 * 0.65) * 430 * (1 - (1 - q) ** 3), px = 310 + Math.cos(g) * longe, py = 300 + Math.sin(g) * longe + q * q * 190, tam = (5 + i % 4 * 3) * (1 - q);
+      x.save(); x.translate(px, py); x.rotate(g + agora / 200); x.fillStyle = ['#fff6cf', '#ffd257', '#fff', '#f0a81d'][i % 4]; x.fillRect(-tam, -tam / 2, tam * 2, tam); x.restore();
+    }
+  }
   if (!v.misterio) return;
   // Misterioso: só a silhueta, com uma interrogação no peito.
   x.globalCompositeOperation = 'source-atop';
@@ -1817,7 +1858,9 @@ function desenharLeilao(p) {
   if (marca !== loteNaTela) {
     loteNaTela = marca;
     const carimbo = !vendido ? '' : p.lider ? '<div class="carimbo">Vendido!</div>' : '<div class="carimbo nada">Sobrou</div>';
-    $('figurinha').innerHTML = `<div class="figurinha${vendido ? '' : ' nova'}${l.nome ? '' : ' misterio'}${dourado(l) ? ' ouro' : ''}">${htmlFigurinha(l)}${carimbo}</div>
+    const especial = temEntrada(l) && (!vendido || l.misterio) ? ENTRADAS[l.numero % 3] : '';
+    vitrine.especial = !!especial;
+    $('figurinha').innerHTML = `<div class="figurinha${especial ? ` especial ${especial}` : ''}${vendido ? '' : ' nova'}${l.nome ? '' : ' misterio'}${dourado(l) ? ' ouro' : ''}">${htmlFigurinha(l)}${carimbo}${especial ? '<i class="abre" aria-hidden="true"></i><i class="clarao" aria-hidden="true"></i>' : ''}</div>
       <p class="credito">${l.nome && FOTOS[l.nome] ? `Foto: ${esc(FOTOS[l.nome][1])}, <a href="/creditos" target="_blank">${esc(FOTOS[l.nome][2])}</a>` : ''}</p>`;
   }
 
@@ -2220,6 +2263,7 @@ const SONS = {
   vendido: () => { for (const t of [0, 0.17]) { nota(170, t, 0.14, 'sine', 0.5, 70); chiado(t, 0.05, 1800, 0.5); } nota(784, 0.36, 0.25); nota(1047, 0.46, 0.35); },
   sobrou: () => { nota(330, 0, 0.18, 'triangle', 0.2, 290); nota(247, 0.19, 0.35, 'triangle', 0.2, 185); },
   misterio: () => [523, 659, 784, 1047].forEach((f, i) => nota(f, 0.4 + i * 0.09, 0.22, 'sine', 0.2)),
+  dourado: () => { nota(90, 0, 1, 'sine', 0.3, 220); chiado(0.95, 0.4, 2600, 0.3); [523, 659, 784, 1047, 1319].forEach((f, i) => nota(f, 0.98 + i * 0.07, i === 4 ? 0.7 : 0.2, 'square', 0.07)); },
   moeda: () => { nota(1319, 0, 0.09, 'sine', 0.12); nota(1976, 0.07, 0.4, 'sine', 0.12); nota(3951, 0.07, 0.18, 'sine', 0.03); },
   tique: () => nota(980, 0, 0.05, 'square', 0.06),
   cesta: () => { chiado(0, 0.28, 3200, 0.35); nota(620, 0.05, 0.12, 'sine', 0.1, 880); },
@@ -2242,9 +2286,9 @@ function ouvir(antes, depois) {
   if (d.fase === 'vendido' && a.fase === 'leilao') {
     if (d.lider && d.lance !== a.lance) tocar('lance', d.lance);
     tocar(d.lider ? 'vendido' : 'sobrou');
-    if (d.lote.misterio) tocar('misterio');
+    if (d.lote.misterio) tocar(temEntrada(d.lote) ? 'dourado' : 'misterio');
   } else if (d.fase === 'leilao') {
-    if (a.lote?.numero !== d.lote.numero) tocar('novo');
+    if (a.lote?.numero !== d.lote.numero) tocar(temEntrada(d.lote) ? 'dourado' : 'novo');
     else if (d.lance !== a.lance) tocar('lance', d.lance);
     else if (d.times.some((t, i) => t.passou && !a.times[i].passou)) tocar('passar');
   } else if (d.trocas && a.trocas?.rodada === d.trocas.rodada) {
@@ -2871,17 +2915,44 @@ function moverQuadra(agora, dt) {
 const PARTES = { ouro: [0.15, 0.62], prata: [0, 0.68], comum: [0, 0.9] }; // quando a jogada começa e o GOLPE
 const COMEMORA = { frio: ['frio', 'frio', 900, 0], relogio: ['relogio', 'relogio2', 260, 0], cozinha: ['cozinha', 'cozinha2', 300, 0], bebe: ['bebe', 'bebe2', 520, 0], pequeno: ['pequeno', 'pequeno2', 380, 0], negar: ['negar', 'negar2', 230, 0], orelha: ['orelha', 'dedo', 1700, 0], dormir: ['dormir', 'dormir', 900, 0], forte: ['forte', 'bracos', 1500, 0], silencio: ['bracos', 'empurra', 620, 0], ombros: ['ombros', 'espera', 1300, 0], aviao: ['aviao', 'aviao', 700, 4], dedo: ['dedo', 'dedo', 800, 3], peito: ['peito', 'forte', 420, 0], testa: ['testa', 'dedo', 1400, 0], danca: ['vibra', 'vibra2', 360, 5], festa: ['bracos', 'vibra', 520, 12] };
 const PAPEIS = Array.from({ length: 46 }, (_, i) => [(i * 0.618) % 1, (i * 0.377) % 1, 0.5 + (i * 0.233) % 0.8]);
+// Cada lance tem vários jeitos, e eles se revezam para a animação não repetir. 'espelha' carrega o boneco virado.
+const JEITOS = {
+  enterrada: { crava: 'Cravada', moinho: 'Moinho', giro: 'Giro de 360', costas: 'Enterrada de costas', longe: 'Da linha do lance livre', ponte: 'Ponte aérea', quebra: 'Quebrou a tabela' },
+  tres: { recua: 'Passo para trás', meio: 'Do meio da quadra', tornozelo: 'Derrubou o marcador', olha: 'Nem olhou', estouro: 'No estouro do relógio', recebe: 'Pegou e chutou' },
+  arremesso: { recua: 'Passo para trás', gancho: 'Gancho', giro: 'Giro e chute', bandeja: 'Bandeja', tabela: 'Na tabela', tornozelo: 'Derrubou o marcador', estouro: 'No estouro do relógio' },
+  toco: { sobe: 'Toco', tabela: 'Toco na tabela', agarra: 'Agarrou no ar', camera: 'Cuidado com a câmera' },
+  passe: { ponte: 'Ponte aérea', costas: 'Passe sem olhar', quadra: 'De uma cesta à outra', tabela: 'Passe na tabela' },
+  roubo: { foge: 'Bateu a carteira', enterra: 'Roubou e cravou', intercepta: 'Leu o passe' },
+};
+// A marca registrada de alguns craques: aparece na primeira vez; depois eles entram no revezamento.
+const MARCA = { 'Stephen Curry': 'meio', 'Damian Lillard': 'meio', 'Trae Young': 'meio', 'Michael Jordan': 'longe', 'Julius Erving': 'longe', "Shaquille O'Neal": 'quebra', 'Vince Carter': 'giro', 'Dominique Wilkins': 'moinho', 'LeBron James': 'ponte', 'Ja Morant': 'giro', 'Kareem Abdul-Jabbar': 'gancho', 'Nikola Jokić': 'gancho', 'Tim Duncan': 'tabela', 'Kyrie Irving': 'bandeja', 'Allen Iverson': 'tornozelo', 'James Harden': 'recua', 'Kobe Bryant': 'giro', 'Joel Embiid': 'giro', 'Hakeem Olajuwon': 'agarra', 'Dikembe Mutombo': 'camera', 'Victor Wembanyama': 'agarra', 'Steve Nash': 'costas', 'LaMelo Ball': 'costas', 'Jason Kidd': 'quadra', 'Ray Allen': 'estouro', 'Reggie Miller': 'estouro', 'Kawhi Leonard': 'enterra', 'Scottie Pippen': 'enterra' };
+const ESPELHAM = new Set(['enterrada costas', 'tres olha', 'toco tabela', 'passe costas']);
+const fila = {}, jaFez = new Set();
+function sortearJeito({ nome, lance }) {
+  const todos = Object.keys(JEITOS[lance]), marca = MARCA[nome];
+  let jeito = marca;
+  if (!todos.includes(marca) || jaFez.has(nome)) {
+    if (!fila[lance]?.length) {
+      const ultimo = fila[lance + ' ultimo'];
+      fila[lance] = todos.map((j) => [Math.random() + (j === ultimo ? 1 : 0), j]).sort((a, b) => a[0] - b[0]).map(([, j]) => j);
+    }
+    jeito = fila[lance].shift();
+  } else if (fila[lance]) fila[lance] = fila[lance].filter((j) => j !== marca);
+  jaFez.add(nome);
+  return fila[lance + ' ultimo'] = jeito;
+}
 function prepararCraque(cena) {
   const { craque } = cena.jogada, heroi = quadra.bonecos.find((b) => b.nome === craque.nome);
   if (!heroi) return;
   const contra = ['toco', 'roubo'].includes(craque.lance), passe = craque.lance === 'passe', outro = contra || passe ? cena.autor : cena.marca;
   if (!outro || outro === heroi) return;
-  const c = { ...craque, veste: heroi.veste, dir: contra ? -1 : 1 };
+  const c = { ...craque, veste: heroi.veste, dir: contra ? -1 : 1, jeito: sortearJeito(craque), palco: Math.floor(Math.random() * 3) };
   cena.craque = c;
-  Promise.all([montarPecas(c.nome, c.veste, contra, 'lado', 1), montarPecas(c.nome, c.veste, false, 'frente', 1, true), montarPecas(outro.nome, outro.veste, !contra && !passe, 'lado', 1)]).then(([lado, frente, rival]) => {
+  Promise.all([montarPecas(c.nome, c.veste, contra, 'lado', 1), montarPecas(c.nome, c.veste, false, 'frente', 1, true), montarPecas(outro.nome, outro.veste, !contra && !passe, 'lado', 1),
+    ESPELHAM.has(`${c.lance} ${c.jeito}`) ? montarPecas(c.nome, c.veste, !contra, 'lado', 1) : null]).then(([lado, frente, rival, virado]) => {
     const t = (performance.now() - cena.inicio) / cena.duracao;
     if (!lado || !frente || t > 0.35 || quadra.cena !== cena) return;
-    Object.assign(c, { lado, frente, rival, t0: Math.max(0, t), pronto: true });
+    Object.assign(c, { lado, frente, rival, virado, t0: Math.max(0, t), pronto: true });
     tocar('apito');
   });
 }
@@ -2904,7 +2975,7 @@ function pintarCraque(c, u, agora) {
   if (jogando && c.nivel !== 'ouro') { // sem apresentação, o nome aparece durante a jogada
     x.textAlign = 'left'; x.lineJoin = 'round'; x.strokeStyle = '#1d130d';
     const entra = (1 - suave(Math.min(1, u / 0.1))) * 80;
-    for (const [texto, y, tam, cor] of [[c.nome, A - 36, 26, '#fff'], [c.frase, A - 18, 18, '#ffd257']]) {
+    for (const [texto, y, tam, cor] of [[c.nome, A - 36, 26, '#fff'], [JEITOS[c.lance][c.jeito], A - 18, 18, '#ffd257']]) {
       x.font = `800 ${tam}px "Barlow Condensed", "Arial Narrow", Arial, sans-serif`;
       x.fillStyle = cor; x.lineWidth = 6; x.strokeText(texto, 14 - entra, y); x.fillText(texto, 14 - entra, y);
     }
@@ -2919,15 +2990,17 @@ function pintarPalco(x, c, u, L, A, agora) {
   luz.addColorStop(0, gelo ? '#effbff' : fim ? (prata ? '#f4f7fa' : '#ffe9a6') : a); luz.addColorStop(0.35, gelo ? '#3b9bd1' : fim ? (prata ? '#8497a8' : '#d98f1d') : a); luz.addColorStop(1, '#120b07');
   x.fillStyle = luz; x.fillRect(0, 0, L, A);
   x.fillStyle = `rgb(255 244 205 / ${fim ? 0.22 : 0.1})`;
-  for (let i = 0; i < 12; i++) { const g = i * Math.PI / 6 + agora / 5200; x.beginPath(); x.moveTo(px, A * 0.5); x.arc(px, A * 0.5, L, g, g + 0.2); x.fill(); }
-  const [p1, p2, ritmo, pulo] = fim ? COMEMORA[c.festa] : ['giraBola', 'giraBola', 900, 0];
+  if (c.palco === 1) for (let i = -2; i < L / 46 + 2; i++) { const g = i * 46 + (agora / 22) % 46; x.beginPath(); x.moveTo(g, A); x.lineTo(g + 20, A); x.lineTo(g + 130, 0); x.lineTo(g + 110, 0); x.fill(); } // faixas
+  else if (c.palco === 2) for (let i = 0; i < 6; i++) { const g = (i * 70 + agora / 14) % 420; x.lineWidth = 16; x.strokeStyle = x.fillStyle; x.beginPath(); x.arc(px, A * 0.5, g, 0, 7); x.stroke(); } // ondas
+  else for (let i = 0; i < 12; i++) { const g = i * Math.PI / 6 + agora / 5200; x.beginPath(); x.moveTo(px, A * 0.5); x.arc(px, A * 0.5, L, g, g + 0.2); x.fill(); }
+  const [p1, p2, ritmo, pulo] = fim ? COMEMORA[c.festa] : [['giraBola', 'giraBola', 900, 0], ['forte', 'peito', 900, 0], ['ombros', 'forte', 900, 0]][c.palco || 0];
   const onda = (1 - Math.cos(agora / ritmo * Math.PI)) / 2;
   const ossos = misturar(OSSOS[p1], OSSOS[p2], suave(onda)).slice();
   ossos[42] += Math.sin(agora / 420) * 0.02; ossos[43] += Math.sin(agora / 600) * 0.03;
   const entra = suave(Math.min(1, (fim ? u - GOLPE : u) / 0.05)), escala = (fim ? 78 : 74) * (0.9 + 0.1 * entra);
   const alto = Math.abs(Math.sin(agora / ritmo * Math.PI)) * pulo;
   const maos = desenharOssos(x, c.frente, ossos, { x: px + (gelo ? Math.sin(agora / 17) * 1.6 : 0), y: A + (fim ? 34 : 24) - alto + (1 - entra) * 40, escala, dir: 1 });
-  if (!fim) desenharBola(x, [maos.perto[0], maos.perto[1] - 29], 24, agora / 90);
+  if (!fim && !c.palco) desenharBola(x, [maos.perto[0], maos.perto[1] - 29], 24, agora / 90);
   if (fim) for (const [i, [q, s, v]] of PAPEIS.entries()) {
     const y = ((s + agora / 2600 * v) % 1) * (A + 20) - 10;
     x.save(); x.translate(q * L + Math.sin(agora / 300 + i) * 6, y); x.rotate(agora / 260 + i);
@@ -2953,54 +3026,114 @@ function pintarPalco(x, c, u, L, A, agora) {
     x.strokeText(texto, tx + desliza, y); x.fillText(texto, tx + desliza, y);
   };
   x.textAlign = 'left';
-  escrever(fim ? c.frase : 'Lance de craque', A * 0.43, fim ? 50 : 30, '#ffd257');
+  escrever(fim ? c.frase : JEITOS[c.lance][c.jeito], A * 0.43, fim ? 50 : 30, '#ffd257');
   escrever(c.nome, A * (fim ? 0.58 : 0.57), fim ? 30 : 44, '#fff');
 }
 
 // A jogada de lado, com a câmera seguindo. p vai de 0 a 1, e em 1 a bola cai.
-function pintarJogada(x, c, p, L, A, agora) {
-  const E = 46, CHAO_Y = 250, ARO = 104, { lance, dir } = c;
+// FOLGA: nestes jeitos a jogada termina um pouco antes, para dar tempo de ver o estrago.
+const FOLGA = { quebra: 0.2, camera: 0.16 };
+function pintarJogada(x, c, tempo, L, A, agora) {
+  const { lance, jeito: J, dir } = c, folga = FOLGA[J] || 0, p = Math.min(1, tempo / (1 - folga)), depois = trecho(tempo, 1 - folga, 1);
+  const E = 46, CHAO_Y = 250, ARO = 104;
   const voo = (de, ate, alto) => Math.sin(trecho(p, de, ate) * Math.PI) * alto;
-  const cesta = [{ tres: 700, arremesso: 520, enterrada: 560, toco: 560, passe: 600, roubo: -900 }[lance], ARO];
+  const paraEsquerda = lance === 'roubo', S = paraEsquerda ? -1 : 1; // S: para que lado fica a tabela
+  const cesta = [{ tres: 700, arremesso: 520, enterrada: 560, toco: 560, passe: 600, roubo: J === 'enterra' ? -60 : -900 }[lance], ARO], [ax, ay] = cesta;
   const eu = { correndo: false, alto: 0 }, ele = { correndo: false, alto: 0 };
+  const girar = (de, ate, voltas) => { const g = Math.cos(suave(trecho(p, de, ate)) * voltas * 2 * Math.PI); return (g < 0 ? -1 : 1) * Math.max(0.3, Math.abs(g)); }; // nunca fica fino demais
+  // Corre, sobe e crava em p = 0.9. 'pegaEm' é quando a bola chega na mão.
+  const crava = (q, de, pulo, { alto = 52, gesto = 'enterra', pegaEm = 0, fica = 30 } = {}) => {
+    q.correndo = p < 0.45;
+    q.x = p < 0.45 ? mistura(de, pulo, p / 0.45) : mistura(pulo, ax - S * fica, suave(trecho(p, 0.45, 0.86)));
+    q.alto = p < 0.45 ? 0 : p < 0.86 ? Math.sin(trecho(p, 0.45, 0.86) * Math.PI * 0.72) * alto : 40 - trecho(p, 0.86, 1) * 6;
+    q.ossos = p < 0.45 ? null : pegaEm ? (p < pegaEm ? OSSOS.pega : doGesto('enterra', mistura(0.4, 0.8, trecho(p, pegaEm, 0.9)))) : doGesto(gesto, mistura(0.16, 0.8, trecho(p, 0.45, 0.9)));
+  };
+  let solta = 0.52, chega = 0.97, altura = lance === 'tres' ? 96 : 62; // do chute
   if (lance === 'enterrada') {
-    eu.x = p < 0.45 ? mistura(90, 350, p / 0.45) : mistura(350, cesta[0] - 30, suave(trecho(p, 0.45, 0.86)));
-    eu.alto = p < 0.45 ? 0 : p < 0.86 ? Math.sin(trecho(p, 0.45, 0.86) * Math.PI * 0.72) * 52 : 40 - trecho(p, 0.86, 1) * 6;
-    eu.correndo = p < 0.45; eu.ossos = p < 0.45 ? null : doGesto('enterra', mistura(0.16, 0.8, trecho(p, 0.45, 0.9)));
-    ele.x = mistura(330, 440, trecho(p, 0, 0.5)); ele.alto = voo(0.5, 0.85, 20); ele.pose = p > 0.48 && p < 0.86 ? 'defende' : 'guarda';
+    crava(eu, J === 'longe' ? 20 : 90, J === 'longe' ? 260 : 350, { alto: J === 'longe' ? 66 : J === 'giro' || J === 'moinho' ? 60 : 52, gesto: { moinho: 'moinho', costas: 'costas' }[J], pegaEm: J === 'ponte' ? 0.66 : 0, fica: J === 'costas' ? 12 : 30 });
+    if (J === 'giro') eu.vira = girar(0.48, 0.8, 1);
+    if (J === 'costas') eu.vira = girar(0.5, 0.76, 0.5);
+    const meio = J === 'longe' ? 300 : 440;
+    ele.x = mistura(meio - 110, meio, trecho(p, 0, 0.5)); ele.alto = voo(0.5, 0.85, 20); ele.pose = p > 0.48 && p < 0.86 ? 'defende' : 'guarda';
+    if (J === 'quebra') { ele.x += trecho(p, 0.5, 0.8) * 30; ele.tomba = trecho(p, 0.7, 0.95); }
   } else if (lance === 'passe') {
-    // Levanta a bola para o companheiro cravar.
-    eu.x = p < 0.24 ? mistura(130, 270, p / 0.24) : 270; eu.correndo = p < 0.24; eu.ossos = p < 0.24 ? null : doGesto(p < 0.6 ? 'passa' : 'vibra', trecho(p, 0.2, 0.6));
-    ele.x = p < 0.46 ? mistura(250, 420, p / 0.46) : mistura(420, cesta[0] - 30, suave(trecho(p, 0.46, 0.86)));
-    ele.correndo = p < 0.46; ele.alto = p < 0.46 ? 0 : p < 0.86 ? Math.sin(trecho(p, 0.46, 0.86) * Math.PI * 0.72) * 52 : 40 - trecho(p, 0.86, 1) * 6;
-    ele.ossos = p < 0.46 ? null : p < 0.64 ? OSSOS.pega : doGesto('enterra', mistura(0.4, 0.8, trecho(p, 0.64, 0.9)));
+    // Alguém recebe e crava.
+    const de = J === 'quadra' ? -430 : 130;
+    eu.x = p < 0.24 ? mistura(de, de + (J === 'quadra' ? 50 : 140), p / 0.24) : de + (J === 'quadra' ? 50 : 140);
+    eu.correndo = p < 0.24; eu.ossos = p < 0.24 ? null : doGesto(p < 0.6 ? 'passa' : 'vibra', trecho(p, 0.2, 0.6));
+    if (J === 'costas') eu.vira = p < 0.24 ? 1 : girar(0.24, 0.33, 0.5);
+    crava(ele, 250, 420, { pegaEm: 0.64 });
+    if (J === 'costas' && p > 0.34 && p < 0.52) ele.ossos = OSSOS.segura;
+    if (J === 'costas' && p >= 0.52) ele.ossos = doGesto('enterra', mistura(0.1, 0.8, trecho(p, 0.52, 0.9)));
   } else if (lance === 'roubo') {
-    eu.x = p < 0.42 ? mistura(620, 452, suave(p / 0.42)) : mistura(452, 20, trecho(p, 0.46, 1)); eu.correndo = true;
-    eu.ossos = p > 0.3 && p < 0.48 ? doGesto('passa', trecho(p, 0.28, 0.6)) : null;
-    ele.x = p < 0.42 ? mistura(240, 404, p / 0.42) : 404 + trecho(p, 0.42, 0.5) * 10; ele.correndo = p < 0.42; ele.pose = 'lamenta';
+    if (J === 'intercepta') {
+      ele.x = 190; ele.ossos = doGesto('passa', trecho(p, 0.05, 0.4)); if (p > 0.45) { ele.ossos = null; ele.pose = 'lamenta'; }
+      eu.x = p < 0.42 ? mistura(560, 420, suave(p / 0.42)) : mistura(420, -60, trecho(p, 0.5, 1)); eu.alto = voo(0.2, 0.48, 34);
+      eu.correndo = p < 0.2 || p > 0.48; eu.ossos = eu.correndo ? null : doGesto('pega', trecho(p, 0.14, 0.52));
+    } else {
+      const q = J === 'enterra' ? 0.26 : 0.42; // quando toma a bola
+      eu.x = p < q ? mistura(560, 392, suave(p / q)) : mistura(392, -40, trecho(p, q + 0.04, 1)); eu.correndo = true;
+      eu.ossos = p > q - 0.12 && p < q + 0.06 ? doGesto('passa', trecho(p, q - 0.14, q + 0.18)) : null;
+      ele.x = p < q ? mistura(180, 344, p / q) : 344 + trecho(p, q, q + 0.08) * 10; ele.correndo = p < q; ele.pose = 'lamenta';
+      if (J === 'enterra' && p > q + 0.06) {
+        eu.correndo = p < 0.62; eu.x = p < 0.62 ? mistura(392, 130, trecho(p, q + 0.06, 0.62)) : mistura(130, ax + 30, suave(trecho(p, 0.62, 0.88)));
+        eu.alto = p < 0.62 ? 0 : p < 0.88 ? Math.sin(trecho(p, 0.62, 0.88) * Math.PI * 0.72) * 52 : 40 - trecho(p, 0.88, 1) * 6;
+        eu.ossos = p < 0.62 ? null : doGesto('enterra', mistura(0.16, 0.8, trecho(p, 0.62, 0.9)));
+      }
+    }
   } else if (lance === 'toco') {
-    eu.x = p < 0.4 ? mistura(700, 540, p / 0.4) : mistura(540, 478, suave(trecho(p, 0.4, 0.7)));
-    eu.alto = voo(0.42, 1.06, 50); eu.correndo = p < 0.4; eu.ossos = p < 0.4 ? null : doGesto('toco', mistura(0.1, 0.68, trecho(p, 0.4, 0.66)));
-    ele.x = p < 0.45 ? mistura(170, 380, p / 0.45) : mistura(380, 424, trecho(p, 0.45, 0.72)); ele.correndo = p < 0.45; ele.alto = voo(0.46, 0.98, 24);
+    const fundo = J === 'tabela' ? 74 : 0; // no toco na tabela, tudo acontece mais perto da cesta
+    ele.x = p < 0.45 ? mistura(170, 380 + fundo, p / 0.45) : mistura(380 + fundo, 424 + fundo, trecho(p, 0.45, 0.72)); ele.correndo = p < 0.45; ele.alto = voo(0.46, 0.98, 24);
     ele.ossos = p < 0.45 ? null : doGesto('bandeja', mistura(0.1, 0.7, trecho(p, 0.45, 0.66)));
+    if (J === 'tabela') { // vem correndo de trás
+      eu.vira = 1; eu.correndo = p < 0.46; eu.x = p < 0.46 ? mistura(-40, 400, p / 0.46) : mistura(400, ax - 14, suave(trecho(p, 0.46, 0.74)));
+      eu.alto = p < 0.46 ? 0 : p < 0.74 ? Math.sin(trecho(p, 0.46, 0.74) * Math.PI / 2) * 62 : 62 - trecho(p, 0.84, 1) * 14;
+    } else {
+      eu.correndo = p < 0.4; eu.x = p < 0.4 ? mistura(700, 540, p / 0.4) : mistura(540, 478, suave(trecho(p, 0.4, 0.7))); eu.alto = voo(0.42, 1.06, 50);
+    }
+    eu.ossos = eu.correndo ? null : J === 'agarra' ? doGesto('pega', mistura(0.1, 0.98, trecho(p, 0.42, 1))) : doGesto('toco', mistura(0.1, 0.68, trecho(p, 0.42, 0.66)));
   } else {
-    // Finge que vai, dá o passo para trás e chuta.
-    const base = cesta[0] - (lance === 'tres' ? 390 : 210);
+    // Chutes, de dois e de três.
+    const base = ax - ({ meio: 640, olha: 340, gancho: 170, giro: 190, bandeja: 190 }[J] || (lance === 'tres' ? 390 : 210));
     eu.x = p < 0.2 ? mistura(base - 110, base + 24, p / 0.2) : mistura(base + 24, base - 14, suave(trecho(p, 0.2, 0.32)));
     eu.correndo = p < 0.2; eu.alto = voo(0.38, 0.68, 24);
     eu.ossos = p < 0.34 ? null : doGesto('chuta', mistura(0, 0.72, trecho(p, 0.34, 0.66)));
     if (lance === 'arremesso') eu.x -= trecho(p, 0.38, 0.68) * 16;
     ele.x = mistura(base + 74, base + 58, trecho(p, 0.1, 0.4)); ele.alto = voo(0.42, 0.72, 18); ele.pose = p > 0.38 && p < 0.72 ? 'defende' : 'guarda';
+    if (J === 'meio') altura = 132;
+    if (J === 'tornozelo') { // vai e volta, e o marcador fica no chão
+      eu.x = base + Math.sin(trecho(p, 0, 0.34) * Math.PI * 2) * 34 - 10; eu.correndo = p < 0.34;
+      ele.alto = 0; ele.x = base + 62 + trecho(p, 0.2, 0.42) * 46; ele.pose = p > 0.16 ? 'tropeca' : 'guarda'; ele.tomba = trecho(p, 0.2, 0.4);
+    } else if (J === 'olha') {
+      if (p > 0.66) { eu.vira = girar(0.66, 0.76, 0.5); eu.ossos = misturar(OSSOS.solta, OSSOS.bracos, suave(trecho(p, 0.68, 0.82))); }
+    } else if (J === 'recebe') {
+      eu.x = base; eu.correndo = false; eu.ossos = p < 0.34 ? misturar(OSSOS.guarda, OSSOS.segura, suave(trecho(p, 0.12, 0.28))) : eu.ossos;
+      ele.x = mistura(base + 230, base + 56, suave(trecho(p, 0.05, 0.46))); ele.correndo = p < 0.36;
+    } else if (J === 'gancho') {
+      eu.ossos = p < 0.28 ? null : doGesto('gancho', mistura(0, 0.75, trecho(p, 0.28, 0.66))); altura = 48;
+    } else if (J === 'giro') {
+      eu.x = p < 0.16 ? mistura(base - 90, base - 20, p / 0.16) : mistura(base - 20, base + 52, suave(trecho(p, 0.16, 0.34))) - trecho(p, 0.4, 0.68) * 14;
+      eu.vira = girar(0.16, 0.34, 1); eu.correndo = p < 0.16; if (p >= 0.16 && p < 0.34) eu.ossos = OSSOS.segura;
+      ele.x = base + 22 - trecho(p, 0.18, 0.34) * 26; ele.vira = p > 0.3 ? 1 : -1;
+    } else if (J === 'bandeja') {
+      solta = 0.8; altura = 16; eu.correndo = p < 0.5; eu.x = p < 0.5 ? mistura(base - 200, base + 40, p / 0.5) : mistura(base + 40, ax - 26, suave(trecho(p, 0.5, 0.86)));
+      eu.alto = p < 0.5 ? 0 : Math.sin(trecho(p, 0.5, 1.1) * Math.PI) * 46; eu.ossos = p < 0.5 ? null : doGesto('bandeja', mistura(0.05, 0.7, trecho(p, 0.5, 0.8)));
+      ele.x = mistura(base - 20, base + 30, trecho(p, 0, 0.5)); ele.alto = voo(0.52, 0.86, 22); ele.pose = p > 0.5 && p < 0.88 ? 'defende' : 'guarda';
+    }
   }
   // Câmera.
-  const solta = 0.52, bolaNoAr = ['tres', 'arremesso'].includes(lance) && p > solta;
+  const chute = ['tres', 'arremesso'].includes(lance), bolaNoAr = chute && p > solta, naTabela = [ax + 12, ay - 34];
   c.largou ||= null;
-  const arcoDaBola = () => arco(c.largou, cesta, trecho(p, solta, 0.97), lance === 'tres' ? 96 : 62);
-  const perto = trecho(p, 0.3, 0.6), foco = bolaNoAr && c.largou ? mistura(c.largou[0], arcoDaBola()[0], 0.9) : lance === 'passe' && p > 0.3 ? ele.x + 20 : eu.x + dir * 30;
-  const z = bolaNoAr ? 1.3 - trecho(p, solta, 0.75) * 0.25 : 1.05 + perto * (['enterrada', 'toco', 'passe'].includes(lance) ? 0.12 : 0.3);
-  c.cam = c.cam === undefined ? foco : mistura(c.cam, foco, 0.14);
-  const crava = ['enterrada', 'passe'].includes(lance);
-  const treme = (crava && p > 0.9) || (lance === 'toco' && p > 0.68 && p < 0.84) ? Math.sin(agora / 14) * 3 : 0;
+  const arcoDaBola = () => J !== 'tabela' ? arco(c.largou, cesta, trecho(p, solta, chega), altura)
+    : p < 0.86 ? arco(c.largou, naTabela, trecho(p, solta, 0.86), altura * 0.8) : arco(naTabela, cesta, trecho(p, 0.86, chega), 3);
+  const passou = lance === 'passe' && p > 0.3, perto = trecho(p, 0.3, 0.6);
+  let foco = bolaNoAr && c.largou ? mistura(c.largou[0], arcoDaBola()[0], 0.9) : passou ? ele.x + 20 : lance === 'toco' ? (J === 'tabela' ? ele.x - 20 : eu.x - 30) : eu.x + dir * 30;
+  let z = bolaNoAr ? 1.3 - trecho(p, solta, 0.75) * 0.25 : 1.05 + perto * (['enterrada', 'toco', 'passe'].includes(lance) || paraEsquerda && J === 'enterra' ? 0.12 : 0.3);
+  if (J === 'olha' && p > 0.3) { foco = (eu.x + ax) / 2 + 10; z = mistura(z, Math.min(1.05, (L - 110) / (ax - eu.x)), trecho(p, 0.3, 0.6)); }
+  if (J === 'quadra' && lance === 'passe') { foco = p < 0.3 ? eu.x + 60 : mistura(eu.x + 60, ele.x + 20, suave(trecho(p, 0.3, 0.6))); }
+  c.cam = c.cam === undefined ? foco : mistura(c.cam, foco, J === 'quadra' || J === 'meio' ? 0.24 : 0.14);
+  const cravou = ['enterrada', 'passe'].includes(lance) || (paraEsquerda && J === 'enterra');
+  const treme = (cravou && p > 0.9 && depois < 0.5) || (lance === 'toco' && p > 0.68 && p < 0.84) ? Math.sin(agora / 14) * (J === 'quebra' ? 6 : 3) : 0;
   // Arquibancada com flashes, e o telão de luz na cor do time.
   const fundo = x.createLinearGradient(0, 0, 0, A);
   fundo.addColorStop(0, '#160d0a'); fundo.addColorStop(0.7, c.veste.cores[0]); fundo.addColorStop(1, '#160d0a');
@@ -3012,67 +3145,131 @@ function pintarJogada(x, c, p, L, A, agora) {
   }
   x.save();
   // No pulo e no arco da bola, a câmera sobe para não cortar ninguém.
-  const topo = bolaNoAr && c.largou ? CHAO_Y - arcoDaBola()[1] + 22 : Math.max(eu.alto, ['toco', 'passe'].includes(lance) ? ele.alto : 0) + 3.9 * E;
-  c.sobe = mistura(c.sobe || 0, Math.max(0, topo * z - (A - 42)), 0.2);
+  const topo = bolaNoAr && c.largou ? CHAO_Y - arcoDaBola()[1] + 22 : Math.max(eu.alto, ['toco', 'passe'].includes(lance) ? ele.alto : 0) + (p > 0.4 ? 4.5 : 3.9) * E;
+  c.sobe = mistura(c.sobe || 0, Math.max(0, Math.max(topo, J === 'estouro' && p > 0.5 ? CHAO_Y - ay + 112 : 0) * z - (A - 42)), 0.2);
   x.translate(L / 2 + treme, A - 14 + c.sobe); x.scale(z, z); x.translate(-c.cam, -CHAO_Y - 14 / z);
   // Piso de madeira.
-  x.fillStyle = '#d99a55'; x.fillRect(c.cam - L, CHAO_Y - 34, L * 2, 90);
-  x.fillStyle = '#2a1c14'; x.fillRect(c.cam - L, CHAO_Y - 38, L * 2, 5);
+  const meiaTela = L / z;
+  x.fillStyle = '#d99a55'; x.fillRect(c.cam - meiaTela, CHAO_Y - 34, meiaTela * 2, 90);
+  x.fillStyle = '#2a1c14'; x.fillRect(c.cam - meiaTela, CHAO_Y - 38, meiaTela * 2, 5);
   x.strokeStyle = 'rgb(122 70 28 / .45)'; x.lineWidth = 1;
-  for (let i = Math.floor((c.cam - L) / 34); i < (c.cam + L) / 34; i++) { x.beginPath(); x.moveTo(i * 34, CHAO_Y - 33); x.lineTo(i * 34 - 26, CHAO_Y + 50); x.stroke(); }
-  // Tabela e aro.
-  const [ax, ay] = cesta, balanca = crava && p > 0.9 ? Math.sin(agora / 40) * 2.5 : 0;
-  x.fillStyle = '#3a2a20'; x.fillRect(ax + 62, ay - 20, 9, CHAO_Y - ay + 4); x.fillRect(ax + 22, ay - 16, 46, 6);
-  x.fillStyle = 'rgb(255 255 255 / .92)'; x.strokeStyle = '#1d130d'; x.lineWidth = 2; x.fillRect(ax + 17, ay - 56, 7, 62); x.strokeRect(ax + 17, ay - 56, 7, 62);
+  for (let i = Math.floor((c.cam - meiaTela) / 34); i < (c.cam + meiaTela) / 34; i++) { x.beginPath(); x.moveTo(i * 34, CHAO_Y - 33); x.lineTo(i * 34 - 26, CHAO_Y + 50); x.stroke(); }
+  const linhaEm = (lx) => { x.strokeStyle = 'rgb(255 255 255 / .8)'; x.lineWidth = 4; x.beginPath(); x.moveTo(lx, CHAO_Y - 33); x.lineTo(lx - 26, CHAO_Y + 50); x.stroke(); };
+  if (J === 'longe') linhaEm(272);
+  if (J === 'meio') linhaEm(ax - 560);
+  // Tabela e aro, para o lado certo.
+  const balanca = cravou && p > 0.9 ? Math.sin(agora / 40) * 2.5 : 0, quebrou = J === 'quebra' && p > 0.9;
+  const caixa = (lx, y, larg, alt, risco) => { const px = S > 0 ? ax + lx : ax - lx - larg; x.fillRect(px, y, larg, alt); if (risco) x.strokeRect(px, y, larg, alt); };
+  x.fillStyle = '#3a2a20'; caixa(62, ay - 20, 9, CHAO_Y - ay + 4); caixa(22, ay - 16, 46, 6);
+  const acabou = J === 'estouro' && p > 0.56;
+  x.fillStyle = quebrou ? 'rgb(255 255 255 / .18)' : acabou ? 'rgb(255 176 160 / .95)' : 'rgb(255 255 255 / .92)'; x.strokeStyle = acabou ? '#ff2a12' : '#1d130d'; x.lineWidth = acabou ? 4 : 2; caixa(17, ay - 56, 7, 62, true);
+  if (J === 'estouro') { // relógio em cima da tabela
+    x.fillStyle = '#120b07'; x.fillRect(ax - 4, ay - 96, 56, 34);
+    x.fillStyle = '#ff3b1f'; x.font = '800 28px "Barlow Condensed", "Arial Narrow", Arial, sans-serif'; x.textAlign = 'center'; x.fillText(Math.max(0, 1.4 * (1 - p / 0.56)).toFixed(1).replace('.', ','), ax + 24, ay - 69);
+  }
   const rede = () => {
     x.strokeStyle = 'rgb(255 255 255 / .9)'; x.lineWidth = 1.3; x.beginPath();
     const puxa = !bolaNoAr ? 0 : trecho(p, 0.95, 1) * 6;
     for (let i = 0; i <= 4; i++) { const q = i / 4; x.moveTo(ax - 15 + q * 30, ay + balanca); x.lineTo(ax - 9 + (1 - q) * 18, ay + 27 + puxa); x.moveTo(ax - 15 + q * 30, ay + balanca); x.lineTo(ax - 9 + q * 18, ay + 27 + puxa); }
-    x.stroke(); x.strokeStyle = '#f0561d'; x.lineWidth = 4; x.beginPath(); x.moveTo(ax - 16, ay + balanca); x.lineTo(ax + 18, ay); x.stroke();
+    x.stroke(); x.strokeStyle = '#f0561d'; x.lineWidth = 4; x.beginPath(); x.moveTo(ax - S * 16, ay + balanca); x.lineTo(ax + S * 18, ay); x.stroke();
   };
   const por = (q, pecas, lado, agacha) => {
     if (!pecas) return null;
-    const passo = agora / 520;
+    const passo = agora / 520, caiu = suave(q.tomba || 0);
     let ossos = q.ossos || (q.correndo ? correndoEm(passo, 0.2) : OSSOS[q.pose || 'parado']);
     if (agacha) ossos = driblando(ossos, quique(agora, 110));
-    x.fillStyle = 'rgb(29 19 13 / .35)'; x.beginPath(); x.ellipse(q.x, CHAO_Y, E * 0.5 * (1 - q.alto / 130), 5, 0, 0, 7); x.fill();
-    return desenharOssos(x, pecas, ossos, { x: q.x, y: CHAO_Y - q.alto, escala: E, dir: lado });
+    x.fillStyle = 'rgb(29 19 13 / .35)'; x.beginPath(); x.ellipse(q.x + caiu * 50, CHAO_Y, E * (0.5 + caiu * 0.8) * (1 - q.alto / 130), 5, 0, 0, 7); x.fill();
+    if (!caiu) return desenharOssos(x, pecas, ossos, { x: q.x, y: CHAO_Y - q.alto, escala: E, dir: lado });
+    x.save(); x.translate(q.x, CHAO_Y - caiu * 14); x.rotate(-lado * caiu * 1.4); // cai de costas
+    desenharOssos(x, pecas, ossos, { x: 0, y: 0, escala: E, dir: lado }); x.restore();
+    return null;
   };
   // Riscos de velocidade no salto.
   if ((lance === 'enterrada' || lance === 'toco') && p > 0.42 && p < 0.9) {
+    const para = eu.vira > 0 ? 1 : dir;
     x.strokeStyle = 'rgb(255 240 200 / .5)'; x.lineWidth = 2;
-    for (let i = 0; i < 7; i++) { const y = CHAO_Y - eu.alto - 20 - i * 18, s = (i * 37 + agora / 6) % 50; x.beginPath(); x.moveTo(eu.x - dir * (34 + s), y); x.lineTo(eu.x - dir * (74 + s), y + 5); x.stroke(); }
+    for (let i = 0; i < 7; i++) { const y = CHAO_Y - eu.alto - 20 - i * 18, s = (i * 37 + agora / 6) % 50; x.beginPath(); x.moveTo(eu.x - para * (34 + s), y); x.lineTo(eu.x - para * (74 + s), y + 5); x.stroke(); }
   }
   rede();
-  const ataca = lance === 'toco' ? ele : eu, dribla = !ataca.ossos;
-  const roubou = lance === 'roubo' && p > 0.44;
-  const maosDele = por(ele, c.rival, lance === 'passe' ? dir : -dir, (lance === 'toco' && dribla) || (lance === 'roubo' && !roubou));
-  const minhas = por(eu, c.lado, dir, lance === 'roubo' ? roubou && !eu.ossos : lance !== 'toco' && dribla);
-  const seguram = lance === 'toco' ? maosDele : minhas;
+  const semBola = (lance === 'enterrada' && J === 'ponte') || J === 'recebe' || J === 'intercepta';
+  const ataca = lance === 'toco' ? ele : eu, dribla = !ataca.ossos && !semBola;
+  const tomou = J === 'enterra' ? 0.28 : 0.44, roubou = lance === 'roubo' && p > tomou, roubaNaMao = lance === 'roubo' && J !== 'intercepta';
+  const ladoDele = lance === 'passe' ? dir : -dir;
+  const maosDele = por(ele, c.rival, ele.vira ?? ladoDele, (lance === 'toco' && dribla) || (roubaNaMao && !roubou));
+  const virado = eu.vira !== undefined && eu.vira * dir < 0 && c.virado;
+  const minhas = por(eu, virado || c.lado, eu.vira ?? dir, lance === 'roubo' ? roubou && !eu.ossos : lance !== 'toco' && dribla);
   const alta = (m) => { const q = m.perto[1] < m.longe[1] ? m.perto : m.longe; return Math.abs(m.perto[1] - m.longe[1]) < 9 ? [(m.perto[0] + m.longe[0]) / 2, Math.min(m.perto[1], m.longe[1]) - 7] : [q[0], q[1] - 8]; };
-  let bola = [ax, ay];
+  const naMao = (m) => [m.perto[0], m.perto[1] - 6];
   const quicaEm = (m) => [m.perto[0] + 3, mistura(m.perto[1] + 6, CHAO_Y - 9, quique(agora, 110))];
-  if (lance === 'roubo') {
-    if (maosDele && minhas) bola = !roubou ? quicaEm(maosDele) : eu.ossos ? alta(minhas) : quicaEm(minhas);
-  } else if (lance === 'passe' && minhas && maosDele) {
-    if (p < 0.24) bola = quicaEm(minhas);
-    else if (p < 0.36) c.largou = bola = alta(minhas);
-    else if (p < 0.64) bola = arco(c.largou || alta(minhas), alta(maosDele), trecho(p, 0.36, 0.64), 50);
-    else bola = p < 0.9 ? alta(maosDele) : [ax, mistura(ay, ay + 44, trecho(p, 0.9, 1))];
-  } else if (seguram && dribla) bola = [seguram.perto[0] + 3, mistura(seguram.perto[1] + 6, CHAO_Y - 9, quique(agora, 110))];
-  else if (seguram && lance === 'enterrada') bola = p < 0.9 ? alta(seguram) : [ax, mistura(ay, ay + 44, trecho(p, 0.9, 1))];
-  else if (seguram && lance === 'toco') {
-    if (p < 0.68) { bola = alta(seguram); c.largou = minhas ? mistura2(bola, alta(minhas), trecho(p, 0.6, 0.68)) : bola; bola = c.largou; }
-    else bola = [c.largou[0] - trecho(p, 0.68, 1) * 250, c.largou[1] - Math.sin(trecho(p, 0.68, 1) * 2.2) * 40];
-  } else if (seguram) { if (p < solta) c.largou = bola = alta(seguram); else bola = c.largou ? arcoDaBola() : alta(seguram); }
+  const caindo = () => [ax, mistura(ay, ay + 44, trecho(p, 0.9, 1)) + depois * 90];
+  let bola = [ax, ay], raio = 9;
+  if (minhas && (maosDele || ele.tomba)) {
+    if (lance === 'roubo' && J === 'intercepta') {
+      if (p < 0.16) c.largou = bola = alta(maosDele);
+      else if (p < 0.34) bola = arco(c.largou || alta(maosDele), alta(minhas), trecho(p, 0.16, 0.34), 14);
+      else bola = eu.ossos ? alta(minhas) : quicaEm(minhas);
+    } else if (lance === 'roubo') bola = !roubou ? quicaEm(maosDele) : J === 'enterra' && p > 0.9 ? caindo() : eu.ossos ? alta(minhas) : quicaEm(minhas);
+    else if (lance === 'passe') {
+      const sai = 0.34, pega = J === 'costas' ? 0.5 : 0.64, u = trecho(p, sai, pega);
+      if (p < 0.24) bola = quicaEm(minhas);
+      else if (p < sai) c.largou = bola = alta(minhas);
+      else if (p < pega) {
+        const de = c.largou || alta(minhas), para = alta(maosDele);
+        if (J === 'costas') { const chao = [mistura(de[0], para[0], 0.55), CHAO_Y - 8]; bola = u < 0.55 ? mistura2(de, chao, u / 0.55) : mistura2(chao, para, (u - 0.55) / 0.45); }
+        else if (J === 'tabela') bola = u < 0.66 ? arco(de, naTabela, u / 0.66, 46) : arco(naTabela, para, (u - 0.66) / 0.34, 10);
+        else bola = arco(de, para, u, J === 'quadra' ? 120 : 50);
+      } else bola = p < 0.9 ? alta(maosDele) : caindo();
+    } else if (lance === 'enterrada') {
+      if (J === 'ponte' && p < 0.66) bola = arco([-60, 130], alta(minhas), trecho(p, 0.26, 0.66), 70);
+      else if (dribla) bola = quicaEm(minhas);
+      else bola = p < 0.9 ? (J === 'moinho' ? naMao(minhas) : alta(minhas)) : caindo();
+    } else if (lance === 'toco') {
+      if (dribla) bola = quicaEm(maosDele);
+      else if (J === 'tabela') {
+        const vidro = [ax + 8, ay - 22];
+        if (p < 0.6) c.largou = bola = alta(maosDele); else bola = mistura2(c.largou || alta(maosDele), vidro, trecho(p, 0.6, 0.72));
+      } else if (p < 0.68) c.largou = bola = mistura2(alta(maosDele), alta(minhas), trecho(p, 0.6, 0.68));
+      else if (J === 'agarra') bola = alta(minhas);
+      else if (c.largou) {
+        const u = trecho(p, 0.68, 1);
+        if (J === 'camera') { bola = mistura2(c.largou, [c.cam, CHAO_Y + 14 / z - (A * 0.5 + c.sobe) / z], u); raio = 9 + u ** 2.4 * 96 / z; bola[1] += depois ** 2 * 190; } // voa na direção de quem assiste
+        else bola = [c.largou[0] - u * 250, c.largou[1] - Math.sin(u * 2.2) * 40];
+      }
+    } else if (J === 'recebe' && p < 0.28) bola = arco([eu.x - 380, 150], alta(minhas), trecho(p, 0.02, 0.28), 26);
+    else if (dribla) bola = quicaEm(minhas);
+    else if (p < solta) c.largou = bola = J === 'gancho' || J === 'bandeja' ? naMao(minhas) : alta(minhas);
+    else bola = c.largou ? arcoDaBola() : alta(minhas);
+  }
   // Rastro de fogo.
   c.rastro = (c.rastro || []).concat([bola]).slice(-12);
-  if (!dribla) c.rastro.forEach(([rx, ry], i) => { x.fillStyle = `rgb(255 ${110 + i * 11} 40 / ${0.05 * i})`; x.beginPath(); x.arc(rx, ry, 3 + i * 0.7, 0, 7); x.fill(); });
-  desenharBola(x, bola, 9, agora / 150);
-  if (bola[1] > ay - 4 && Math.abs(bola[0] - ax) < 14) rede();
-  // Estouro na hora do toco.
-  if (lance === 'toco' && p > 0.68 && p < 0.86) { const q = trecho(p, 0.68, 0.86); x.strokeStyle = `rgb(255 226 120 / ${1 - q})`; x.lineWidth = 5; x.beginPath(); x.arc(...c.largou, 10 + q * 60, 0, 7); x.stroke(); }
+  if (!dribla && raio < 12) c.rastro.forEach(([rx, ry], i) => { x.fillStyle = `rgb(255 ${110 + i * 11} 40 / ${0.05 * i})`; x.beginPath(); x.arc(rx, ry, 3 + i * 0.7, 0, 7); x.fill(); });
+  desenharBola(x, bola, raio, agora / 150);
+  if (bola[1] > ay - 4 && Math.abs(bola[0] - ax) < 14 && raio < 12) rede();
+  // Estouro na hora do toco, e de quando a bola bate na tabela.
+  const bateu = lance === 'toco' ? (J === 'tabela' ? 0.72 : 0.68) : lance === 'arremesso' && J === 'tabela' ? 0.86 : 0;
+  if (bateu && p > bateu && p < bateu + 0.18 && c.largou) {
+    const q = trecho(p, bateu, bateu + 0.18), onde = J === 'tabela' ? naTabela : c.largou;
+    x.strokeStyle = `rgb(255 226 120 / ${1 - q})`; x.lineWidth = 5; x.beginPath(); x.arc(...onde, 10 + q * (lance === 'toco' ? 60 : 26), 0, 7); x.stroke();
+  }
+  // Cacos do vidro.
+  if (quebrou) {
+    const q = trecho(p, 0.9, 1) * 0.25 + depois * 0.75;
+    for (let i = 0; i < 34; i++) {
+      const a = (i * 0.618) % 1, b = (i * 0.377) % 1, cx = ax + 20 + (a - 0.62) * 260 * q, cy = ay - 52 + b * 56 - Math.sin(a * 3) * 60 * q + 330 * q * q;
+      x.save(); x.translate(cx, Math.min(cy, CHAO_Y - 4 + b * 24)); x.rotate(i + agora / 170 * (cy < CHAO_Y ? 1 : 0)); x.fillStyle = i % 3 ? 'rgb(225 244 255 / .9)' : '#fff'; x.strokeStyle = 'rgb(60 110 140 / .7)'; x.lineWidth = 0.8;
+      const t = 4 + b * 7; x.beginPath(); x.moveTo(-t, t * 0.5); x.lineTo(t * 0.8, t * 0.3); x.lineTo(0, -t); x.closePath(); x.fill(); x.stroke(); x.restore();
+    }
+  }
   x.restore();
+  // A bola acertou a lente da câmera.
+  if (J === 'camera' && depois > 0) {
+    x.strokeStyle = 'rgb(255 255 255 / .85)'; x.lineWidth = 1.6; x.beginPath();
+    for (let i = 0; i < 11; i++) {
+      const g = i * 0.571 + Math.sin(i * 7) * 0.2; x.moveTo(L / 2, A / 2);
+      for (let k = 1; k <= 4; k++) { const v = k * (26 + (i * 13) % 17), h = g + Math.sin(i * 5 + k * 3) * 0.13; x.lineTo(L / 2 + Math.cos(h) * v, A / 2 + Math.sin(h) * v); }
+    }
+    x.stroke();
+  }
 }
 const mistura2 = (a, b, u) => [mistura(a[0], b[0], u), mistura(a[1], b[1], u)];
 

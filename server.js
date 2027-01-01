@@ -5,6 +5,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const zlib = require('node:zlib');
 const { WebSocketServer } = require('ws');
 const { Partida, RITMOS, MODOS, POSICOES, BOTS } = require('./jogo.js');
 const { TIMES } = require('./jogadores.js');
@@ -45,6 +46,26 @@ const creditos = `<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><meta 
 <ul>${FOTOS.map((f) => `<li><b>${esc(f.nome)}</b>: <a href="${esc(f.pagina)}">foto</a> de ${esc(f.autor)}, ${f.licencaUrl ? `<a href="${esc(f.licencaUrl)}">${esc(f.licenca)}</a>` : esc(f.licenca)}</li>`).join('')}</ul><p><a href="/">Voltar ao jogo</a></p></html>`;
 const salas = new Map();
 
+// Textos que não mudam saem compactados, e quem já tem a mesma versão não baixa de novo.
+const textos = new Map([
+  ['/', ['text/html', pagina]], ['/index.html', ['text/html', pagina]], ['/creditos', ['text/html', creditos]],
+  ['/fotos.json', ['application/json', listaFotos]], ['/bonecos.json', ['application/json', listaBonecos]],
+].map(([caminho, [tipo, texto]]) => [caminho, {
+  tipo, marca: `W/"${crypto.createHash('sha256').update(texto).digest('hex').slice(0, 16)}"`,
+  identity: Buffer.from(texto), gzip: zlib.gzipSync(texto, { level: 9 }), br: zlib.brotliCompressSync(texto, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 7 } }),
+}]));
+function responderTexto(req, res, { tipo, marca, ...corpos }) {
+  const aceita = String(req.headers['accept-encoding'] || '').split(',').map((e) => e.trim()).filter((e) => !/;\s*q=0(\.0*)?$/.test(e)).map((e) => e.split(';')[0]);
+  const como = ['br', 'gzip'].find((e) => aceita.includes(e)) || 'identity';
+  const igual = String(req.headers['if-none-match'] || '').split(',').some((e) => e.trim().replace(/^W\//, '') === marca.slice(2));
+  res.writeHead(igual ? 304 : 200, {
+    'Content-Type': `${tipo}; charset=utf-8`, 'Cache-Control': 'no-cache', ETag: marca, Vary: 'Accept-Encoding',
+    'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
+    ...(!igual && { 'Content-Length': corpos[como].length, ...(como !== 'identity' && { 'Content-Encoding': como }) }),
+  });
+  res.end(igual || req.method === 'HEAD' ? undefined : corpos[como]);
+}
+
 const servidor = http.createServer((req, res) => {
   const caminho = req.url.split('?')[0];
   const responder = (status, tipo, corpo) => {
@@ -58,10 +79,7 @@ const servidor = http.createServer((req, res) => {
   };
   if (req.method !== 'GET' && req.method !== 'HEAD') return responder(405, 'text/plain', 'Método não permitido');
   if (caminho === '/saude') return responder(200, 'application/json', '{"ok":true}');
-  if (caminho === '/' || caminho === '/index.html') return responder(200, 'text/html', pagina);
-  if (caminho === '/fotos.json') return responder(200, 'application/json', listaFotos);
-  if (caminho === '/bonecos.json') return responder(200, 'application/json', listaBonecos);
-  if (caminho === '/creditos') return responder(200, 'text/html', creditos);
+  if (textos.has(caminho)) return responderTexto(req, res, textos.get(caminho));
   if (imagens.has(caminho)) {
     res.writeHead(200, { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=604800', 'X-Content-Type-Options': 'nosniff' });
     return res.end(req.method === 'HEAD' ? undefined : imagens.get(caminho));
@@ -459,7 +477,13 @@ function receber(ws, dados) {
   if (typeof erro === 'string') enviar(ws, { t: 'aviso', texto: erro });
 }
 
-const wss = new WebSocketServer({ server: servidor, maxPayload: 2048 });
+// As mensagens do jogo repetem quase tudo da anterior, então compactadas ficam bem menores.
+// A janela e a memória são pequenas para caber muita gente no plano grátis.
+const wss = new WebSocketServer({
+  server: servidor,
+  maxPayload: 2048,
+  perMessageDeflate: { threshold: 200, serverMaxWindowBits: 14, clientNoContextTakeover: true, zlibDeflateOptions: { level: 6, memLevel: 7 } },
+});
 wss.on('connection', (ws) => {
   ws.vivo = true;
   ws.janela = 0;

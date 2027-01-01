@@ -99,8 +99,8 @@ alguém de lugar, o jogo faz a mudança sozinho.
   menor. Nos outros jogos, o empate vai para a prorrogação.
 - Cada jogo da rodada tem o seu relógio: a cobrança só para a quadra de quem está cobrando.
   Quem acaba antes espera os outros jogos terminarem.
-- No leilão, a carta fica dourada para nota acima de 90. No Lendas, todas são douradas.
-  LeBron e Curry são dourados com qualquer nota (`SEMPRE_DOURADOS`, no `craques.js`).
+- No leilão, a carta fica dourada para nota 90 ou mais, com uma entrada especial. No Lendas, todas são douradas.
+  LeBron, Curry e Embiid são dourados com qualquer nota (`SEMPRE_DOURADOS`, no `craques.js`).
 - Todo jogador tem um lance de craque animado, tirado dos estilos dele: bola de três, enterrada, toco, passe, roubo ou arremesso.
   Os dourados têm apresentação e comemoração; com nota 85 ou mais, jogada e comemoração; os outros, só a jogada.
   Por jogo, aparecem até dois de dourados e um dos outros.

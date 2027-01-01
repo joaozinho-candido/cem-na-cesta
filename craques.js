@@ -6,9 +6,9 @@
 // Comemorações: dormir, frio, relogio, cozinha, bebe, pequeno, negar, orelha, forte, silencio,
 // ombros, aviao, dedo, peito, testa, danca ou festa. Quem está na lista sempre comemora.
 
-// Estes dois têm carta dourada em qualquer fase, com qualquer nota.
-const SEMPRE_DOURADOS = new Set(['LeBron James', 'Stephen Curry']);
-const NOTA_DOURADA = 90; // acima disto a carta é dourada
+// Estes três têm carta dourada em qualquer fase, com qualquer nota.
+const SEMPRE_DOURADOS = new Set(['LeBron James', 'Stephen Curry', 'Joel Embiid']);
+const NOTA_DOURADA = 90; // daqui para cima a carta é dourada
 const NOTA_PRATEADA = 85;
 
 const LISTA = `
@@ -93,7 +93,7 @@ const ASSINATURAS = new Map(LISTA.trim().split('\n').map((linha) => {
 
 // Quem não está na lista ganha um lance tirado dos próprios estilos (T, P, V, G e D, no jogadores.js)
 // e uma comemoração fixa pelo nome. Quanto melhor a carta, maior a animação.
-const FESTAS = ['forte', 'dedo', 'peito', 'danca', 'aviao', 'festa', 'ombros', 'testa'];
+const FESTAS = ['forte', 'dedo', 'peito', 'danca', 'aviao', 'festa', 'ombros', 'testa', 'orelha', 'silencio', 'negar'];
 const FRASES = {
   tres: ['De longe!', 'Caiu de três!', 'Mão quente!'],
   enterrada: ['Que enterrada!', 'Cravou!', 'Balançou o aro!'],
@@ -107,7 +107,7 @@ function lancesDe({ estilos, posicoes = [] }) {
   const alto = estilos.includes('G') || ALTOS.includes(posicoes[0]);
   return [...estilos].map((e) => ({ T: 'tres', P: 'passe', G: 'enterrada', V: alto ? 'enterrada' : 'roubo', D: alto ? 'toco' : 'roubo' })[e]);
 }
-const nivelDe = ({ nome, nota }, todos) => (todos || nota > NOTA_DOURADA || SEMPRE_DOURADOS.has(nome) ? 'ouro' : nota >= NOTA_PRATEADA ? 'prata' : 'comum');
+const nivelDe = ({ nome, nota }, todos) => (todos || nota >= NOTA_DOURADA || SEMPRE_DOURADOS.has(nome) ? 'ouro' : nota >= NOTA_PRATEADA ? 'prata' : 'comum');
 function assinaturaDe(jogador, todos = false) {
   const { nome } = jogador, pronta = ASSINATURAS.get(nome);
   let nivel = nivelDe(jogador, todos);
