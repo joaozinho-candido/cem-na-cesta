@@ -115,7 +115,7 @@ alguém de lugar, o jogo faz a mudança sozinho.
 - Na quadra, cada jogada é encenada de um jeito: bandeja, enterrada, ponte aérea, passo para trás, passe, toco, roubo e rebote.
 - Braços e mãos são modelados em 3D (`bonecos/pecas-*`), a camisa acompanha o ombro e a bola fica na palma da mão.
 - Cada boneco tem a altura e o corpo do jogador de verdade. Quem ninguém compra no leilão ou nas trocas fica triste.
-- Antes do resultado final tem a premiação: garçom, rei dos rebotes, melhor defensor, cestinha e MVP.
+- Antes do resultado final tem a premiação: garçom, rei dos rebotes, melhor defensor, cestinha e MVP. Cada prêmio tem o seu troféu (`TROFEUS`, no `index.html`).
 - O dono muda a velocidade dos jogos: 1x, 2x ou 4x.
 
 ## O que tem em cada arquivo

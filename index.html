@@ -2582,11 +2582,11 @@ function craque(p) {
 let premiacao = null;
 let vimosJogos = false;
 const PREMIOS = [
-  ['Garçom', 'Quem mais deu assistências', (n) => n.ast, (n) => `<b>${n.ast}</b> assistências`],
-  ['Rei dos rebotes', 'Quem mais pegou rebotes', (n) => n.reb, (n) => `<b>${n.reb}</b> rebotes`],
-  ['Paredão', 'Melhor defensor', (n) => n.rou + n.toc, (n) => `<b>${n.rou}</b> roubos de bola e <b>${n.toc}</b> tocos`],
-  ['Cestinha', 'Quem mais fez pontos', (n) => n.pts, (n) => `<b>${n.pts}</b> pontos`],
-  ['MVP', 'O craque do campeonato', valor, (n) => `<b>${n.pts}</b> pontos, <b>${n.ast}</b> assistências e <b>${n.reb}</b> rebotes`],
+  ['Garçom', 'Quem mais deu assistências', (n) => n.ast, (n) => `<b>${n.ast}</b> assistências`, 'garcom', '226 238 246'],
+  ['Rei dos rebotes', 'Quem mais pegou rebotes', (n) => n.reb, (n) => `<b>${n.reb}</b> rebotes`, 'rebote', '255 214 92'],
+  ['Paredão', 'Melhor defensor', (n) => n.rou + n.toc, (n) => `<b>${n.rou}</b> roubos de bola e <b>${n.toc}</b> tocos`, 'paredao', '244 140 96'],
+  ['Cestinha', 'Quem mais fez pontos', (n) => n.pts, (n) => `<b>${n.pts}</b> pontos`, 'cestinha', '255 130 50'],
+  ['MVP', 'O craque do campeonato', valor, (n) => `<b>${n.pts}</b> pontos, <b>${n.ast}</b> assistências e <b>${n.reb}</b> rebotes`, 'mvp', '255 236 160'],
 ];
 const CHEGADA = 1300, ENTREGA = 2100, DURA = 5200, DURA_MVP = 7000;
 function comecarPremios(p) {
@@ -2621,25 +2621,149 @@ function fecharPremios() {
 function soltarConfete() {
   $('confete').innerHTML = Array.from({ length: 70 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${['#1d130d', '#ffd257', '#f58220', '#fff'][i % 4]};animation-delay:${Math.random() * 1.6}s"></i>`).join('');
 }
-// Troféu com a base em (0, 0).
-function trofeu(x, mvp) {
-  const ouro = x.createLinearGradient(-26, 0, 26, 0);
-  for (const [onde, cor] of [[0, '#a86a10'], [0.3, '#ffe28a'], [0.55, '#f0b429'], [1, '#8d5408']]) ouro.addColorStop(onde, cor);
-  x.lineJoin = x.lineCap = 'round';
-  x.strokeStyle = ouro; x.lineWidth = 5;
-  for (const s of [-1, 1]) { x.beginPath(); x.moveTo(s * 19, -56); x.bezierCurveTo(s * 40, -60, s * 38, -30, s * 13, -30); x.stroke(); }
-  x.fillStyle = '#1d130d'; x.fillRect(-17, -9, 34, 9);
-  x.fillStyle = ouro;
-  x.fillRect(-12, -13, 24, 5);
-  x.beginPath(); x.moveTo(-4, -26); x.lineTo(4, -26); x.lineTo(7, -12); x.lineTo(-7, -12); x.fill();
-  x.beginPath(); x.moveTo(-23, -62); x.lineTo(23, -62); x.bezierCurveTo(23, -38, 14, -24, 0, -24); x.bezierCurveTo(-14, -24, -23, -38, -23, -62); x.fill();
-  x.fillStyle = '#fff3c4'; x.beginPath(); x.ellipse(0, -62, 23, 4.5, 0, 0, 7); x.fill();
-  if (!mvp) return;
-  // O do MVP leva uma bola em cima.
-  x.fillStyle = '#d8641f'; x.beginPath(); x.arc(0, -76, 15, 0, 7); x.fill();
-  x.strokeStyle = '#1d130d'; x.lineWidth = 1.6;
-  x.beginPath(); x.arc(0, -76, 15, 0, 7); x.moveTo(-15, -76); x.lineTo(15, -76); x.moveTo(0, -91); x.lineTo(0, -61); x.stroke();
+// ---- Os cinco troféus ----
+// Cada prêmio tem o seu. Base em (0, 0), uns 95 de altura. `t` é o tempo, para o brilho e o fogo.
+const metal = (x, l, [escuro, claro, meio, fundo]) => {
+  const g = x.createLinearGradient(-l, 0, l, 0);
+  for (const [onde, cor] of [[0, escuro], [0.3, claro], [0.58, meio], [1, fundo]]) g.addColorStop(onde, cor);
+  return g;
+};
+const OURO = ['#a86a10', '#ffe79a', '#f0b429', '#8d5408'], PRATA = ['#7d8790', '#ffffff', '#c3ccd3', '#6a747d'];
+function baseDoTrofeu(x, tons, l = 21) {
+  x.fillStyle = '#1d130d'; x.beginPath(); x.roundRect(-l, -11, l * 2, 11, 2.5); x.fill();
+  x.fillStyle = metal(x, l, tons); x.fillRect(-l + 5, -15, l * 2 - 10, 5); x.fillRect(-9, -8, 18, 4.5);
 }
+function bolinha(x, y, r, cores = ['#ffb066', '#e0701f', '#a8430e'], risco = '#3a1a08') {
+  const g = x.createRadialGradient(-r * 0.35, y - r * 0.4, r * 0.1, 0, y, r);
+  g.addColorStop(0, cores[0]); g.addColorStop(0.55, cores[1]); g.addColorStop(1, cores[2]);
+  x.fillStyle = g; x.beginPath(); x.arc(0, y, r, 0, 7); x.fill();
+  x.strokeStyle = risco; x.lineWidth = Math.max(1, r * 0.09);
+  x.beginPath(); x.arc(0, y, r, 0, 7);
+  x.moveTo(-r, y); x.quadraticCurveTo(0, y + r * 0.35, r, y);
+  x.moveTo(0, y - r); x.quadraticCurveTo(r * 0.35, y, 0, y + r);
+  x.moveTo(-r * 0.7, y - r * 0.7); x.quadraticCurveTo(-r * 0.1, y, -r * 0.7, y + r * 0.7);
+  x.moveTo(r * 0.72, y - r * 0.7); x.quadraticCurveTo(r * 0.45, y, r * 0.72, y + r * 0.7);
+  x.stroke();
+}
+function faisca(x, px, py, r) {
+  x.beginPath();
+  for (let k = 0; k < 8; k++) { const d = k % 2 ? r * 0.28 : r; x.lineTo(px + Math.sin(k * Math.PI / 4) * d, py - Math.cos(k * Math.PI / 4) * d); }
+  x.closePath(); x.fill();
+}
+const TROFEUS = {
+  // Garçom: a bola servida na bandeja de prata, com a tampa se abrindo.
+  garcom(x, t, aberto) {
+    baseDoTrofeu(x, PRATA);
+    x.fillStyle = metal(x, 9, PRATA);
+    x.beginPath(); x.moveTo(-8, -15); x.quadraticCurveTo(-3, -28, -5, -44); x.lineTo(5, -44); x.quadraticCurveTo(3, -28, 8, -15); x.fill();
+    // Gravata-borboleta no pé da bandeja.
+    x.fillStyle = '#d8401f'; x.strokeStyle = '#7c1c0a'; x.lineWidth = 1.2;
+    for (const s of [-1, 1]) { x.beginPath(); x.moveTo(0, -31); x.lineTo(s * 15, -39); x.quadraticCurveTo(s * 12, -31, s * 15, -23); x.closePath(); x.fill(); x.stroke(); }
+    x.beginPath(); x.roundRect(-3.5, -35, 7, 8, 2); x.fill(); x.stroke();
+    bolinha(x, -60, 12.5);
+    x.fillStyle = metal(x, 38, PRATA); x.strokeStyle = '#59626a'; x.lineWidth = 1;
+    x.beginPath(); x.ellipse(0, -47, 38, 5.5, 0, 0, 7); x.fill(); x.stroke();
+    x.fillStyle = 'rgb(255 255 255 / .55)'; x.beginPath(); x.ellipse(-6, -48.2, 25, 2.2, 0, 0, 7); x.fill();
+    // A tampa gira pela dobradiça da direita.
+    x.save(); x.translate(29, -49); x.rotate(0.72 * aberto);
+    const tampa = x.createLinearGradient(-58, 0, 0, 0);
+    PRATA.forEach((cor, k) => tampa.addColorStop([0, 0.3, 0.6, 1][k], cor));
+    x.fillStyle = tampa; x.beginPath(); x.moveTo(-58, 0); x.bezierCurveTo(-58, -37, 0, -37, 0, 0); x.closePath(); x.fill(); x.stroke();
+    x.fillStyle = '#f0b429'; x.beginPath(); x.arc(-29, -30, 3.6, 0, 7); x.fill(); x.stroke();
+    x.restore();
+  },
+  // Rei dos rebotes: duas mãos de ouro agarram a bola, que usa uma coroa.
+  rebote(x) {
+    baseDoTrofeu(x, OURO);
+    const ouro = metal(x, 30, OURO);
+    x.fillStyle = ouro; x.beginPath(); x.moveTo(-10, -15); x.quadraticCurveTo(-5, -20, -6, -28); x.lineTo(6, -28); x.quadraticCurveTo(5, -20, 10, -15); x.fill();
+    bolinha(x, -49, 21);
+    x.lineCap = x.lineJoin = 'round';
+    for (const [cor, mais] of [['#6e4106', 2.2], [ouro, 0]]) {
+      x.strokeStyle = cor;
+      for (const s of [-1, 1]) {
+        x.lineWidth = 7.5 + mais; x.beginPath(); x.moveTo(s * 4, -23); x.quadraticCurveTo(s * 25, -25, s * 25, -43); x.stroke();
+        x.lineWidth = 5 + mais;
+        for (const [ax, ay, bx, by] of [[27, -56, 19, -64], [19, -52, 11, -59], [16, -45, 7, -49], [15, -38, 7, -38]]) { x.beginPath(); x.moveTo(s * 24, -43); x.quadraticCurveTo(s * ax, ay, s * bx, by); x.stroke(); }
+      }
+    }
+    // A coroa.
+    x.fillStyle = ouro; x.strokeStyle = '#6e4106'; x.lineWidth = 1.4;
+    x.beginPath(); x.moveTo(-18, -68); x.lineTo(-23, -88); x.lineTo(-11, -79); x.lineTo(0, -95); x.lineTo(11, -79); x.lineTo(23, -88); x.lineTo(18, -68); x.quadraticCurveTo(0, -63, -18, -68); x.fill(); x.stroke();
+    for (const [a, b, cor] of [[-23, -89, '#d8401f'], [0, -96, '#2f7de1'], [23, -89, '#d8401f'], [-10, -72, '#2fae66'], [0, -71, '#d8401f'], [10, -72, '#2fae66']]) { x.fillStyle = cor; x.beginPath(); x.arc(a, b, 2.9, 0, 7); x.fill(); x.stroke(); }
+  },
+  // Paredão: um escudo de tijolos com a mão espalmada.
+  paredao(x) {
+    baseDoTrofeu(x, PRATA, 24);
+    const escudo = (f) => { const p = new Path2D(); p.moveTo(-34 * f, -90 + 6 * (1 - f) * 8); p.quadraticCurveTo(0, -98 * (0.9 + f * 0.1) + (1 - f) * 20, 34 * f, -90 + 6 * (1 - f) * 8); p.bezierCurveTo(36 * f, -50, 28 * f, -28, 0, -13 - (1 - f) * 34); p.bezierCurveTo(-28 * f, -28, -36 * f, -50, -34 * f, -90 + 6 * (1 - f) * 8); p.closePath(); return p; };
+    const fora = escudo(1), dentro = escudo(0.86);
+    x.fillStyle = metal(x, 36, PRATA); x.fill(fora); x.strokeStyle = '#4b545c'; x.lineWidth = 1.5; x.stroke(fora);
+    x.save(); x.clip(dentro);
+    x.fillStyle = '#e9d8c4'; x.fillRect(-40, -100, 80, 100);
+    for (let l = 0; l < 10; l++) for (let c = -3; c < 4; c++) {
+      x.fillStyle = ['#b8431f', '#c9552b', '#a63a1a'][(l * 2 + c + 9) % 3];
+      x.fillRect(c * 17 + (l % 2 ? 8.5 : 0) - 7.7, -96 + l * 9, 15.4, 7.4);
+    }
+    x.restore();
+    x.strokeStyle = '#4b545c'; x.stroke(dentro);
+    // A mão que diz "aqui não".
+    x.lineCap = 'round';
+    for (const [cor, mais] of [['#1d130d', 3], ['#fff', 0]]) {
+      x.strokeStyle = x.fillStyle = cor; x.lineWidth = 6 + mais;
+      for (const [a, b, c, d] of [[-8, -52, -10, -69], [-2.8, -54, -3.4, -75], [3, -54, 4, -74], [8.4, -51, 11, -67], [-9, -44, -18, -54]]) { x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+      x.beginPath(); x.roundRect(-11 - mais / 2, -56 - mais / 2, 22.5 + mais, 23 + mais, 8); x.fill();
+    }
+  },
+  // Cestinha: a bola pegando fogo entra no aro.
+  cestinha(x, t) {
+    baseDoTrofeu(x, OURO);
+    const ouro = metal(x, 30, OURO);
+    x.lineCap = x.lineJoin = 'round';
+    x.strokeStyle = ouro; x.lineWidth = 5;
+    for (const s of [-1, 1]) { x.beginPath(); x.moveTo(0, -15); x.bezierCurveTo(s * 20, -18, s * 34, -28, s * 28, -49); x.stroke(); }
+    const fogo = (raio, alto, cor, k) => {
+      x.fillStyle = cor; x.beginPath(); x.moveTo(-raio, -62);
+      for (let i = 0; i <= 6; i++) {
+        const a = -raio + raio * i / 3, sobe = alto * (1 - Math.abs(i - 3) / 4.2) * (i % 2 ? 1 : 0.62) * (1 + 0.13 * Math.sin(t / 90 + i * 2 + k));
+        x.quadraticCurveTo(a - raio / 6, -62 - sobe * 0.5, a, -62 - sobe);
+      }
+      x.lineTo(raio, -62); x.arc(0, -62, raio, 0, Math.PI); x.fill();
+    };
+    fogo(20, 42, '#e2401b', 0); fogo(17, 33, '#ff8a1f', 2); fogo(14, 25, '#ffd94a', 4);
+    bolinha(x, -61, 13.5);
+    // Rede e aro, na frente da bola.
+    x.strokeStyle = '#fff'; x.lineWidth = 1.5;
+    for (let i = -3; i <= 3; i++) for (const s of [-1, 1]) { x.beginPath(); x.moveTo(i * 8, -49); x.quadraticCurveTo(i * 6 + s * 3, -36, i * 3.6 + s * 4, -24); x.stroke(); }
+    x.strokeStyle = '#6e4106'; x.lineWidth = 7.5; x.beginPath(); x.ellipse(0, -50, 28, 5, 0, 0, Math.PI); x.stroke();
+    x.strokeStyle = '#f2542a'; x.lineWidth = 5; x.stroke();
+  },
+  // MVP: uma estrela lapidada, com louros e estrelinhas em volta.
+  mvp(x, t) {
+    baseDoTrofeu(x, OURO, 25);
+    const ouro = metal(x, 38, OURO);
+    x.fillStyle = ouro; x.beginPath(); x.moveTo(-11, -15); x.quadraticCurveTo(-4, -22, -5, -34); x.lineTo(5, -34); x.quadraticCurveTo(4, -22, 11, -15); x.fill();
+    // Louros.
+    x.strokeStyle = '#6e4106'; x.lineWidth = 0.9;
+    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) {
+      const a = 0.35 + i * 0.3;
+      x.save(); x.translate(s * Math.sin(a) * 37, -58 + Math.cos(a) * 37); x.rotate(-s * (a - 0.55)); x.scale(s, 1);
+      x.fillStyle = ouro; x.beginPath(); x.moveTo(0, 5); x.quadraticCurveTo(8, 0, 2, -9); x.quadraticCurveTo(-6, -2, 0, 5); x.fill(); x.stroke(); x.restore();
+    }
+    // Cada ponta tem um lado claro e um escuro.
+    const ponta = (k, r) => [Math.sin(k * Math.PI / 5) * r, -60 - Math.cos(k * Math.PI / 5) * r];
+    for (let k = 0; k < 10; k++) {
+      x.fillStyle = k % 2 ? '#c8820f' : '#ffe48a';
+      x.beginPath(); x.moveTo(0, -60); x.lineTo(...ponta(k, k % 2 ? 15.5 : 35)); x.lineTo(...ponta(k + 1, k % 2 ? 35 : 15.5)); x.fill();
+    }
+    x.strokeStyle = '#6e4106'; x.lineWidth = 1.6; x.lineJoin = 'round'; x.beginPath();
+    for (let k = 0; k < 10; k++) x.lineTo(...ponta(k, k % 2 ? 15.5 : 35));
+    x.closePath(); x.stroke();
+    x.fillStyle = '#1d130d'; x.beginPath(); x.roundRect(-17, -67, 34, 15, 4); x.fill();
+    x.fillStyle = '#ffe48a'; x.font = '800 14px "Barlow Condensed", "Arial Narrow", Arial, sans-serif'; x.textAlign = 'center'; x.fillText('MVP', 0, -54.6);
+    x.fillStyle = '#fff';
+    for (let k = 0; k < 5; k++) { const a = t / 1500 + k * Math.PI * 0.4; faisca(x, Math.sin(a) * 45, -58 + Math.cos(a) * 15, 3.4 + 2 * Math.sin(t / 200 + k * 2)); }
+  },
+};
 // A taça do campeão: bola de ouro sobre um cálice trançado. Base em (0, 0), 150 de altura.
 function tacaCampea(x) {
   const ouro = x.createLinearGradient(-42, 0, 42, 0);
@@ -2685,17 +2809,17 @@ function cerimonia(agora) {
   const px = mistura(60, 300, u);
   const depois = Math.max(0, t - ENTREGA);
   const pulo = PARADO.matches ? 0 : u < 1 ? 0 : c.entregue ? Math.abs(Math.sin(depois / 260)) * 15 * Math.exp(-depois / 1500) : 0;
-  const A = 224, L = A * 2 / 3, chao = 316;
+  const A = 212, L = A * 2 / 3, chao = 316;
   x.fillStyle = 'rgb(29 19 13 / .35)';
   x.beginPath(); x.ellipse(px, chao, 36 - pulo * 0.6, 8, 0, 0, 7); x.fill();
   // O troféu para na altura das seguram, logo acima da cabeça.
-  const alto = chao - A * 0.955 + 6;
+  const alto = chao - A * 0.925 + 2;
   const ty = c.entregue ? alto - pulo : mistura(-10, alto - 26, trecho(t, 500, ENTREGA) ** 0.7);
   if (c.entregue) {
     x.save();
     x.translate(300, ty - 40);
     x.rotate(depois / 2600);
-    x.fillStyle = 'rgb(255 226 138 / .3)';
+    x.fillStyle = `rgb(${PREMIOS[c.i][5]} / .34)`;
     for (let k = 0; k < 10; k++) { x.rotate(Math.PI / 5); x.beginPath(); x.moveTo(0, 0); x.lineTo(-13, -150); x.lineTo(13, -150); x.fill(); }
     x.restore();
   }
@@ -2706,7 +2830,8 @@ function cerimonia(agora) {
     const ossos = u < 1 ? corre : misturar(corre, OSSOS[t > (CHEGADA + ENTREGA) / 2 ? 'bracos' : 'parado'], suave(trecho(t, CHEGADA, CHEGADA + 220)));
     desenharOssos(x, c.poses.pecas, ossos, { x: px, y: chao, escala: A * 109 / 480, dir: 1 });
   }
-  x.save(); x.translate(300, ty); if (c.mvp) x.scale(1.12, 1.12); trofeu(x, c.mvp); x.restore();
+  x.save(); x.translate(300, ty); x.scale(1.14, 1.14);
+  TROFEUS[PREMIOS[c.i][4]](x, PARADO.matches ? 0 : t, suave(trecho(t, ENTREGA + 150, ENTREGA + 750))); x.restore();
   requestAnimationFrame(cerimonia);
 }
 
