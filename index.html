@@ -1764,7 +1764,9 @@ function desenharOssos(x, pecas, ossos, base) {
     folha = l === r.pernaPerto ? pecas.perto : pecas.longe;
     const [q, j, t] = l.pontos;
     const [cx, cy] = [t[0] - j[0], t[1] - j[1]], c = Math.hypot(cx, cy) || 1;
-    membro('perna', caminho(l.pontos, [0, .51, 1]), 1.43);
+    const pontos = caminho(l.pontos, [0, .51, 1]);
+    // Boneco pequeno, na quadra: metade dos pedaços dá o mesmo desenho e pesa bem menos no celular.
+    membro('perna', escala < 45 ? pontos.filter((_, i) => i % 2 === 0 || i === pontos.length - 1) : pontos, 1.43);
     const gira = vista === 'lado' ? Math.atan2(l.pe[1], l.pe[0]) + .06 : Math.max(-.5, Math.min(.3, l.pe[1] * .4));
     peca(vista === 'lado' ? 'tenis' : 'tenisF', [t[0] + cx / c * .06, t[1] + cy / c * .06], Math.sin(gira), -Math.cos(gira), 1, 1, null, Math.sqrt(largo));
     const d = Math.hypot(j[0] - q[0], j[1] - q[1]) || .01;
@@ -1784,7 +1786,7 @@ function desenharOssos(x, pecas, ossos, base) {
     x.save();
     x.translate(base.x + dir * px * escala, chao - py * escala);
     x.transform(-dy * k * dir * largo, -dx * k * largo, dx * k * dir, -dy * k, 0, 0);
-    const N = 18, l = fl / N;
+    const N = escala < 45 ? 9 : 18, l = fl / N;
     for (let i = 0; i < N; i++) {
       const a = i * l, q0 = a - jx, q1 = q0 + l, y0 = sobe(q0), m = (sobe(q1) - y0) / l, mais = i < N - 1 ? 3 : 0;
       x.save(); x.transform(1, m, 0, 1, 0, y0 - m * q0);
@@ -2788,6 +2790,7 @@ function tacaCampea(x) {
 function cerimonia(agora) {
   const c = premiacao;
   if (!c) return;
+  if (agora - c.antes < ritmo()) return requestAnimationFrame(cerimonia);
   const passo = Math.min(60, agora - (c.antes || agora));
   c.antes = agora;
   // O relógio só anda quando o boneco já carregou (ou depois de 3 segundos).
@@ -2950,6 +2953,10 @@ pintarSom();
 const quadra = { chave: null, placar: {}, bonecos: [], cena: null, rastro: [], lances: [] };
 const PARADO = matchMedia('(prefers-reduced-motion: reduce)');
 const LARGA = matchMedia('(min-width: 860px)');
+// Economia: o celular desenha 30 vezes por segundo (60 nos lances de craque), para não esquentar.
+// No computador, no máximo uns 60, mesmo em tela mais rápida.
+const TOQUE = matchMedia('(pointer: coarse)');
+const ritmo = (cheio) => (TOQUE.matches && !cheio ? 30 : 13);
 const ARO_Y = 120;
 // Distância até a cesta e altura na tela de cada posição no ataque.
 // Distância da cesta e altura na quadra, para cada formação.
@@ -3569,7 +3576,8 @@ function moverQuadra(agora, dt) {
   pintarTelao(cena, t, agora);
   if (filme) return;
   const x = $('gente').getContext('2d');
-  x.setTransform(3, 0, 0, 3, 0, -156);
+  const nitido = x.canvas.width / 600;
+  x.setTransform(nitido, 0, 0, nitido, 0, -52 * nitido);
   x.clearRect(0, 52, 600, 278);
   x.imageSmoothingQuality = 'high';
   // Na hora de cobrar, a câmera vai para trás do jogador.
@@ -4232,10 +4240,19 @@ function pintarJogada(x, c, tempo, L, A, agora) {
 }
 const mistura2 = (a, b, u) => [mistura(a[0], b[0], u), mistura(a[1], b[1], u)];
 
-let ultimoQuadro = 0;
+let ultimoQuadro = 0, quadraNaTela = true;
+new IntersectionObserver((v) => { quadraNaTela = v.at(-1).isIntersecting; }).observe($('arena'));
+// A quadra é desenhada só do tamanho em que aparece.
+new ResizeObserver(() => {
+  const c = $('gente'), l = Math.min(1800, Math.round(c.clientWidth * Math.min(2, devicePixelRatio || 1)));
+  if (!c.clientWidth || PARADO.matches || Math.abs(c.width - l) < 12) return;
+  c.width = l; c.height = Math.round(l * 278 / 600);
+}).observe($('gente'));
 function animarQuadra(agora) {
-  const fase = estado?.partida?.fase;
-  if (quadra.chave && !PARADO.matches && (fase === 'jogo' || fase === 'intervalo')) moverQuadra(agora, Math.min(60, agora - ultimoQuadro));
+  const fase = estado?.partida?.fase, jogando = fase === 'jogo' || fase === 'intervalo';
+  // Fora da tela, só o bastante para o placar andar.
+  if (agora - ultimoQuadro < (jogando && !quadraNaTela ? 240 : ritmo(!$('cinema').hidden))) return requestAnimationFrame(animarQuadra);
+  if (quadra.chave && !PARADO.matches && jogando) moverQuadra(agora, Math.min(60, agora - ultimoQuadro));
   else if ((fase === 'leilao' || fase === 'vendido') && (!PARADO.matches || agora - (vitrine.pintou || 0) > 250)) { vitrine.pintou = agora; moverVitrine(agora); }
   else if (fase === 'trocas' && (!PARADO.matches || agora - (vitrine.pintou || 0) > 250)) {
     vitrine.pintou = agora;
@@ -4297,7 +4314,10 @@ function recadoOnline() {
       : 'A partida começa quando todos estiverem prontos.';
   if ($('recado-online').textContent !== texto) $('recado-online').textContent = texto;
 }
-function animar() {
+let ultimoRelogio = 0;
+function animar(agora) {
+  if (agora - ultimoRelogio < (TOQUE.matches ? 60 : 13)) return requestAnimationFrame(animar);
+  ultimoRelogio = agora;
   const p = estado && estado.partida;
   if (estado?.publica && !p) recadoOnline();
   if (p && p.fase !== 'fim') {
