@@ -2236,7 +2236,7 @@ function avisarEmpate(p, jogo) {
     $('anuncio').style.setProperty('--dura', `${2 / p.velocidade}s`);
     $('anuncio').innerHTML = '<div style="padding-left:14px"><span><b>EMPATE!</b><strong>Decisão nos lances livres</strong></span></div>';
     tocar('apito');
-  }, (jogo.jogada?.lento ? 3000 : 1100) / p.velocidade);
+  }, (jogo.jogada?.perdeu ? 100 : jogo.jogada?.lento ? 3000 : 1100) / p.velocidade);
 }
 function marcarCobrancas(jogada, quantas) {
   document.querySelectorAll('#anuncio .cobrancas i').forEach((i, n) => { if (n < quantas) i.className = jogada.livres[jogada.disputa ? 1 : n] ? 'fez' : 'errou'; });
@@ -2677,9 +2677,9 @@ function prepararQuadra(p, jogo) {
     if (quadra.cena?.depois) mudarPlacar(quadra.cena.depois);
     quadra.n = jogo.jogada.n;
     const { craque } = jogo.jogada, decide = jogo.jogada.decide || jogo.jogada.perdeu, especial = (craque || decide) && p.velocidade <= 2;
-    if (jogo.jogada.lento && !quadra.apertou && !decide) {
+    if (jogo.jogada.lento && !quadra.apertou && !decide && quadra.placar.pa === quadra.placar.pb) {
       quadra.apertou = true;
-      $('apertado').innerHTML = `<div><b>CLUTCH TIME!</b><span>Jogo apertado: ${quadra.placar.pa} x ${quadra.placar.pb}</span></div>`;
+      $('apertado').innerHTML = `<div><b>CLUTCH TIME!</b><span>Tudo igual: ${quadra.placar.pa} x ${quadra.placar.pb}</span></div>`;
       tocar('sirene');
     }
     quadra.cena = montarCena(jogo.jogada, agora, ((craque || decide) && !especial ? 1400 : jogo.jogada.dura || 1400) / p.velocidade);
@@ -3303,20 +3303,19 @@ function pintarCraque(c, u, agora) {
 }
 
 // ---- A bola do jogo ----
-// A última bola de um jogo apertado: a cesta de quem ganhou, ou a chance que o outro time perdeu.
+// A última bola de um jogo empatado: a cesta da vitória, ou a chance perdida que leva ao desempate.
 // O começo é igual nos dois casos, para ninguém saber antes se vai cair.
 function prepararFinal(cena) {
   const { jogada, autor, marca, toco } = cena, errou = !!jogada.perdeu;
   if (!marca || !autor) return;
   const final = cena.depois, casa = autor.dir > 0, outro = toco || marca;
-  // Se a bola não cai, quem festeja é o outro time, com quem deu o toco ou pegou o rebote.
-  const heroi = !errou ? autor : toco || (cena.rebote && cena.rebote.id !== autor.id ? cena.rebote : marca);
-  const c = { nome: autor.nome, heroi: heroi.nome, nivel: 'final', veste: autor.veste, festa: heroi.veste, errou: errou && !toco, perdeu: errou, dir: toco ? -1 : 1, feitos: {},
+  const heroi = toco || autor; // se a bola não cai, só quem deu o toco aparece no fim
+  const c = { nome: autor.nome, heroi: heroi.nome, nivel: 'final', veste: autor.veste, festa: heroi.veste, errou: errou && !toco, toco: !!toco, perdeu: errou, dir: toco ? -1 : 1, feitos: {},
     antes: `${final.pa - (casa ? jogada.pontos : 0)} x ${final.pb - (casa ? 0 : jogada.pontos)}`, placar: `${final.pa} x ${final.pb}`,
-    titulo: errou ? (toco ? 'TOCO SALVADOR!' : 'SEGUROU A VITÓRIA!') : jogada.vitoria ? 'CESTA DA VITÓRIA!' : 'MATOU O JOGO!',
+    titulo: toco ? 'TOCO SALVADOR!' : errou ? 'TUDO IGUAL!' : 'CESTA DA VITÓRIA!', segue: jogada.perdeu === 'livres' ? 'DECISÃO NOS LANCES LIVRES' : 'VAI PARA A PRORROGAÇÃO',
     lance: toco ? 'toco' : jogada.enterrada ? 'enterrada' : jogada.deTres ? 'tres' : 'arremesso', jeito: toco ? 'sobe' : jogada.enterrada ? 'crava' : 'estouro' };
   cena.craque = c;
-  const amigos = quadra.bonecos.filter((b) => b.id === heroi.id && b !== heroi).slice(0, 4);
+  const amigos = errou ? [] : quadra.bonecos.filter((b) => b.id === heroi.id && b !== heroi).slice(0, 4);
   const arremessa = montarPecas(autor.nome, autor.veste, false, 'lado', 1), defende = montarPecas(outro.nome, outro.veste, true, 'lado', 1);
   Promise.all([toco ? defende : arremessa, toco ? arremessa : defende, montarPecas(autor.nome, autor.veste, false, 'frente', 1), montarPecas(heroi.nome, heroi.veste, false, 'frente', 1, true),
     ...amigos.map((b) => montarPecas(b.nome, b.veste, false, 'frente', 0.5, true))]).then(([lado, rival, serio, frente, ...time]) => {
@@ -3371,6 +3370,16 @@ function pintarFinal(x, c, u, L, A, agora) {
     desenharOssos(x, c.serio, ossos, { x: px, y: A * 0.56 + 96 * 3.05, escala: 96 + q * 8, dir: 1 });
     letreiro(x, 'NÃO CAIU!', L * 0.72, A * 0.5, 62, '#fff', L * 0.48);
     letreiro(x, c.nome, L * 0.72, A * 0.68, 30, '#b9cbdc', L * 0.48);
+  } else if (c.perdeu) {
+    // Ninguém ganhou ainda: o placar empatado e o que vem agora.
+    som('apito', FESTA);
+    const q = trecho(u, FESTA, 1), luz = x.createRadialGradient(L / 2, A * 0.45, 10, L / 2, A * 0.45, L * 0.7), lado = c.toco ? L * 0.66 : L / 2, vao = c.toco ? L * 0.6 : L * 0.9;
+    luz.addColorStop(0, '#a3170a'); luz.addColorStop(1, '#1d0704');
+    x.fillStyle = luz; x.fillRect(0, 0, L, A);
+    if (c.toco) desenharOssos(x, c.frente, misturar(OSSOS.vibra, OSSOS.bracos, (1 + Math.sin(agora / 240)) / 2), { x: L * 0.19, y: A * 1.2 - Math.abs(Math.sin(agora / 190)) * 12, escala: 66, dir: 1 });
+    letreiro(x, c.titulo, lado, A * 0.3, 46 * (1 + (1 - suave(Math.min(1, q / 0.2))) * 0.8), '#ffd257', vao);
+    letreiro(x, c.placar, lado, A * 0.6, 76, '#fff', vao);
+    letreiro(x, c.segue, lado, A * 0.82, 34, '#fff', vao);
   } else {
     // A arena explode.
     som('explosao', FESTA);
