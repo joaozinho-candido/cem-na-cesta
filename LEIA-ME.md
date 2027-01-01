@@ -113,6 +113,7 @@ alguém de lugar, o jogo faz a mudança sozinho.
   Os dourados têm apresentação e comemoração; com nota 85 ou mais, jogada e comemoração; os outros, só a jogada.
   Por jogo, aparecem até dois de dourados e um dos outros.
 - Na quadra, cada jogada é encenada de um jeito: bandeja, enterrada, ponte aérea, passo para trás, passe, toco, roubo e rebote.
+- Braços e mãos são modelados em 3D (`bonecos/pecas-*`), a camisa acompanha o ombro e a bola fica na palma da mão.
 - Cada boneco tem a altura e o corpo do jogador de verdade. Quem ninguém compra no leilão ou nas trocas fica triste.
 - Antes do resultado final tem a premiação: garçom, rei dos rebotes, melhor defensor, cestinha e MVP.
 - O dono muda a velocidade dos jogos: 1x, 2x ou 4x.
@@ -124,6 +125,7 @@ alguém de lugar, o jogo faz a mudança sozinho.
 | `bonecos.js` | Aparência de cada bonequinho (pele, corte e detalhes do cabelo, barba, faixa). Mudou? É preciso refazer as imagens. |
 | `medidas.js` | Altura e peso de cada jogador. Mudam só o corpo do boneco, não a força no jogo. |
 | `bonecos/` | Imagens prontas dos bonequinhos. |
+| `ferramentas/escultura/` | Refaz cabeças, cabelos, barbas, braços e mãos. O jogo não usa. |
 | `ferramentas/bonecos/` | Refaz as imagens dos bonequinhos. Os traços do rosto ficam em `tracos.js`. O jogo não usa. |
 | `campeonato.js` | Táticas, formatos e jogos depois do leilão. |
 | `craques.js` | Lance, comemoração e frase de cada jogador. |

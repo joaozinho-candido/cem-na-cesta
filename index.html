@@ -518,7 +518,7 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
 .foto-oficial { --alto: clamp(150px, 45vw, 330px); }
 .foto-oficial > div { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); max-width: 700px; margin: 0 auto; padding: calc(var(--alto) * .56) 4px 8px; }
 .capitao { position: relative; transform-origin: bottom; }
-#taca { position: absolute; z-index: 1; height: calc(var(--alto) * .5); left: 50%; bottom: calc(var(--alto) * .97); transform: translateX(calc(-50% + var(--alto) * .023)); }
+#taca { position: absolute; z-index: 1; height: calc(var(--alto) * .5); left: 50%; bottom: calc(var(--alto) * .925); transform: translateX(calc(-50% + var(--alto) * .023)); }
 .foto-oficial .boneco { transform-origin: bottom; width: 100%; height: var(--alto); object-fit: cover; }
 #premios { --palco: clamp(290px, 50vh, 480px); }
 .premio, #premios .acoes { max-width: calc(var(--palco) * 1.8); margin-inline: auto; }
@@ -1295,50 +1295,23 @@ const montados = new Map();
 const [CABECA, PESCOCO] = [0.8, 0.14];
 const porCabeca = (x, rosto, deLado) => x.drawImage(rosto, -(162 - (deLado ? 9 : 5)), -148.4, 320, 230);
 const tamanhoPronto = (nome, pose) => (pose === 'trofeu' ? 1 : Math.min(1.035, 1 + (corpoDe(nome).alto - 1) * 0.6));
-function montar(nome, veste, pose = 'drible', espelho = false, guardar = true) {
-  const chave = [nome, veste.desenho, veste.cores, veste.sigla, pose, espelho].join('|');
+function montar(nome, veste, pose = 'drible') {
+  const chave = [nome, veste.desenho, veste.cores, veste.sigla, pose].join('|');
   if (!montados.has(chave)) {
-    if (montados.size > 180) montados.clear();
-    const [corpo, cabeca, temFeliz] = BONECOS[nome] || ['0', 'sem-pintura', true];
-    const feliz = temFeliz && (pose === 'festa' || pose === 'trofeu');
-    const deLado = !['drible', 'festa', 'trofeu'].includes(pose);
-    const mascara = `corpo-${pose}-mascara${corpo.slice(1)}`;
-    montados.set(chave, Promise.all([`corpo-${pose}-${corpo}`, mascara, cabeca + (deLado ? '-lado' : feliz ? '-feliz' : '')].map(imagem)).then((imgs) => {
-      if (imgs.includes(null)) { montados.delete(chave); return null; }
-      const [base, mapa, rosto] = imgs;
-      const partes = recortar(mascara, mapa);
-      const [a, b, n] = veste.cores;
-      const detalhe = b === a ? n : b;
-      const cheio = (cor) => (y) => { y.fillStyle = cor; y.fillRect(0, 0, L_BONECO, A_BONECO); };
+    if (montados.size > 60) montados.clear();
+    montados.set(chave, montarPecas(nome, veste, false, 'frente', 1, pose !== 'drible').then((pecas) => {
+      if (!pecas) { montados.delete(chave); return null; }
       const [c, x] = tela(L_BONECO * NITIDEZ, A_BONECO * NITIDEZ);
       x.imageSmoothingQuality = 'high';
       x.scale(NITIDEZ, NITIDEZ);
-      if (espelho) { x.translate(L_BONECO, 0); x.scale(-1, 1); }
-      // Cresce a partir do chão, com menos diferença que na quadra para caber no quadro. Com o troféu, a altura não muda.
-      const { alto, largo } = corpoDe(nome), sobe = tamanhoPronto(nome, pose);
-      const cresce = (y) => { y.translate(174, 470); y.scale(sobe * (1 + (largo - 1) * 0.7), sobe); y.translate(-174, -470); };
-      x.save(); cresce(x);
-      x.drawImage(base, 0, 0);
-      const pano = juntarPanos([
-        pintarPano(partes.calcao, cheio(veste.desenho === 'lisa' ? a : b)),
-        pintarPano(partes.camisa, (y) => estampa(y, veste, espelho, deLado)),
-        pintarPano(partes.detalhe, cheio(veste.desenho === 'lisa' ? detalhe : a)),
-        pintarPano(partes.filete, cheio(n === detalhe ? a : n)),
-      ]);
-      x.globalCompositeOperation = 'multiply';
-      x.drawImage(pano, 0, 0);
-      x.globalCompositeOperation = 'destination-in';
-      x.drawImage(base, 0, 0);
-      x.restore();
-      x.globalCompositeOperation = 'source-over';
-      x.translate(174 - 12 * sobe, 148.4 - PESCOCO * 109 - (470 - 148.4) * (sobe - 1)); x.scale(CABECA, CABECA);
-      porCabeca(x, rosto, deLado);
+      // Com menos diferença de altura que na quadra, para caber no quadro. Com o troféu, a altura não muda.
+      const ossos = { trofeu: OSSOS.ergue, festa: OSSOS.foto }[pose] || driblando(OSSOS.parado, 0.25, true);
+      const maos = desenharOssos(x, { ...pecas, corpo: { ...pecas.corpo, alto: tamanhoPronto(nome, pose), braco: pose === 'trofeu' ? 1.2 : Math.min(1.04, pecas.corpo.braco) } }, ossos, { x: 174, y: 470, escala: 109, dir: 1, mao: pose === 'trofeu' ? ['plana', 'plana'] : null });
+      if (pose === 'drible') desenharBola(x, [maos.perto[0] - 8, 400], 29, 2);
       return c;
     }));
   }
-  const pronto = montados.get(chave);
-  if (!guardar) montados.delete(chave); // a quadra guarda só a versão pequena
-  return pronto;
+  return montados.get(chave);
 }
 const VESTES = [];
 function boneco(nome, veste, pose = 'drible', medalha = false) {
@@ -1395,10 +1368,12 @@ const PECAS = {
   tronco: [0, 0, 242, 400, 121, 209], troncoF: [242, 0, 317, 400, 158.4, 209],
   braco: [560, 0, 97, 330, 48.4, 44], perna: [658, 0, 106, 387, 52.8, 44], calcao: [764, 0, 158, 242, 79.2, 57.2],
   quadril: [764, 244, 185, 132, 92.4, 66], quadrilF: [950, 244, 185, 132, 92.4, 66],
-  aberta: [1036, 0, 110, 110, 55, 13.2],
+  aberta: [1036, 0, 110, 110, 55, 13.2], solta: [924, 0, 110, 110, 55, 13.2], plana: [400, 408, 110, 110, 55, 13.2], dedo: [520, 408, 110, 110, 55, 13.2], concha: [640, 408, 110, 110, 55, 13.2],
   tenis: [924, 120, 202, 123, 70.4, 70.4], tenisF: [0, 404, 158, 123, 70.4, 70.4],
 };
 const [L_FOLHA, A_FOLHA, POR_PONTO, CHAO_DO_CORPO] = [1160, 532, 220, -0.49];
+const [OMBRO_NA_FOLHA, COTOVELO_NA_FOLHA, PULSO_NA_FOLHA] = [72, 189, 292]; // linhas da folha onde ficam as juntas do braço
+const TAMANHO_DA_MAO = 1.16, PONTA_DO_DEDO = [18, 82], MEIO_DA_PALMA = [9, 46]; // a partir do pulso
 const VIRADA = { lado: 0.88, frente: 0.3, costas: 2.62 }; // quanto o corpo está virado
 
 // O que alguns jogadores usavam em quadra: [peça, lado do corpo (D, E ou os dois), cor]. 'time' é a cor do uniforme.
@@ -1447,7 +1422,7 @@ function montarPecas(nome, veste, espelho = false, vista = 'lado', tamanho = 0.5
   const [corpo, cabeca, temFeliz] = BONECOS[nome] || ['0', 'sem-pintura', true];
   const costas = vista === 'costas', folha = costas ? 'costas' : 'pecas';
   const mascara = `${folha}-mascara${corpo.slice(1)}`;
-  return Promise.all([`${folha}-${corpo}`, mascara, cabeca + (vista === 'frente' ? (humor === 'triste' ? '-triste' : humor && temFeliz ? '-feliz' : '') : `-${vista}`)].map(imagem)).then((imgs) => {
+  return Promise.all([`${folha}-${corpo}`, mascara, cabeca + (vista === 'frente' ? (humor === 'dorme' ? '-dorme' : humor === 'triste' ? '-triste' : humor && temFeliz ? '-feliz' : '') : `-${vista}`)].map(imagem)).then((imgs) => {
     if (imgs.includes(null)) return null;
     const [base, mapa, rosto] = imgs;
     const partes = recortar(mascara, mapa);
@@ -1480,23 +1455,10 @@ function montarPecas(nome, veste, espelho = false, vista = 'lado', tamanho = 0.5
     const [r, z] = tela(tamanho < 1 ? 320 : 480, tamanho < 1 ? 230 : 345);
     z.imageSmoothingQuality = 'high';
     z.drawImage(rosto, 0, 0, r.width, r.height);
-    // Um pedaço macio de cada ombro, para cobrir a emenda com o braço em qualquer pose.
-    const v = VIRADA[vista], [fx, fy, , , jx, jy] = vista === 'lado' ? PECAS.tronco : PECAS.troncoF;
-    const ombros = [-1, 1].map((lado) => {
-      const [o, w] = tela(100 * tamanho, 100 * tamanho);
-      w.scale(tamanho, tamanho);
-      const luz = w.createRadialGradient(50, 50, 20, 50, 50, 46);
-      luz.addColorStop(0, '#000'); luz.addColorStop(1, 'transparent');
-      w.fillStyle = luz; w.fillRect(0, 0, 100, 100);
-      w.globalCompositeOperation = 'source-in';
-      const px = fx + jx + (lado * .46 * Math.cos(v) - .01 * Math.sin(v)) * POR_PONTO, py = fy + jy - .37 * POR_PONTO;
-      w.drawImage(c, (px - 50) * tamanho, (py - 50) * tamanho, 100 * tamanho, 100 * tamanho, 0, 0, 100, 100);
-      return o;
-    });
     // O lado direito dele é o mais perto de quem olha, menos quando está virado para a esquerda.
     const usa = ACESSORIOS[nome] || [], doLado = (l) => { const itens = usa.filter(([, lado]) => lado.includes(l)); return itens.length ? porAcessorios(c, itens, tamanho, veste.cores) : c; };
     const [direito, esquerdo] = [doLado('D'), doLado('E')];
-    return { folha: c, perto: espelho ? esquerdo : direito, longe: espelho ? direito : esquerdo, rosto: r, vista, tamanho, ombros, corpo: corpoDe(nome) };
+    return { folha: c, perto: espelho ? esquerdo : direito, longe: espelho ? direito : esquerdo, rosto: r, vista, tamanho, corpo: corpoDe(nome) };
   });
 }
 
@@ -1511,21 +1473,21 @@ const POSES = {
   parado: { perto: [[.58, 2.08, .02], [.80, 1.62, -.02], [.72, 1.34, .38], [-.1, -.35, .9]], longe: [[.58, 2.08, .02], [.80, 1.62, -.02], [.72, 1.34, .38], [-.1, -.35, .9]], pernas: [EM_PE, EM_PE], inc: .03 },
   guarda: { perto: [[.58, 2.10, .04], [.92, 1.78, .22], [1.10, 2.02, .64], [.1, .6, .6]], longe: [[.58, 2.10, .04], [.92, 1.74, .22], [1.12, 1.80, .70], [.1, .3, .8]], pernas: [ABERTA, ABERTA], inc: .15, cab: -.10 },
   defende: { perto: [[.60, 2.20, .02], [.86, 2.48, .24], [.80, 2.98, .46], [.05, .95, .2]], longe: [[.60, 2.20, .02], [.98, 2.36, .10], [1.12, 2.88, .28], [.12, .95, .1]], pernas: [SUBINDO, SUBINDO], inc: .04, ar: 1 },
-  segura: { perto: [[.56, 2.06, .10], [.76, 1.66, .26], [.36, 1.60, .72], [-.1, .2, .9]], longe: [[.56, 2.06, .10], [.76, 1.66, .26], [.36, 1.60, .72], [-.1, .2, .9]], pernas: [EM_PE, EM_PE], inc: .06 },
-  carrega: { perto: [[.56, 2.06, .10], [.74, 1.66, .32], [.34, 1.66, .74], [-.1, .2, .9]], longe: [[.56, 2.06, .10], [.74, 1.66, .32], [.34, 1.66, .74], [-.1, .2, .9]], pernas: [FUNDA, FUNDA], inc: .20, cab: -.14 },
-  testa: { perto: [[.56, 2.22, .06], [.72, 2.30, .52], [.40, 2.78, .52], [-.05, .8, .4]], longe: [[.56, 2.22, .06], [.72, 2.30, .52], [.36, 2.84, .50], [-.05, .6, .6]], pernas: [EM_PE, EM_PE], inc: .02, cab: -.10 },
-  chuta: { perto: [[.56, 2.24, .04], [.72, 2.66, .30], [.42, 3.10, .56], [-.05, .9, .35]], longe: [[.56, 2.24, .04], [.70, 2.70, .26], [.30, 3.24, .46], [-.08, .75, .75]], pernas: [SUBINDO, SUBINDO], inc: -.03, cab: -.12, ar: 1 },
-  solta: { perto: [[.56, 2.24, .04], [.74, 2.58, .34], [.50, 2.96, .62], [-.05, .7, .6]], longe: [[.56, 2.24, .04], [.70, 2.70, .28], [.30, 3.20, .50], [-.05, -.45, .9]], pernas: [EM_PE, EM_PE], inc: -.02, cab: -.10 },
-  bandeja: { perto: [[.54, 2.28, .06], [.62, 2.76, .34], [.42, 3.24, .62], [-.05, .9, .4]], longe: [[.56, 2.10, .06], [.72, 1.74, .40], [.50, 2.06, .74], [-.1, .7, .5]], pernas: [[[.22, .48, -.12], [.24, .02, -.56], [.04, -.8, .4]], [[.22, .95, .62], [.22, .28, .58], [0, -.15, 1]]], inc: .06, cab: -.16, ar: 1 },
+  segura: { perto: [[.56, 2.06, .10], [.74, 1.66, .20], [.34, 1.62, .58], [0, .85, .15]], longe: [[.56, 2.06, .10], [.74, 1.66, .20], [.06, 1.68, .62], [0, .9, .25]], bola: 1, pernas: [EM_PE, EM_PE], inc: .06 },
+  carrega: { perto: [[.56, 2.06, .10], [.74, 1.66, .20], [.34, 1.74, .58], [0, .9, -.1]], longe: [[.56, 2.06, .10], [.74, 1.66, .20], [.06, 1.78, .62], [0, .95, .15]], bola: 1, pernas: [FUNDA, FUNDA], inc: .20, cab: -.14 },
+  mira: { perto: [[.56, 2.20, .06], [.50, 2.34, .56], [.16, 2.72, .74], [0, .75, -.5]], longe: [[.56, 2.20, .06], [.62, 2.36, .50], [.10, 2.66, .74], [0, .95, .15]], bola: 1, pernas: [EM_PE, EM_PE], inc: .02, cab: -.10 },
+  chuta: { perto: [[.56, 2.24, .04], [.36, 2.62, .44], [.08, 2.98, .78], [0, .9, .4]], longe: [[.56, 2.24, .04], [.56, 2.54, .46], [.14, 2.82, .74], [0, 1, .15]], bola: 1, pernas: [SUBINDO, SUBINDO], inc: -.03, cab: -.12, ar: 1 },
+  solta: { perto: [[.56, 2.24, .04], [.36, 2.64, .42], [.08, 3.02, .76], [0, -.35, .95]], longe: [[.56, 2.24, .04], [.62, 2.46, .48], [.30, 2.74, .78], [0, 1, .15]], bola: 1, pernas: [EM_PE, EM_PE], inc: -.02, cab: -.10 },
+  bandeja: { perto: [[.54, 2.28, .06], [.62, 2.76, .34], [.42, 3.24, .62], [-.05, .9, .4]], longe: [[.56, 2.10, .06], [.72, 1.74, .40], [.50, 2.06, .74], [-.1, .7, .5]], bola: 1, pernas: [[[.22, .48, -.12], [.24, .02, -.56], [.04, -.8, .4]], [[.22, .95, .62], [.22, .28, .58], [0, -.15, 1]]], inc: .06, cab: -.16, ar: 1 },
   arma: { perto: [[.52, 2.32, .02], [.74, 2.80, -.10], [.56, 3.22, -.36], [0, .6, -.6]], longe: [[.58, 2.16, 0], [.92, 2.10, .30], [.98, 2.50, .58], [.2, .8, .4]], pernas: [[[.32, .72, .44], [.30, .10, .04], [.05, -.8, .5]], [[.36, .62, .08], [.36, .22, -.52], [.05, -.8, -.1]]], inc: -.10, cab: -.10, ar: 1 },
   enterra: { perto: [[.52, 2.32, .02], [.66, 2.86, .16], [.50, 3.36, .44], [0, .5, .9]], longe: [[.58, 2.16, 0], [.98, 1.98, .10], [1.28, 2.22, .30], [.5, .6, .3]], pernas: [[[.32, .72, .44], [.30, .14, .04], [.05, -.8, .5]], [[.36, .62, .08], [.36, .22, -.52], [.05, -.8, -.1]]], inc: .08, ar: 1 },
   cravou: { perto: [[.54, 2.30, .08], [.66, 2.70, .42], [.46, 2.62, .92], [0, -.7, .6]], longe: [[.58, 2.16, 0], [.98, 1.90, .06], [1.20, 1.98, .46], [.5, .2, .6]], pernas: [[[.32, .80, .58], [.30, .12, .36], [.05, -.6, .7]], [[.36, .76, .46], [.36, .10, .14], [.05, -.7, .5]]], inc: .16, ar: 1 },
-  passa: { perto: [[.54, 2.12, .10], [.62, 1.94, .56], [.30, 2.02, 1.02], [-.05, .1, 1]], longe: [[.54, 2.12, .10], [.62, 1.94, .56], [.30, 2.02, 1.02], [-.05, .1, 1]], pernas: [[[.28, .54, .42], [.30, -.14, .40], [.1, -.04, 1]], [[.28, .50, -.08], [.34, -.06, -.50], [.1, -.5, 1]]], inc: .12 },
+  passa: { perto: [[.54, 2.12, .10], [.62, 1.94, .56], [.30, 2.02, 1.02], [-.05, .1, 1]], longe: [[.54, 2.12, .10], [.62, 1.94, .56], [.30, 2.02, 1.02], [-.05, .1, 1]], bola: 1, pernas: [[[.28, .54, .42], [.30, -.14, .40], [.1, -.04, 1]], [[.28, .50, -.08], [.34, -.06, -.50], [.1, -.5, 1]]], inc: .12 },
   toco: { perto: [[.54, 2.32, .06], [.60, 2.86, .24], [.46, 3.36, .48], [0, .85, .5]], longe: [[.58, 2.14, -.02], [.94, 1.82, -.04], [1.14, 1.52, .20], [.3, -.4, .7]], pernas: [[[.28, .48, .20], [.30, -.06, -.14], [.1, -.75, .8]], [[.32, .56, .02], [.36, .10, -.44], [.1, -.85, .4]]], inc: .05, cab: -.14, ar: 1 },
-  pega: { perto: [[.54, 2.30, .06], [.70, 2.76, .24], [.34, 3.20, .44], [-.1, .9, .3]], longe: [[.54, 2.30, .06], [.70, 2.76, .24], [.34, 3.20, .44], [-.1, .9, .3]], pernas: [SUBINDO, [[.32, .56, .02], [.36, .10, -.44], [.1, -.85, .4]]], cab: -.18, ar: 1 },
+  pega: { perto: [[.54, 2.30, .06], [.70, 2.76, .24], [.34, 3.20, .44], [-.1, .9, .3]], longe: [[.54, 2.30, .06], [.70, 2.76, .24], [.34, 3.20, .44], [-.1, .9, .3]], bola: 1, pernas: [SUBINDO, [[.32, .56, .02], [.36, .10, -.44], [.1, -.85, .4]]], cab: -.18, ar: 1 },
   vibra: { perto: [[.57, 2.22, .02], [.94, 2.40, .06], [.90, 2.90, .18], [-.05, .9, .1]], longe: [[.57, 2.12, 0], [.94, 1.80, .10], [.74, 2.12, .44], [-.1, .9, .2]], pernas: [ABERTA, ABERTA], inc: -.05, cab: -.12 },
   vibra2: { perto: [[.57, 2.12, .02], [.98, 1.82, .02], [1.12, 2.30, .12], [-.1, .9, .2]], longe: [[.57, 2.22, 0], [.94, 2.40, .06], [.90, 2.90, .18], [-.05, .9, .1]], pernas: [EM_PE, EM_PE], inc: .05, cab: .02 },
-  bracos: { perto: [[.57, 2.24, .02], [.80, 2.60, .10], [.70, 3.08, .16], [-.02, .9, .15]], longe: [[.57, 2.24, .02], [.80, 2.60, .10], [.70, 3.08, .16], [-.02, .9, .15]], pernas: [EM_PE, EM_PE], inc: -.04, cab: -.12 },
+  bracos: { perto: [[.57, 2.24, .02], [.93, 2.60, .10], [1.14, 3.06, .16], [.2, .9, .15]], longe: [[.57, 2.24, .02], [.90, 2.63, .10], [1.05, 3.12, .16], [.14, .9, .15]], pernas: [EM_PE, EM_PE], inc: -.04, cab: -.12 },
   tropeca: { perto: [[.58, 2.20, 0], [.96, 2.40, -.08], [1.20, 2.82, .06], [.3, .9, .1]], longe: [[.58, 2.20, 0], [.96, 2.20, -.16], [1.34, 2.42, .10], [.5, .7, .1]], pernas: [[[.24, .74, .56], [.26, .10, .84], [.05, .6, .9]], [[.24, .50, .16], [.32, -.16, -.10], [.2, -.04, 1]]], inc: -.32, cab: .16 },
   espera: { perto: [[.56, 2.06, .06], [.72, 1.66, .34], [.42, 1.22, .50], [-.1, -.8, .4]], longe: [[.56, 2.06, .06], [.72, 1.66, .34], [.42, 1.22, .50], [-.1, -.8, .4]], pernas: [ABERTA, ABERTA], inc: .30, cab: -.24 },
   lamenta: { perto: [[.57, 2.20, .04], [.96, 2.42, .16], [.56, 2.76, .20], [-.6, .4, 0]], longe: [[.57, 2.20, .04], [.96, 2.42, .16], [.56, 2.76, .20], [-.6, .4, 0]], pernas: [EM_PE, EM_PE], inc: -.08, cab: .12 },
@@ -1536,7 +1498,11 @@ const POSES = {
 // Comemorações dos dourados: o corpo é sempre o mesmo, só mudam os braços.
 const ABERTO = [[.57, 2.18, .02], [.98, 1.94, .02]];
 for (const [nome, perto, longe, resto] of [
-  ['dormir', [[.56, 2.14, .08], [.88, 2.18, .46], [.50, 2.52, .58], [-.5, .8, 0]], [[.56, 2.14, .10], [.24, 2.06, .52], [-.24, 2.28, .62], [-.6, .8, 0]], { inc: .04, cab: .12 }],
+  // Levantando a taça acima da cabeça.
+  ['ergue', [[.54, 2.34, .04], [.74, 2.86, .06], [.50, 3.40, .10], [-.12, 1, 0]], [[.54, 2.34, .04], [.74, 2.86, .06], [.50, 3.40, .10], [-.12, 1, 0]], { inc: 0, cab: -.03 }],
+  ['foto', [[.56, 2.26, .02], [.78, 2.62, .06], [.66, 3.10, .16], [-.05, 1, .1]], [[.56, 2.16, 0], [.62, 1.78, .24], [.44, 2.18, .54], [-.05, 1, .2]], { inc: -.02, cab: -.06 }],
+  // As duas mãos juntas, com o rosto deitado nelas.
+  ['dormir', [[.57, 2.16, .08], [1.00, 2.02, .20], [.68, 2.42, .34], [-.28, 1, 0]], [[.56, 2.14, .10], [.16, 1.84, .24], [-.46, 2.20, .34], [-.22, 1, 0]], { inc: -.04, cab: -.40 }],
   ['forte', [[.57, 2.20, 0], [1.04, 2.22, .06], [.90, 2.70, .14], [-.4, .8, .1]], null, { inc: -.05, cab: -.06 }],
   ['empurra', [[.57, 2.12, .04], [.96, 1.86, .24], [.92, 1.48, .58], [0, -.3, 1]], null, { inc: .10, cab: -.02 }],
   ['ombros', [[.58, 2.28, .02], [.84, 1.84, .10], [1.24, 1.98, .42], [.8, .3, .4]], null, { inc: -.03, cab: -.04 }],
@@ -1569,8 +1535,8 @@ POSES.moinho = { ...POSES.arma, perto: [[.56, 2.12, -.04], [.84, 1.80, -.34], [.
 POSES.gancho = { ...POSES.bandeja, perto: [[.54, 2.32, .02], [.66, 2.84, .06], [.44, 3.34, .22], [-.05, .9, .3]], longe: [[.58, 2.14, .04], [.92, 1.90, .34], [.84, 2.22, .70], [-.1, .7, .4]], inc: -.06 };
 // Gestos: quais poses, e em que ponto do gesto (0 a 1) cada uma acontece.
 const GESTOS = {
-  chuta: [[0, 'carrega'], [0.16, 'testa'], [0.32, 'chuta'], [0.7, 'solta'], [1, 'parado']],
-  livre: [[0, 'segura'], [0.3, 'carrega'], [0.62, 'testa'], [0.82, 'solta'], [1, 'solta']],
+  chuta: [[0, 'carrega'], [0.16, 'mira'], [0.32, 'chuta'], [0.44, 'solta'], [0.8, 'solta'], [1, 'parado']],
+  livre: [[0, 'segura'], [0.3, 'carrega'], [0.62, 'mira'], [0.82, 'solta'], [1, 'solta']],
   bandeja: [[0, 'segura'], [0.3, 'bandeja'], [0.72, 'bandeja'], [1, 'parado']],
   enterra: [[0, 'segura'], [0.3, 'arma'], [0.6, 'enterra'], [0.78, 'cravou'], [0.9, 'cravou'], [1, 'parado']],
   moinho: [[0, 'segura'], [0.28, 'moinho'], [0.44, 'arma'], [0.6, 'enterra'], [0.78, 'cravou'], [0.9, 'cravou'], [1, 'parado']],
@@ -1583,9 +1549,21 @@ const GESTOS = {
 };
 // O estado do esqueleto cabe numa lista de números, para poder misturar duas poses.
 // 0-11 braço de perto, 12-23 braço de longe, 24-32 e 33-41 pernas, 42 tronco, 43 cabeça, 44 no ar.
-const listar = (p) => [...p.perto.flat(), ...p.longe.flat(), ...p.pernas.flat(2), p.inc || 0, p.cab || 0, p.ar || 0];
+const listar = (p) => [...p.perto.flat(), ...p.longe.flat(), ...p.pernas.flat(2), p.inc || 0, p.cab || 0, p.ar || 0, p.bola || 0];
 const OSSOS = Object.fromEntries(Object.entries(POSES).map(([k, p]) => [k, listar(p)]));
-const misturar = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u);
+// Os braços giram em volta das juntas: a direção de cada osso muda por igual do começo ao fim.
+function misturar(a, b, u) {
+  const s = a.map((v, i) => v + (b[i] - v) * u);
+  if (u > 0 && u < 1 && a.length > 42) for (const i of [0, 3, 12, 15]) {
+    const osso = (p) => { const v = [0, 1, 2].map((k) => p[i + 3 + k] - p[i + k]), t = Math.hypot(...v) || 1; return [v.map((n) => n / t), t]; };
+    const [va, ta] = osso(a), [vb, tb] = osso(b), t = ta + (tb - ta) * u;
+    const w = i % 12 ? u ** 1.35 : 1 - (1 - u) ** 1.2; // o braço sai antes e o antebraço vem atrás
+    const giro = Math.acos(Math.max(-1, Math.min(1, va[0] * vb[0] + va[1] * vb[1] + va[2] * vb[2]))), q = Math.sin(giro);
+    const [ka, kb] = q < .05 ? [1 - w, w] : [Math.sin((1 - w) * giro) / q, Math.sin(w * giro) / q];
+    for (let k = 0; k < 3; k++) s[i + 3 + k] = s[i + k] + (va[k] * ka + vb[k] * kb) * t;
+  }
+  return s;
+}
 const suave = (u) => u * u * (3 - 2 * u);
 function doGesto(nome, u) {
   const g = GESTOS[nome];
@@ -1647,7 +1625,11 @@ function esticar(s, de, ate, tamanho) {
 // Passa das juntas para a tela: devolve cada ponto já com o tronco inclinado, em pontos do corpo.
 function resolver(entrada, vista, corpo = CORPO_COMUM) {
   const s = entrada.slice();
-  for (const b of [0, 12]) { esticar(s, b, b + 3, .52 * corpo.braco); esticar(s, b + 3, b + 6, .52 * corpo.braco); }
+  for (const b of [0, 12]) {
+    // No arremesso o braço se estica todo, para a bola sair por cima da cabeça.
+    const alcance = .52 * corpo.braco * (1 + .16 * (s[45] || 0) * Math.max(0, Math.min(1, (s[b + 7] - s[b + 1]) * 1.6)));
+    esticar(s, b, b + 3, alcance); esticar(s, b + 3, b + 6, alcance);
+  }
   const quadril = [.17, 1.17, .01];
   for (const p of [24, 33]) {
     const v = [0, 1, 2].map((i) => s[p + i] - quadril[i]), k = COXA / Math.hypot(...v);
@@ -1660,13 +1642,19 @@ function resolver(entrada, vista, corpo = CORPO_COMUM) {
   const [ci, si] = [Math.cos(s[42]), Math.sin(s[42])];
   const dobra = ([x, y]) => [x * ci + (y - 1.15) * si, 1.15 - x * si + (y - 1.15) * ci];
   const rumo = ([x, y]) => [x * ci + y * si, -x * si + y * ci];
-  const braco = (b, lado) => ({ pontos: [dobra([lado * .46 * corpo.largo * c - .01 * t, 2.17]), dobra(ver(b, lado, .46)), dobra(ver(b + 3, lado, .46)), dobra(ver(b + 6, lado, .46))], mao: rumo(ver(b + 9, lado)) });
+  // O ombro é um ponto preso ao tronco, que só sobe um pouco com o braço erguido. Cotovelo e mão acompanham.
+  const braco = (b, lado) => {
+    const erguido = Math.max(0, (s[b + 4] - s[b + 1]) / .52 + .25) / 1.25, sobe = .15 * erguido, fora = .50 - .10 * erguido; // o ombro sobe e fecha quando o braço levanta
+    const [dx, dy] = [fora * corpo.largo - s[b] - .46 * (corpo.largo - 1), 2.14 + sobe - s[b + 1]];
+    const junta = (i) => { const [x, y] = ver(i, lado, .46); return dobra([x + lado * dx * c, y + dy]); };
+    return { sobe, pontos: [junta(b), junta(b + 3), junta(b + 6)], mao: rumo(ver(b + 9, lado)) };
+  };
   const pe = (p, lado) => ({ pontos: [[lado * .17 * corpo.largo * c + .01 * t, 1.17], ver(p, lado, .17), ver(p + 3, lado, .17)], pe: ver(p + 6, lado) });
   const r = { perto: braco(0, -1), longe: braco(12, 1), pernaPerto: pe(24, -1), pernaLonge: pe(33, 1), inc: s[42], cab: s[43], dobra };
   // No chão, o pé mais baixo encosta na quadra.
   r.desce = Math.max(0, Math.min(r.pernaPerto.pontos[2][1], r.pernaLonge.pontos[2][1]) + .26) * (1 - s[44]);
   for (const m of [r.perto, r.longe]) {
-    const [ax, ay] = m.pontos[2], [px, py] = m.pontos[3];
+    const [ax, ay] = m.pontos[1], [px, py] = m.pontos[2];
     const [dx, dy] = [m.mao[0] + (px - ax) * .5, m.mao[1] + (py - ay) * .5], d = Math.hypot(dx, dy) || 1;
     m.rumo = [dx / d, dy / d];
     m.palma = [px + m.rumo[0] * .17, py + m.rumo[1] * .17 - r.desce];
@@ -1679,7 +1667,7 @@ function caminho(p, onde) {
   const em = (q, r, u) => [q[0] + (r[0] - q[0]) * u, q[1] + (r[1] - q[1]) * u];
   // Quanto mais fechada a dobra, mais longa a curva e mais finas as fatias.
   const giro = Math.abs(Math.atan2((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]), (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])));
-  const k = .38 + .2 * Math.min(1, giro / 2), n = giro > 1 ? 18 : 10;
+  const k = .15 + .07 * Math.min(1, giro / 2), n = giro > 1.6 ? 30 : giro > 1 ? 20 : 8;
   const [i, f] = [em(a, b, 1 - k), em(b, c, k)], [ui, uf] = [ua + (ub - ua) * (1 - k), ub + (uc - ub) * k];
   const pontos = p.length > 3 ? [[...p[0], onde[0]]] : [];
   pontos.push([...a, ua], [...i, ui]);
@@ -1691,6 +1679,7 @@ function caminho(p, onde) {
 // De costas, os braços ficam na frente do corpo dele, ou seja, atrás para quem olha; base.atras desenha a bola ali.
 function desenharOssos(x, pecas, ossos, base) {
   const { rosto, vista, tamanho } = pecas;
+  const f = vista === 'lado' ? '' : 'F', costas = vista === 'costas';
   let { folha } = pecas; // braços e pernas podem usar a folha com acessórios do seu lado
   const { alto, largo } = pecas.corpo;
   const r = resolver(ossos, vista, pecas.corpo);
@@ -1708,12 +1697,12 @@ function desenharOssos(x, pecas, ossos, base) {
     x.drawImage(folha, fx * tamanho, (fy + topo) * tamanho, fl * tamanho, (fim - topo) * tamanho, -jx, topo - jy - (corte ? de : 0), fl, fim - topo);
     x.restore();
   };
-  const membro = (nome, pontos, comprimento) => {
+  const membro = (nome, pontos, comprimento, vira = 1) => {
     const total = comprimento * POR_PONTO;
     for (let i = 0; i + 1 < pontos.length; i++) {
       const [ax, ay, ua] = pontos[i], [bx, by, ub] = pontos[i + 1];
       const d = Math.hypot(bx - ax, by - ay);
-      if (d < .004) continue;
+      if (d < .0008) continue;
       const estica = d * POR_PONTO / ((ub - ua) * total);
       const [dx, dy] = [(bx - ax) / d, (by - ay) / d];
       // Um pouco a mais em cada ponta, para não abrir fresta na dobra.
@@ -1725,27 +1714,51 @@ function desenharOssos(x, pecas, ossos, base) {
       const k = escala / POR_PONTO, e = i ? estica : Math.max(estica, .6);
       x.save();
       x.translate(base.x + dir * ax * escala, chao - ay * escala);
-      x.transform(-dy * k * dir * largo, -dx * k * largo, dx * k * e * dir, -dy * k * e, 0, 0);
+      x.transform(-dy * k * dir * largo * vira, -dx * k * largo * vira, dx * k * e * dir, -dy * k * e, 0, 0);
       x.drawImage(folha, fx * tamanho, (fy + topo) * tamanho, fl * tamanho, (baixo - topo) * tamanho, -jx, topo - jy - ua * total, fl, baixo - topo);
       x.restore();
     }
   };
-  const braco = (b) => {
-    folha = b === r.perto ? pecas.perto : pecas.longe;
-    // De braço erguido, a mão vira para a frente.
-    peca('aberta', b.pontos[3], ...b.rumo, b.rumo[1] > .1 ? -1 : 1, 1, null, Math.sqrt(largo));
-    // O topo redondo do braço aponta para o cotovelo; assim ele gira dentro do ombro sem fazer ponta.
-    const [o, m, c] = b.pontos, d = Math.hypot(c[0] - m[0], c[1] - m[1]) || 1;
-    const topo = [m[0] - (c[0] - m[0]) / d * .15, m[1] - (c[1] - m[1]) / d * .15];
-    membro('braco', caminho([[(topo[0] * 3 + o[0]) / 4, (topo[1] * 3 + o[1]) / 4], m, c, b.pontos[3]], [0, .13, .565, 1]), 1.17);
-  };
-  const ombro = (b, qual) => {
-    const [px, py] = b.pontos[0], k = escala / POR_PONTO;
+  // Um osso do braço: de (ax, ay) a (bx, by) na tela, tirado das linhas de..ate da folha. antes e depois são as pontas redondas.
+  const osso = ([ax, ay], [bx, by], de, ate, antes, depois, vira) => {
+    const [fx, , fl, , jx] = PECAS.braco, k = escala / POR_PONTO;
+    const d = Math.hypot(bx - ax, by - ay) || .001, [dx, dy] = [(bx - ax) / d, (by - ay) / d];
+    const longo = d * POR_PONTO, e = longo / (ate - de);
     x.save();
-    x.translate(base.x + dir * px * escala, chao - py * escala);
-    x.scale(dir, 1); x.rotate(r.inc); x.scale(k * largo, k);
-    x.drawImage(pecas.ombros[qual], -50, -50, 100, 100);
+    x.translate(base.x + dir * ax * escala, chao - ay * escala);
+    x.transform(-dy * k * dir * largo * vira, -dx * k * largo * vira, dx * k * dir, -dy * k, 0, 0);
+    const pinta = (y0, y1, t0, t1) => x.drawImage(folha, fx * tamanho, y0 * tamanho, fl * tamanho, (y1 - y0) * tamanho, -jx, t0, fl, t1 - t0);
+    x.beginPath();
+    if (antes > 30) x.rect(-jx, -antes, fl, antes + longo + .5); // o topo do ombro já é redondo na folha
+    else { x.arc(0, 0, antes, 0, 7); x.rect(-jx, 0, fl, longo + 3); }
+    if (depois) { x.moveTo(depois, longo); x.arc(0, longo, depois, 0, 7); }
+    x.clip();
+    pinta(de - antes, de + 1, -antes, 1);
+    pinta(de, ate, 0, longo);
+    if (depois) pinta(ate - 1, ate + depois, longo - 1, longo + depois);
     x.restore();
+  };
+  let ponta = null;
+  const palmas = {};
+  const naTela = ([px, py]) => [base.x + dir * px * escala, base.y + CHAO_DO_CORPO * escala - py * escala];
+  const viraDe = (b) => (f && b === (costas ? r.perto : r.longe) ? -1 : 1);
+  const deCima = (b) => { folha = b === r.perto ? pecas.perto : pecas.longe; osso(b.pontos[0], b.pontos[1], OMBRO_NA_FOLHA, COTOVELO_NA_FOLHA, 42, 24, viraDe(b)); };
+  const braco = (b, inteiro = true) => {
+    if (inteiro) deCima(b);
+    folha = b === r.perto ? pecas.perto : pecas.longe;
+    // Braço caído: mão relaxada. Para o lado ou erguido: mão aberta. O polegar fica para cima ou para o lado da cabeça.
+    const [rx, ry] = b.rumo, segura = !f && ossos[45] > .4 && !base.mao, lado = segura ? -1 : rx - 1.5 * ry * (f && b === (costas ? r.perto : r.longe) ? -1 : 1) >= 0 ? 1 : -1;
+    const mao = base.mao?.[b === r.perto ? 0 : 1] || (segura ? 'concha' : ry > .3 ? 'aberta' : 'solta');
+    peca(mao, b.pontos[2], rx, ry, lado, TAMANHO_DA_MAO, null, TAMANHO_DA_MAO * Math.sqrt(largo));
+    // Mão em concha: onde fica o centro de uma bola encostada na palma. A palma olha para (ry, -rx).
+    if (segura) palmas[b === r.perto ? 'perto' : 'longe'] = (raio) => {
+      const k = TAMANHO_DA_MAO * escala / POR_PONTO, [px, py] = b.pontos[2], n = (MEIO_DA_PALMA[0] * Math.sqrt(largo)) * k + raio * .92, l = MEIO_DA_PALMA[1] * k;
+      return [base.x + dir * (px * escala + rx * l + ry * n), chao - py * escala - ry * l + rx * n];
+    };
+    // Ponta do indicador, onde a bola gira.
+    if (mao === 'dedo') { const [px, py] = naTela(b.pontos[2]), k = TAMANHO_DA_MAO * escala / POR_PONTO, l = PONTA_DO_DEDO[0] * lado * Math.sqrt(largo); ponta = [px + dir * (rx * PONTA_DO_DEDO[1] - ry * l) * k, chao - base.y - CHAO_DO_CORPO * escala + py - (ry * PONTA_DO_DEDO[1] + rx * l) * k]; }
+    // Dois ossos firmes: nada entorta nem estica. O ombro e o cotovelo são juntas redondas.
+    osso(b.pontos[1], b.pontos[2], COTOVELO_NA_FOLHA, PULSO_NA_FOLHA, 24, 0, viraDe(b));
   };
   const perna = (l) => {
     folha = l === r.pernaPerto ? pecas.perto : pecas.longe;
@@ -1757,17 +1770,35 @@ function desenharOssos(x, pecas, ossos, base) {
     const d = Math.hypot(j[0] - q[0], j[1] - q[1]) || .01;
     peca('calcao', q, (j[0] - q[0]) / d, (j[1] - q[1]) / d, 1, Math.max(.62, d / COXA));
   };
-  const naTela = ([px, py]) => [base.x + dir * px * escala, base.y + CHAO_DO_CORPO * escala - py * escala];
-  const f = vista === 'lado' ? '' : 'F';
   const deitado = [-Math.sin(r.inc), -Math.cos(r.inc)];
-  const costas = vista === 'costas';
   if (!f || costas) braco(r.longe);
+  else { deCima(r.longe); deCima(r.perto); } // de frente, o ombro sai de dentro da camisa
   if (costas) { braco(r.perto); base.atras?.({ perto: naTela(r.perto.palma), longe: naTela(r.longe.palma) }); }
-  peca(`tronco${f}`, r.dobra([0, 1.8]), ...deitado);
+  // A camisa acompanha os braços: do lado do braço erguido, a alça e a cava sobem junto com o ombro.
+  const camisa = () => {
+    const nome = `tronco${f}`, [fx, fy, fl, fa, jx, jy] = PECAS[nome], [dx, dy] = deitado, [px, py] = r.dobra([0, 1.8]), k = escala / POR_PONTO;
+    // Qual braço aparece na esquerda da imagem: de costas e de frente, o de perto.
+    const esq = r.perto.sobe * POR_PONTO, dirt = r.longe.sobe * POR_PONTO;
+    if (Math.max(esq, dirt) < 3) return peca(nome, [px, py], dx, dy);
+    const sobe = (q) => { const u = q / (POR_PONTO * .42), w = suave(Math.min(1, Math.max(0, (Math.abs(u) - .25) / .75))); return -(u < 0 ? esq : dirt) * w * .95; };
+    x.save();
+    x.translate(base.x + dir * px * escala, chao - py * escala);
+    x.transform(-dy * k * dir * largo, -dx * k * largo, dx * k * dir, -dy * k, 0, 0);
+    const N = 18, l = fl / N;
+    for (let i = 0; i < N; i++) {
+      const a = i * l, q0 = a - jx, q1 = q0 + l, y0 = sobe(q0), m = (sobe(q1) - y0) / l, mais = i < N - 1 ? 3 : 0;
+      x.save(); x.transform(1, m, 0, 1, 0, y0 - m * q0);
+      x.drawImage(folha, (fx + a) * tamanho, fy * tamanho, (l + mais) * tamanho, fa * tamanho, q0, -jy, l + mais, fa);
+      x.restore();
+    }
+    x.restore();
+  };
+  folha = pecas.folha;
+  camisa();
   peca(`quadril${f}`, [0, 1.13], -Math.sin(r.inc * .5), -Math.cos(r.inc * .5));
   perna(r.pernaLonge);
   perna(r.pernaPerto);
-  if (f) { if (!costas) braco(r.longe); ombro(r.longe, 1); }
+  if (f && !costas) braco(r.longe, false);
   // Cabeça: gira na altura do pescoço, um pouco menos que o tronco.
   const nuca = r.dobra([-.03, 2.5 + PESCOCO]);
   x.save();
@@ -1778,20 +1809,70 @@ function desenharOssos(x, pecas, ossos, base) {
   x.scale(k, k);
   porCabeca(x, rosto, !f);
   x.restore();
-  if (!costas) braco(r.perto);
-  ombro(r.perto, 0);
-  return { perto: naTela(r.perto.palma), longe: naTela(r.longe.palma) };
+  if (!costas) braco(r.perto, !f);
+  return { perto: naTela(r.perto.palma), longe: naTela(r.longe.palma), ponta, apoio: palmas.perto && (r.longe.palma[1] > r.perto.palma[1] + .3 ? palmas.longe : palmas.perto) };
 }
-function desenharBola(x, [bx, by], raio, giro) {
+// A bola é uma esfera de verdade: gomos e granulado são pontos em volta dela, girados e achatados na tela.
+// Os quadros do giro ficam prontos uma vez só; a luz é pintada por cima e não gira.
+const QUADROS_DA_BOLA = 32, RAIO_DA_BOLA = 64;
+let quadrosDaBola = null;
+function prepararBola() {
+  const R = RAIO_DA_BOLA, lado = R * 2 + 4, curvas = [], grao = [];
+  const linha = (ponto) => curvas.push(Array.from({ length: 73 }, (_, i) => ponto(i / 36 * Math.PI)));
+  linha((t) => [Math.cos(t), 0, Math.sin(t)]);
+  linha((t) => [0, Math.cos(t), Math.sin(t)]);
+  for (const s of [-1, 1]) linha((t) => { const a = 0.86 + 0.24 * Math.cos(2 * t); return [s * Math.cos(a), Math.sin(a) * Math.cos(t), Math.sin(a) * Math.sin(t)]; });
+  for (let i = 0; i < 620; i++) { const y = 1 - 2 * (i + 0.5) / 620, q = Math.sqrt(1 - y * y), g = i * 2.39996; grao.push([q * Math.cos(g), y, q * Math.sin(g)]); }
+  const quadros = Array.from({ length: QUADROS_DA_BOLA }, (_, n) => {
+    const [c, x] = tela(lado, lado), g = n / QUADROS_DA_BOLA * 2 * Math.PI, cg = Math.cos(g), sg = Math.sin(g), ci = Math.cos(0.3), si = Math.sin(0.3);
+    const ver = ([a, b, d]) => { const u = a * cg + d * sg, z = -a * sg + d * cg; return [u, -(b * ci - z * si), b * si + z * ci]; };
+    x.translate(lado / 2, lado / 2); x.lineCap = 'round';
+    for (const p of grao) { const [u, v, z] = ver(p); if (z < 0.05) continue; x.fillStyle = `rgb(90 32 4 / ${0.30 * z})`; x.beginPath(); x.arc(u * R, v * R, 1.5 * z, 0, 7); x.fill(); x.fillStyle = `rgb(255 196 130 / ${0.28 * z})`; x.beginPath(); x.arc(u * R - 0.8, v * R - 1.1, 1.1 * z, 0, 7); x.fill(); }
+    for (const [largura, cor] of [[7.4, 'rgb(255 170 96 / .35)'], [5.2, '#25130b']]) for (const curva of curvas) {
+      const pontos = curva.map(ver);
+      x.strokeStyle = cor;
+      for (let i = 1; i < pontos.length; i++) { const [p, q] = [pontos[i - 1], pontos[i]], z = (p[2] + q[2]) / 2; if (z < 0) continue; x.lineWidth = largura * (0.35 + 0.65 * z); x.beginPath(); x.moveTo(p[0] * R, p[1] * R); x.lineTo(q[0] * R, q[1] * R); x.stroke(); }
+    }
+    return c;
+  });
+  const [couro, a] = tela(lado, lado), [luz, b] = tela(lado, lado), m = lado / 2;
+  const cor = a.createRadialGradient(m - R * 0.3, m - R * 0.35, R * 0.1, m, m, R);
+  cor.addColorStop(0, '#f58a3c'); cor.addColorStop(0.55, '#dc6a1e'); cor.addColorStop(1, '#a8430d');
+  a.fillStyle = cor; a.beginPath(); a.arc(m, m, R, 0, 7); a.fill();
+  b.beginPath(); b.arc(m, m, R + 0.6, 0, 7); b.clip();
+  const sombra = b.createRadialGradient(m - R * 0.32, m - R * 0.4, R * 0.35, m - R * 0.05, m - R * 0.08, R * 1.1);
+  sombra.addColorStop(0, 'rgb(50 14 2 / 0)'); sombra.addColorStop(0.6, 'rgb(50 14 2 / .14)'); sombra.addColorStop(1, 'rgb(40 10 2 / .68)');
+  b.fillStyle = sombra; b.fillRect(0, 0, lado, lado);
+  const brilho = b.createRadialGradient(m - R * 0.36, m - R * 0.46, 0, m - R * 0.36, m - R * 0.46, R * 0.5);
+  brilho.addColorStop(0, 'rgb(255 246 228 / .62)'); brilho.addColorStop(0.4, 'rgb(255 236 205 / .2)'); brilho.addColorStop(1, 'rgb(255 236 205 / 0)');
+  b.fillStyle = brilho; b.fillRect(0, 0, lado, lado);
+  b.lineWidth = 2.4; b.strokeStyle = 'rgb(29 19 13 / .85)'; b.beginPath(); b.arc(m, m, R - 0.6, 0, 7); b.stroke();
+  const volta = b.createLinearGradient(0, lado * 0.72, 0, lado); // luz do chão
+  volta.addColorStop(0, 'rgb(255 190 120 / 0)'); volta.addColorStop(1, 'rgb(255 190 120 / .28)');
+  b.fillStyle = volta; b.fillRect(0, 0, lado, lado);
+  quadrosDaBola = { quadros, couro, luz };
+}
+// noDedo: gira em pé, como pião. Nos outros casos ela rola no sentido do movimento.
+function desenharBola(x, [bx, by], raio, giro, noDedo = false) {
+  if (!quadrosDaBola) prepararBola();
+  const { quadros, couro, luz } = quadrosDaBola, k = raio * (1 + 2 / RAIO_DA_BOLA), n = QUADROS_DA_BOLA;
+  const quadro = quadros[((Math.floor(giro / (2 * Math.PI) * n) % n) + n) % n];
   x.save();
-  x.translate(bx, by); x.rotate(giro); x.scale(raio / 8, raio / 8);
-  const cor = x.createRadialGradient(-3, -3, 1, 0, 0, 9);
-  cor.addColorStop(0, '#ffa04d'); cor.addColorStop(1, '#dd6412');
-  x.fillStyle = cor; x.strokeStyle = '#1d130d'; x.lineWidth = 1.2;
-  x.beginPath(); x.arc(0, 0, 8, 0, 7); x.fill(); x.stroke();
-  x.lineWidth = .9;
-  x.beginPath(); x.moveTo(-8, 0); x.lineTo(8, 0); x.moveTo(0, -8); x.lineTo(0, 8);
-  x.moveTo(-5.5, -5.5); x.quadraticCurveTo(0, 0, -5.5, 5.5); x.moveTo(5.5, -5.5); x.quadraticCurveTo(0, 0, 5.5, 5.5); x.stroke();
+  x.translate(bx, by);
+  x.drawImage(couro, -k, -k, k * 2, k * 2);
+  x.save(); x.rotate(noDedo ? Math.sin(giro / 9) * 0.07 : Math.PI / 2 + 0.35); x.drawImage(quadro, -k, -k, k * 2, k * 2); x.restore();
+  x.drawImage(luz, -k, -k, k * 2, k * 2);
+  x.restore();
+}
+// Bola girando na ponta do dedo, com riscos de velocidade em volta.
+function girarNoDedo(x, [px, py], raio, agora) {
+  const sobe = Math.sin(agora / 260) * raio * 0.02, cy = py - raio * 0.97 + sobe;
+  desenharBola(x, [px, cy], raio, agora / 105, true);
+  x.save(); x.lineCap = 'round';
+  for (const [i, [alto, largo]] of [[-0.5, 1.02], [0.02, 1.2], [0.5, 1.02]].entries()) {
+    const g = agora / 150 + i * 2.1, forca = 0.5 + 0.5 * Math.sin(g);
+    for (const s of [-1, 1]) { x.strokeStyle = `rgb(255 255 255 / ${0.25 + 0.5 * forca})`; x.lineWidth = raio * 0.06; x.beginPath(); x.ellipse(px, cy + alto * raio, largo * raio, raio * 0.3, 0, s > 0 ? -0.15 : Math.PI - 0.45, s > 0 ? 0.45 : Math.PI + 0.15); x.stroke(); }
+  }
   x.restore();
 }
 
@@ -1878,12 +1959,12 @@ function moverVitrine(agora, c = $('bonecao'), v = vitrine) {
   v.ossos = ossos;
   // O alto e o baixo aparecem, mas sem sair do quadro.
   const { corpo } = v.pecas, cabe = Math.min(1.06, 1 + (corpo.alto - 1) * 0.6) / corpo.alto, escala = 142 * cabe, alto = parado ? 0 : v.vendido && v.levou ? (agora < v.bate ? 0 : Math.abs(Math.sin((agora - v.bate) / 175)) * 22) : t > 0 && t < 620 ? Math.sin(t / 620 * Math.PI) * (entrada ? 44 : 26) : 0;
-  const base = { x: 310, y: 630 - alto, escala, dir: 1 };
+  const base = { x: 310, y: 630 - alto, escala, dir: 1, mao: jeito === 'giraBola' ? ['dedo'] : null };
   const maos = desenharOssos(x, v.pecas, ossos, base);
   if (jeito === 'dribla') desenharBola(x, [maos.perto[0] - 14, mistura(maos.perto[1] + 34, 596, q)], 37, agora / 380);
   if (cruza) { const meio = 1 - Math.abs(onda) ** 3; desenharBola(x, [mistura(maos.perto[0], maos.longe[0], (1 - onda) / 2), mistura(mistura(maos.perto[1], maos.longe[1], (1 - onda) / 2) + 34, 596, meio)], 37, agora / 200); }
   if (desanimo > 0) chorar(x, [310 + 22 * desanimo, 630 - (corpo.alto * 2.72 + 1.12) * escala], 142, agora, desanimo);
-  if (jeito === 'giraBola') desenharBola(x, [maos.perto[0], maos.perto[1] - 44], 37, agora / 90);
+  if (jeito === 'giraBola') girarNoDedo(x, maos.ponta, 37, agora);
   if (entrada && t < 250) { // antes de revelar, só o vulto
     x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#140c05'; x.fillRect(0, 0, 620, 640); x.globalCompositeOperation = 'source-over';
   } else if (entrada && t < 1750) { // chuva de ouro
@@ -3197,9 +3278,10 @@ const mistura = (a, b, t) => a + (b - a) * t;
 const trecho = (t, de, ate) => Math.min(1, Math.max(0, (t - de) / (ate - de)));
 const ALTURA = 124;
 // Onde estão as seguram de verdade neste quadro.
-const mao = (b) => (b.maos ? [b.maos.perto[0], b.maos.perto[1] + 3] : [b.x + b.dir * 14, b.y - 50 - b.alto]);
+const mao = (b) => (b.maos?.apoio ? b.maos.apoio(7) : b.maos ? [b.maos.perto[0], b.maos.perto[1] + 3] : [b.x + b.dir * 14, b.y - 50 - b.alto]);
 const noAlto = (b) => {
   if (!b.maos) return [b.x + b.dir * 12, b.y - 100 - b.alto];
+  if (b.maos.apoio) return b.maos.apoio(7);
   const { perto: p, longe: l } = b.maos;
   return Math.abs(p[1] - l[1]) < 14 ? [(p[0] + l[0]) / 2 + b.dir * 2, Math.min(p[1], l[1]) - 5] : p[1] < l[1] ? [p[0] + b.dir * 2, p[1] - 5] : [l[0] + b.dir * 2, l[1] - 5];
 };
@@ -3348,7 +3430,7 @@ function moverQuadra(agora, dt) {
   }
   // Entre uma cobrança e outra do desempate, a câmera continua atrás do jogador.
   if (cena?.jogada.disputa) t = Math.min(t, 0.985);
-  const momento = cena?.tipo === 'livre' ? COBRANCAS[1][0] + (COBRANCAS[1][1] - COBRANCAS[1][0]) * CHEGA : cena?.craque?.pronto ? cena.craque.t0 + (1 - cena.craque.t0) * PARTES[cena.craque.nivel][1] : cena?.tipo === 'roubo' ? 0.46 : cena?.toco ? 0.62 : CAI;
+  const momento = cena?.tipo === 'livre' ? COBRANCAS[1][0] + (COBRANCAS[1][1] - COBRANCAS[1][0]) * CHEGA : cena?.craque?.pronto ? cena.craque.t0 + (1 - cena.craque.t0) * partesDe(cena.craque)[1] : cena?.tipo === 'roubo' ? 0.46 : cena?.toco ? 0.62 : CAI;
   if (cena?.tipo === 'livre') {
     if (!cena.apitou && t > 0.07) { cena.apitou = true; tocar('apito'); avisarFalta(cena.jogada, cena.duracao + (cena.jogada.mira ? 9000 : 0)); if (cena.jogada.mira && cena.jogada.id === estado.voce) $('arena').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     if (!cena.primeira && t > COBRANCAS[0][0] + (COBRANCAS[0][1] - COBRANCAS[0][0]) * CHEGA) { cena.primeira = true; tocar(cena.jogada.livres[0] ? 'cesta' : 'aro'); marcarCobrancas(cena.jogada, 1); if (cena.depois) placarDaCena(cena, +!!cena.jogada.livres[0]); }
@@ -3527,10 +3609,10 @@ function prepararCraque(cena) {
   const c = { ...craque, veste: heroi.veste, dir: contra ? -1 : 1, jeito: sortearJeito(craque), palco: Math.floor(Math.random() * 3) };
   cena.craque = c;
   Promise.all([montarPecas(c.nome, c.veste, contra, 'lado', 1), montarPecas(c.nome, c.veste, false, 'frente', 1, true), montarPecas(outro.nome, outro.veste, !contra && !passe, 'lado', 1),
-    ESPELHAM.has(`${c.lance} ${c.jeito}`) ? montarPecas(c.nome, c.veste, !contra, 'lado', 1) : null]).then(([lado, frente, rival, virado]) => {
+    ESPELHAM.has(`${c.lance} ${c.jeito}`) ? montarPecas(c.nome, c.veste, !contra, 'lado', 1) : null, c.festa === 'dormir' ? montarPecas(c.nome, c.veste, false, 'frente', 1, 'dorme') : null]).then(([lado, frente, rival, virado, dorme]) => {
     const t = (performance.now() - cena.inicio) / cena.duracao;
     if (!lado || !frente || t > 0.35 || quadra.cena !== cena) return;
-    Object.assign(c, { lado, frente, rival, virado, t0: Math.max(0, t), pronto: true });
+    Object.assign(c, { lado, frente, rival, virado, dorme, t0: Math.max(0, t), pronto: true });
     tocar('apito');
   });
 }
@@ -3545,8 +3627,9 @@ function pintarCraque(c, u, agora) {
   x.imageSmoothingQuality = 'high';
   x.fillStyle = '#120b07'; x.fillRect(0, 0, L, A);
   if (c.nivel === 'final') { pintarFinal(x, c, u, L, A, agora); x.fillStyle = '#000'; x.fillRect(0, 0, L, 11); x.fillRect(0, A - 11, L, 11); return; }
-  const [ABRE, GOLPE] = PARTES[c.nivel], jogando = c.nivel === 'comum' || (u >= ABRE && u < GOLPE + 0.03);
+  const [ABRE, GOLPE] = partesDe(c), jogando = c.nivel === 'comum' || (u >= ABRE && u < GOLPE + 0.03);
   if (jogando) pintarJogada(x, c, trecho(u, ABRE, GOLPE), L, A, agora);
+  else if (c.festa === 'dormir' && u >= GOLPE) pintarSono(x, c, u, L, A, agora);
   else pintarPalco(x, c, u, L, A, agora);
   // Clarão na troca de cada parte.
   const luz = Math.max(1 - Math.abs(u - ABRE) / 0.018, c.nivel === 'comum' ? 0 : 1 - Math.abs(u - GOLPE - 0.03) / 0.022, 0);
@@ -3695,9 +3778,49 @@ function pintarFinal(x, c, u, L, A, agora) {
   if (clarao) { x.fillStyle = `rgb(255 250 235 / ${clarao * 0.9})`; x.fillRect(0, 0, L, A); }
 }
 
+const partesDe = (c) => (c.festa === 'dormir' && c.nivel === 'ouro' ? [0.13, 0.52] : PARTES[c.nivel]);
+const ESTRELAS = Array.from({ length: 46 }, (_, i) => [(i * 0.618) % 1, (i * 0.377 + (i % 5) * 0.07) % 0.8, 0.6 + (i % 4) * 0.45]);
+// Boa noite: as luzes se apagam, a lua sobe e ele encosta o rosto nas mãos e dorme.
+function pintarSono(x, c, u, L, A, agora) {
+  const [, GOLPE] = partesDe(c), q = trecho(u, GOLPE, 1), px = L * (L < 480 ? 0.27 : 0.3), apaga = suave(trecho(q, 0.1, 0.34)), deita = suave(trecho(q, 0.06, 0.3)), respira = Math.sin(agora / 620);
+  const ceu = x.createLinearGradient(0, 0, 0, A);
+  ceu.addColorStop(0, '#070b2a'); ceu.addColorStop(0.65, '#1d2a6b'); ceu.addColorStop(1, '#4a3f8f');
+  x.fillStyle = ceu; x.fillRect(0, 0, L, A);
+  for (const [i, [ex, ey, raio]] of ESTRELAS.entries()) {
+    x.globalAlpha = apaga * (0.45 + 0.55 * Math.sin(agora / 420 + i * 1.7)); x.fillStyle = '#fff';
+    x.beginPath(); x.arc(ex * L, ey * A, Math.max(0.3, raio), 0, 7); x.fill();
+  }
+  x.globalAlpha = 1;
+  // Lua crescente, com brilho.
+  const lx = L * 0.89, ly = A * (0.62 - 0.37 * suave(trecho(q, 0.08, 0.5))), brilho = x.createRadialGradient(lx, ly, 8, lx, ly, 92);
+  brilho.addColorStop(0, 'rgb(255 240 190 / .55)'); brilho.addColorStop(1, 'rgb(255 240 190 / 0)');
+  x.fillStyle = brilho; x.fillRect(lx - 92, ly - 92, 184, 184);
+  x.fillStyle = '#ffeeb0'; x.beginPath(); x.arc(lx, ly, 27, 0.5806, 4.9686); x.arc(lx + 13, ly - 5, 22, -1.8545, 1.1205, true); x.fill();
+  // Nuvens onde ele se deita.
+  const nuvem = (cx, y, t, cor) => { x.fillStyle = cor; x.beginPath(); for (const [dx, dy, g] of [[-1.5, 0.2, 0.7], [-0.7, -0.2, 0.9], [0.2, -0.35, 1], [1, 0, 0.85], [1.7, 0.3, 0.6]]) { x.moveTo(cx + dx * t + g * t, y + dy * t); x.arc(cx + dx * t, y + dy * t, g * t, 0, 7); } x.fill(); };
+  const vai = (agora / 90) % 40;
+  for (let i = -1; i < L / 110 + 1; i++) nuvem(i * 120 + vai, A - 4, 30, '#5f5aa8');
+  // Ele junta as mãos, encosta o rosto e respira fundo.
+  const ossos = misturar(OSSOS.vibra, OSSOS.dormir, deita).slice();
+  ossos[42] += 0.02 * respira * deita; ossos[43] += 0.025 * respira * deita;
+  const pecas = deita > 0.75 && c.dorme ? c.dorme : c.frente, alto = c.frente.corpo.alto, escala = (100 + 6 * q) / alto ** 0.9;
+  desenharOssos(x, pecas, ossos, { x: px, y: A * 0.60 + escala * alto * 2.72 + respira * 1.5 * deita, escala, dir: 1, mao: deita > 0.5 ? ['plana', 'plana'] : null });
+  for (let i = -1; i < L / 110 + 1; i++) nuvem(i * 120 + 50 - vai, A + 14, 30, '#8d86cf');
+  // As luzes do ginásio se apagando.
+  if (apaga < 1) { x.fillStyle = `rgb(255 214 120 / ${0.85 * (1 - apaga)})`; x.globalCompositeOperation = 'soft-light'; x.fillRect(0, 0, L, A); x.globalCompositeOperation = 'source-over'; }
+  x.textAlign = 'center'; x.lineJoin = 'round';
+  if (deita > 0.75) for (let i = 0; i < 3; i++) {
+    const z = (agora / 1900 + i / 3) % 1, t = 16 + z * 26;
+    x.save(); x.globalAlpha = Math.sin(z * Math.PI); x.translate(px + 62 + z * 36 + Math.sin(z * 9) * 7, A * 0.42 - z * 88); x.rotate(Math.sin(z * 7) * 0.25);
+    x.font = `800 ${t}px "Barlow Condensed", "Arial Narrow", Arial, sans-serif`; x.lineWidth = t * 0.2; x.strokeStyle = '#1b1f57'; x.fillStyle = '#cfe0ff'; x.strokeText('Z', 0, 0); x.fillText('Z', 0, 0); x.restore();
+  }
+  const surge = suave(trecho(q, 0.24, 0.4)), tx = L * 0.72, vao = L * 0.46;
+  if (surge) { x.globalAlpha = surge; letreiro(x, 'BOA NOITE!', tx, A * 0.60 + (1 - surge) * 26, 62, '#ffe9a0', vao); letreiro(x, c.nome, tx, A * 0.74 + (1 - surge) * 26, 28, '#fff', vao); x.globalAlpha = 1; }
+}
+
 // O jogador de frente, com holofotes: serve para a apresentação e para a comemoração.
 function pintarPalco(x, c, u, L, A, agora) {
-  const [, GOLPE] = PARTES[c.nivel], prata = c.nivel === 'prata', fim = u >= GOLPE, gelo = fim && c.festa === 'frio', [a, b] = c.veste.cores, px = L * (L < 480 ? 0.25 : 0.3);
+  const [, GOLPE] = partesDe(c), prata = c.nivel === 'prata', fim = u >= GOLPE, gelo = fim && c.festa === 'frio', [a, b] = c.veste.cores, px = L * (L < 480 ? 0.25 : 0.3);
   const luz = x.createRadialGradient(px, A * 0.5, 10, px, A * 0.5, L * 0.75);
   luz.addColorStop(0, gelo ? '#effbff' : fim ? (prata ? '#f4f7fa' : '#ffe9a6') : a); luz.addColorStop(0.35, gelo ? '#3b9bd1' : fim ? (prata ? '#8497a8' : '#d98f1d') : a); luz.addColorStop(1, '#120b07');
   x.fillStyle = luz; x.fillRect(0, 0, L, A);
@@ -3711,8 +3834,8 @@ function pintarPalco(x, c, u, L, A, agora) {
   ossos[42] += Math.sin(agora / 420) * 0.02; ossos[43] += Math.sin(agora / 600) * 0.03;
   const entra = suave(Math.min(1, (fim ? u - GOLPE : u) / 0.05)), escala = (fim ? 78 : 74) * (0.9 + 0.1 * entra) / Math.max(0.94, c.frente.corpo.alto) ** 0.9;
   const alto = Math.abs(Math.sin(agora / ritmo * Math.PI)) * pulo;
-  const maos = desenharOssos(x, c.frente, ossos, { x: px + (gelo ? Math.sin(agora / 17) * 1.6 : 0), y: A + (fim ? 34 : 24) - alto + (1 - entra) * 40, escala, dir: 1 });
-  if (!fim && !c.palco) desenharBola(x, [maos.perto[0], maos.perto[1] - 29], 24, agora / 90);
+  const maos = desenharOssos(x, c.frente, ossos, { x: px + (gelo ? Math.sin(agora / 17) * 1.6 : 0), y: A + (fim ? 34 : 24) - alto + (1 - entra) * 40, escala, dir: 1, mao: !fim && !c.palco ? ['dedo'] : null });
+  if (!fim && !c.palco) girarNoDedo(x, maos.ponta, 22, agora);
   if (fim) for (const [i, [q, s, v]] of PAPEIS.entries()) {
     const y = ((s + agora / 2600 * v) % 1) * (A + 20) - 10;
     x.save(); x.translate(q * L + Math.sin(agora / 300 + i) * 6, y); x.rotate(agora / 260 + i);
@@ -3722,11 +3845,6 @@ function pintarPalco(x, c, u, L, A, agora) {
       x.stroke();
     } else { x.fillStyle = [a, b, '#ffd257', '#fff'][i % 4]; x.fillRect(-3, -2, 6, 4); }
     x.restore();
-  }
-  if (fim && c.festa === 'dormir') {
-    x.fillStyle = '#fff'; x.textAlign = 'center';
-    for (let i = 0; i < 3; i++) { const q = (agora / 1500 + i / 3) % 1; x.globalAlpha = Math.sin(q * Math.PI); x.font = `800 ${14 + q * 20}px "Barlow Condensed", "Arial Narrow", Arial, sans-serif`; x.fillText('Z', px + 48 + q * 34, 74 - q * 48); }
-    x.globalAlpha = 1;
   }
   // Textos: diminuem até caber.
   const tx = L * (L < 480 ? 0.52 : 0.55), vao = L * 0.42, desliza = (1 - entra) * 60;
@@ -3914,7 +4032,7 @@ function pintarJogada(x, c, tempo, L, A, agora) {
   const maosDele = por(ele, c.rival, ele.vira ?? ladoDele, (lance === 'toco' && dribla) || (roubaNaMao && !roubou));
   const virado = eu.vira !== undefined && eu.vira * dir < 0 && c.virado;
   const minhas = por(eu, virado || c.lado, eu.vira ?? dir, lance === 'roubo' ? roubou && !eu.ossos : lance !== 'toco' && dribla);
-  const alta = (m) => { const q = m.perto[1] < m.longe[1] ? m.perto : m.longe; return Math.abs(m.perto[1] - m.longe[1]) < 9 ? [(m.perto[0] + m.longe[0]) / 2, Math.min(m.perto[1], m.longe[1]) - 7] : [q[0], q[1] - 8]; };
+  const alta = (m) => { if (m.apoio) return m.apoio(9); const q = m.perto[1] < m.longe[1] ? m.perto : m.longe; return Math.abs(m.perto[1] - m.longe[1]) < 9 ? [(m.perto[0] + m.longe[0]) / 2, Math.min(m.perto[1], m.longe[1]) - 7] : [q[0], q[1] - 8]; };
   const naMao = (m) => [m.perto[0], m.perto[1] - 6];
   const quicaEm = (m) => [m.perto[0] + 3, mistura(m.perto[1] + 6, CHAO_Y - 9, quique(agora, 110))];
   const caindo = () => [ax, mistura(ay, ay + 44, trecho(p, 0.9, 1)) + depois * 90];
