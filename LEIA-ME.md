@@ -99,9 +99,11 @@ alguém de lugar, o jogo faz a mudança sozinho.
   menor. Nos outros jogos, o empate vai para a prorrogação.
 - Cada jogo da rodada tem o seu relógio: a cobrança só para a quadra de quem está cobrando.
   Quem acaba antes espera os outros jogos terminarem.
-- No leilão, a carta fica dourada para nota acima de 95. No Lendas, todas são douradas.
+- No leilão, a carta fica dourada para nota acima de 90. No Lendas, todas são douradas.
   LeBron e Curry são dourados com qualquer nota (`SEMPRE_DOURADOS`, no `craques.js`).
-- Cada dourado tem um lance de craque, com animação e comemoração próprias: no máximo dois por jogo.
+- Todo jogador tem um lance de craque animado, tirado dos estilos dele: bola de três, enterrada, toco, passe, roubo ou arremesso.
+  Os dourados têm apresentação e comemoração; com nota 85 ou mais, jogada e comemoração; os outros, só a jogada.
+  Por jogo, aparecem até dois de dourados e um dos outros.
 - Na quadra, cada jogada é encenada de um jeito: bandeja, enterrada, ponte aérea, passo para trás, passe, toco, roubo e rebote.
 - Antes do resultado final tem a premiação: garçom, rei dos rebotes, melhor defensor, cestinha e MVP.
 - O dono muda a velocidade dos jogos: 1x, 2x ou 4x.
@@ -114,7 +116,7 @@ alguém de lugar, o jogo faz a mudança sozinho.
 | `bonecos/` | Imagens prontas dos bonequinhos. |
 | `ferramentas/bonecos/` | Refaz as imagens dos bonequinhos. Os traços do rosto ficam em `tracos.js`. O jogo não usa. |
 | `campeonato.js` | Táticas, formatos e jogos depois do leilão. |
-| `craques.js` | Lance, comemoração e frase de cada jogador dourado. |
+| `craques.js` | Lance, comemoração e frase de cada jogador. |
 | `lances.js` | Aproveitamento de lances livres de cada jogador na vida real, em %. |
 | `jogadores.js` | Nomes, times, notas e cores dos uniformes. É o que você mais deve querer mudar. |
 | `jogo.js` | Regras do leilão e bots |

@@ -1586,7 +1586,7 @@ function retrato(nome, clube) {
 }
 const nomesPos = (l) => (l.posicoes || [l.pos]).map((p) => NOME_POS[p]).join(' ou ');
 // Craque: no Lendas, todo mundo; na NBA e no NBB, nota acima de 95. Com a nota escondida, ninguém entrega o segredo.
-const dourado = (l) => estado.modo === 'lendas' || l.nota > 95 || l.dourado;
+const dourado = (l) => estado.modo === 'lendas' || l.nota > 90 || l.dourado;
 function htmlFigurinha(l) {
   const sabe = !!l.nome;
   const nota = sabe ? (l.nota ? `<div class="nota titulo num">${l.nota}<small>de nota</small></div>` : '<div class="clube">Nota escondida</div>')
@@ -2741,7 +2741,7 @@ function moverQuadra(agora, dt) {
   }
   // Entre uma cobrança e outra do desempate, a câmera continua atrás do jogador.
   if (cena?.jogada.disputa) t = Math.min(t, 0.985);
-  const momento = cena?.tipo === 'livre' ? COBRANCAS[1][0] + (COBRANCAS[1][1] - COBRANCAS[1][0]) * CHEGA : cena?.craque?.pronto ? cena.craque.t0 + (1 - cena.craque.t0) * GOLPE : cena?.tipo === 'roubo' ? 0.46 : cena?.toco ? 0.62 : CAI;
+  const momento = cena?.tipo === 'livre' ? COBRANCAS[1][0] + (COBRANCAS[1][1] - COBRANCAS[1][0]) * CHEGA : cena?.craque?.pronto ? cena.craque.t0 + (1 - cena.craque.t0) * PARTES[cena.craque.nivel][1] : cena?.tipo === 'roubo' ? 0.46 : cena?.toco ? 0.62 : CAI;
   if (cena?.tipo === 'livre') {
     if (!cena.apitou && t > 0.07) { cena.apitou = true; tocar('apito'); avisarFalta(cena.jogada, cena.duracao + (cena.jogada.mira ? 9000 : 0)); if (cena.jogada.mira && cena.jogada.id === estado.voce) $('arena').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     if (!cena.primeira && t > COBRANCAS[0][0] + (COBRANCAS[0][1] - COBRANCAS[0][0]) * CHEGA) { cena.primeira = true; tocar(cena.jogada.livres[0] ? 'cesta' : 'aro'); marcarCobrancas(cena.jogada, 1); }
@@ -2849,16 +2849,17 @@ function moverQuadra(agora, dt) {
 
 // ---- Lance de craque ----
 // Três partes: apresentação, a jogada em câmera lenta e a comemoração. GOLPE é quando a bola cai (ou o toco acontece).
-const GOLPE = 0.62, ABRE = 0.15;
+const PARTES = { ouro: [0.15, 0.62], prata: [0, 0.68], comum: [0, 0.9] }; // quando a jogada começa e o GOLPE
 const COMEMORA = { dormir: ['dormir', 'dormir', 900, 0], forte: ['forte', 'bracos', 1500, 0], silencio: ['bracos', 'empurra', 620, 0], ombros: ['ombros', 'espera', 1300, 0], aviao: ['aviao', 'aviao', 700, 4], dedo: ['dedo', 'dedo', 800, 3], peito: ['peito', 'forte', 420, 0], testa: ['testa', 'dedo', 1400, 0], danca: ['vibra', 'vibra2', 360, 5], festa: ['bracos', 'vibra', 520, 12] };
 const PAPEIS = Array.from({ length: 46 }, (_, i) => [(i * 0.618) % 1, (i * 0.377) % 1, 0.5 + (i * 0.233) % 0.8]);
 function prepararCraque(cena) {
   const { craque } = cena.jogada, heroi = quadra.bonecos.find((b) => b.nome === craque.nome);
   if (!heroi) return;
-  const toco = craque.lance === 'toco', outro = toco ? cena.autor : cena.marca;
-  const c = { ...craque, veste: heroi.veste, dir: toco ? -1 : 1 };
+  const contra = ['toco', 'roubo'].includes(craque.lance), passe = craque.lance === 'passe', outro = contra || passe ? cena.autor : cena.marca;
+  if (!outro || outro === heroi) return;
+  const c = { ...craque, veste: heroi.veste, dir: contra ? -1 : 1 };
   cena.craque = c;
-  Promise.all([montarPecas(c.nome, c.veste, toco, 'lado', 1), montarPecas(c.nome, c.veste, false, 'frente', 1, true), montarPecas(outro.nome, outro.veste, !toco, 'lado', 1)]).then(([lado, frente, rival]) => {
+  Promise.all([montarPecas(c.nome, c.veste, contra, 'lado', 1), montarPecas(c.nome, c.veste, false, 'frente', 1, true), montarPecas(outro.nome, outro.veste, !contra && !passe, 'lado', 1)]).then(([lado, frente, rival]) => {
     const t = (performance.now() - cena.inicio) / cena.duracao;
     if (!lado || !frente || t > 0.35 || quadra.cena !== cena) return;
     Object.assign(c, { lado, frente, rival, t0: Math.max(0, t), pronto: true });
@@ -2875,19 +2876,28 @@ function pintarCraque(c, u, agora) {
   x.setTransform(largura / L, 0, 0, altura / A, 0, 0);
   x.imageSmoothingQuality = 'high';
   x.fillStyle = '#120b07'; x.fillRect(0, 0, L, A);
-  if (u >= ABRE && u < GOLPE + 0.03) pintarJogada(x, c, trecho(u, ABRE, GOLPE), L, A, agora);
+  const [ABRE, GOLPE] = PARTES[c.nivel], jogando = c.nivel === 'comum' || (u >= ABRE && u < GOLPE + 0.03);
+  if (jogando) pintarJogada(x, c, trecho(u, ABRE, GOLPE), L, A, agora);
   else pintarPalco(x, c, u, L, A, agora);
   // Clarão na troca de cada parte.
-  const luz = Math.max(1 - Math.abs(u - ABRE) / 0.018, 1 - Math.abs(u - GOLPE - 0.03) / 0.022, 0);
+  const luz = Math.max(1 - Math.abs(u - ABRE) / 0.018, c.nivel === 'comum' ? 0 : 1 - Math.abs(u - GOLPE - 0.03) / 0.022, 0);
   if (luz) { x.fillStyle = `rgb(255 250 235 / ${luz * 0.8})`; x.fillRect(0, 0, L, A); }
+  if (jogando && c.nivel !== 'ouro') { // sem apresentação, o nome aparece durante a jogada
+    x.textAlign = 'left'; x.lineJoin = 'round'; x.strokeStyle = '#1d130d';
+    const entra = (1 - suave(Math.min(1, u / 0.1))) * 80;
+    for (const [texto, y, tam, cor] of [[c.nome, A - 36, 26, '#fff'], [c.frase, A - 18, 18, '#ffd257']]) {
+      x.font = `800 ${tam}px "Barlow Condensed", "Arial Narrow", Arial, sans-serif`;
+      x.fillStyle = cor; x.lineWidth = 6; x.strokeText(texto, 14 - entra, y); x.fillText(texto, 14 - entra, y);
+    }
+  }
   x.fillStyle = '#000'; x.fillRect(0, 0, L, 9); x.fillRect(0, A - 9, L, 9);
 }
 
 // O jogador de frente, com holofotes: serve para a apresentação e para a comemoração.
 function pintarPalco(x, c, u, L, A, agora) {
-  const fim = u >= GOLPE, [a, b] = c.veste.cores, px = L * (L < 480 ? 0.25 : 0.3);
+  const [, GOLPE] = PARTES[c.nivel], prata = c.nivel === 'prata', fim = u >= GOLPE, [a, b] = c.veste.cores, px = L * (L < 480 ? 0.25 : 0.3);
   const luz = x.createRadialGradient(px, A * 0.5, 10, px, A * 0.5, L * 0.75);
-  luz.addColorStop(0, fim ? '#ffe9a6' : a); luz.addColorStop(0.35, fim ? '#d98f1d' : a); luz.addColorStop(1, '#120b07');
+  luz.addColorStop(0, fim ? (prata ? '#f4f7fa' : '#ffe9a6') : a); luz.addColorStop(0.35, fim ? (prata ? '#8497a8' : '#d98f1d') : a); luz.addColorStop(1, '#120b07');
   x.fillStyle = luz; x.fillRect(0, 0, L, A);
   x.fillStyle = `rgb(255 244 205 / ${fim ? 0.22 : 0.1})`;
   for (let i = 0; i < 12; i++) { const g = i * Math.PI / 6 + agora / 5200; x.beginPath(); x.moveTo(px, A * 0.5); x.arc(px, A * 0.5, L, g, g + 0.2); x.fill(); }
@@ -2927,13 +2937,23 @@ function pintarPalco(x, c, u, L, A, agora) {
 function pintarJogada(x, c, p, L, A, agora) {
   const E = 46, CHAO_Y = 250, ARO = 104, { lance, dir } = c;
   const voo = (de, ate, alto) => Math.sin(trecho(p, de, ate) * Math.PI) * alto;
-  const cesta = [{ tres: 700, arremesso: 520, enterrada: 560, toco: 560 }[lance], ARO];
+  const cesta = [{ tres: 700, arremesso: 520, enterrada: 560, toco: 560, passe: 600, roubo: -900 }[lance], ARO];
   const eu = { correndo: false, alto: 0 }, ele = { correndo: false, alto: 0 };
   if (lance === 'enterrada') {
     eu.x = p < 0.45 ? mistura(90, 350, p / 0.45) : mistura(350, cesta[0] - 30, suave(trecho(p, 0.45, 0.86)));
     eu.alto = p < 0.45 ? 0 : p < 0.86 ? Math.sin(trecho(p, 0.45, 0.86) * Math.PI * 0.72) * 52 : 40 - trecho(p, 0.86, 1) * 6;
     eu.correndo = p < 0.45; eu.ossos = p < 0.45 ? null : doGesto('enterra', mistura(0.16, 0.8, trecho(p, 0.45, 0.9)));
     ele.x = mistura(330, 440, trecho(p, 0, 0.5)); ele.alto = voo(0.5, 0.85, 20); ele.pose = p > 0.48 && p < 0.86 ? 'defende' : 'guarda';
+  } else if (lance === 'passe') {
+    // Levanta a bola para o companheiro cravar.
+    eu.x = p < 0.24 ? mistura(130, 270, p / 0.24) : 270; eu.correndo = p < 0.24; eu.ossos = p < 0.24 ? null : doGesto(p < 0.6 ? 'passa' : 'vibra', trecho(p, 0.2, 0.6));
+    ele.x = p < 0.46 ? mistura(250, 420, p / 0.46) : mistura(420, cesta[0] - 30, suave(trecho(p, 0.46, 0.86)));
+    ele.correndo = p < 0.46; ele.alto = p < 0.46 ? 0 : p < 0.86 ? Math.sin(trecho(p, 0.46, 0.86) * Math.PI * 0.72) * 52 : 40 - trecho(p, 0.86, 1) * 6;
+    ele.ossos = p < 0.46 ? null : p < 0.64 ? OSSOS.pega : doGesto('enterra', mistura(0.4, 0.8, trecho(p, 0.64, 0.9)));
+  } else if (lance === 'roubo') {
+    eu.x = p < 0.42 ? mistura(620, 452, suave(p / 0.42)) : mistura(452, 20, trecho(p, 0.46, 1)); eu.correndo = true;
+    eu.ossos = p > 0.3 && p < 0.48 ? doGesto('passa', trecho(p, 0.28, 0.6)) : null;
+    ele.x = p < 0.42 ? mistura(240, 404, p / 0.42) : 404 + trecho(p, 0.42, 0.5) * 10; ele.correndo = p < 0.42; ele.pose = 'lamenta';
   } else if (lance === 'toco') {
     eu.x = p < 0.4 ? mistura(700, 540, p / 0.4) : mistura(540, 478, suave(trecho(p, 0.4, 0.7)));
     eu.alto = voo(0.42, 1.06, 50); eu.correndo = p < 0.4; eu.ossos = p < 0.4 ? null : doGesto('toco', mistura(0.1, 0.68, trecho(p, 0.4, 0.66)));
@@ -2949,13 +2969,14 @@ function pintarJogada(x, c, p, L, A, agora) {
     ele.x = mistura(base + 74, base + 58, trecho(p, 0.1, 0.4)); ele.alto = voo(0.42, 0.72, 18); ele.pose = p > 0.38 && p < 0.72 ? 'defende' : 'guarda';
   }
   // Câmera.
-  const solta = 0.52, bolaNoAr = !['enterrada', 'toco'].includes(lance) && p > solta;
+  const solta = 0.52, bolaNoAr = ['tres', 'arremesso'].includes(lance) && p > solta;
   c.largou ||= null;
   const arcoDaBola = () => arco(c.largou, cesta, trecho(p, solta, 0.97), lance === 'tres' ? 96 : 62);
-  const perto = trecho(p, 0.3, 0.6), foco = bolaNoAr && c.largou ? mistura(c.largou[0], arcoDaBola()[0], 0.9) : eu.x + dir * 30;
-  const z = bolaNoAr ? 1.3 - trecho(p, solta, 0.75) * 0.25 : 1.05 + perto * (lance === 'enterrada' || lance === 'toco' ? 0.12 : 0.3);
+  const perto = trecho(p, 0.3, 0.6), foco = bolaNoAr && c.largou ? mistura(c.largou[0], arcoDaBola()[0], 0.9) : lance === 'passe' && p > 0.3 ? ele.x + 20 : eu.x + dir * 30;
+  const z = bolaNoAr ? 1.3 - trecho(p, solta, 0.75) * 0.25 : 1.05 + perto * (['enterrada', 'toco', 'passe'].includes(lance) ? 0.12 : 0.3);
   c.cam = c.cam === undefined ? foco : mistura(c.cam, foco, 0.14);
-  const treme = (lance === 'enterrada' && p > 0.9) || (lance === 'toco' && p > 0.68 && p < 0.84) ? Math.sin(agora / 14) * 3 : 0;
+  const crava = ['enterrada', 'passe'].includes(lance);
+  const treme = (crava && p > 0.9) || (lance === 'toco' && p > 0.68 && p < 0.84) ? Math.sin(agora / 14) * 3 : 0;
   // Arquibancada com flashes, e o telão de luz na cor do time.
   const fundo = x.createLinearGradient(0, 0, 0, A);
   fundo.addColorStop(0, '#160d0a'); fundo.addColorStop(0.7, c.veste.cores[0]); fundo.addColorStop(1, '#160d0a');
@@ -2967,7 +2988,7 @@ function pintarJogada(x, c, p, L, A, agora) {
   }
   x.save();
   // No pulo e no arco da bola, a câmera sobe para não cortar ninguém.
-  const topo = bolaNoAr && c.largou ? CHAO_Y - arcoDaBola()[1] + 22 : Math.max(eu.alto, lance === 'toco' ? ele.alto : 0) + 3.9 * E;
+  const topo = bolaNoAr && c.largou ? CHAO_Y - arcoDaBola()[1] + 22 : Math.max(eu.alto, ['toco', 'passe'].includes(lance) ? ele.alto : 0) + 3.9 * E;
   c.sobe = mistura(c.sobe || 0, Math.max(0, topo * z - (A - 42)), 0.2);
   x.translate(L / 2 + treme, A - 14 + c.sobe); x.scale(z, z); x.translate(-c.cam, -CHAO_Y - 14 / z);
   // Piso de madeira.
@@ -2976,7 +2997,7 @@ function pintarJogada(x, c, p, L, A, agora) {
   x.strokeStyle = 'rgb(122 70 28 / .45)'; x.lineWidth = 1;
   for (let i = Math.floor((c.cam - L) / 34); i < (c.cam + L) / 34; i++) { x.beginPath(); x.moveTo(i * 34, CHAO_Y - 33); x.lineTo(i * 34 - 26, CHAO_Y + 50); x.stroke(); }
   // Tabela e aro.
-  const [ax, ay] = cesta, balanca = lance === 'enterrada' && p > 0.9 ? Math.sin(agora / 40) * 2.5 : 0;
+  const [ax, ay] = cesta, balanca = crava && p > 0.9 ? Math.sin(agora / 40) * 2.5 : 0;
   x.fillStyle = '#3a2a20'; x.fillRect(ax + 62, ay - 20, 9, CHAO_Y - ay + 4); x.fillRect(ax + 22, ay - 16, 46, 6);
   x.fillStyle = 'rgb(255 255 255 / .92)'; x.strokeStyle = '#1d130d'; x.lineWidth = 2; x.fillRect(ax + 17, ay - 56, 7, 62); x.strokeRect(ax + 17, ay - 56, 7, 62);
   const rede = () => {
@@ -3000,12 +3021,21 @@ function pintarJogada(x, c, p, L, A, agora) {
   }
   rede();
   const ataca = lance === 'toco' ? ele : eu, dribla = !ataca.ossos;
-  const maosDele = por(ele, c.rival, -dir, lance === 'toco' && dribla);
-  const minhas = por(eu, c.lado, dir, lance !== 'toco' && dribla);
+  const roubou = lance === 'roubo' && p > 0.44;
+  const maosDele = por(ele, c.rival, lance === 'passe' ? dir : -dir, (lance === 'toco' && dribla) || (lance === 'roubo' && !roubou));
+  const minhas = por(eu, c.lado, dir, lance === 'roubo' ? roubou && !eu.ossos : lance !== 'toco' && dribla);
   const seguram = lance === 'toco' ? maosDele : minhas;
   const alta = (m) => { const q = m.perto[1] < m.longe[1] ? m.perto : m.longe; return Math.abs(m.perto[1] - m.longe[1]) < 9 ? [(m.perto[0] + m.longe[0]) / 2, Math.min(m.perto[1], m.longe[1]) - 7] : [q[0], q[1] - 8]; };
   let bola = [ax, ay];
-  if (seguram && dribla) bola = [seguram.perto[0] + 3, mistura(seguram.perto[1] + 6, CHAO_Y - 9, quique(agora, 110))];
+  const quicaEm = (m) => [m.perto[0] + 3, mistura(m.perto[1] + 6, CHAO_Y - 9, quique(agora, 110))];
+  if (lance === 'roubo') {
+    if (maosDele && minhas) bola = !roubou ? quicaEm(maosDele) : eu.ossos ? alta(minhas) : quicaEm(minhas);
+  } else if (lance === 'passe' && minhas && maosDele) {
+    if (p < 0.24) bola = quicaEm(minhas);
+    else if (p < 0.36) c.largou = bola = alta(minhas);
+    else if (p < 0.64) bola = arco(c.largou || alta(minhas), alta(maosDele), trecho(p, 0.36, 0.64), 50);
+    else bola = p < 0.9 ? alta(maosDele) : [ax, mistura(ay, ay + 44, trecho(p, 0.9, 1))];
+  } else if (seguram && dribla) bola = [seguram.perto[0] + 3, mistura(seguram.perto[1] + 6, CHAO_Y - 9, quique(agora, 110))];
   else if (seguram && lance === 'enterrada') bola = p < 0.9 ? alta(seguram) : [ax, mistura(ay, ay + 44, trecho(p, 0.9, 1))];
   else if (seguram && lance === 'toco') {
     if (p < 0.68) { bola = alta(seguram); c.largou = minhas ? mistura2(bola, alta(minhas), trecho(p, 0.6, 0.68)) : bola; bola = c.largou; }

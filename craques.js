@@ -1,12 +1,14 @@
 'use strict';
-// Lances de craque: cada jogador dourado tem uma animação especial durante os jogos.
+// Lances de craque: cada jogador tem uma animação especial durante os jogos.
+// Dourado: apresentação, jogada e comemoração. Nota 85 ou mais: jogada e comemoração. Os outros: só a jogada.
 // Para mudar alguém, edite a linha: 'Nome | lance | comemoração | frase'.
-// Lances: tres, enterrada, toco ou arremesso (bola de dois com o marcador em cima).
+// Lances: tres, enterrada, toco, passe, roubo ou arremesso (bola de dois com o marcador em cima).
 // Comemorações: dormir, forte, silencio, ombros, aviao, dedo, peito, testa, danca ou festa.
 
 // Estes dois têm carta dourada em qualquer fase, com qualquer nota.
 const SEMPRE_DOURADOS = new Set(['LeBron James', 'Stephen Curry']);
-const NOTA_DOURADA = 95; // acima disto a carta é dourada
+const NOTA_DOURADA = 90; // acima disto a carta é dourada
+const NOTA_PRATEADA = 85;
 
 const LISTA = `
   Stephen Curry | tres | dormir | Boa noite!
@@ -20,6 +22,18 @@ const LISTA = `
   Jalen Brunson | arremesso | testa | Decisivo!
   Cade Cunningham | arremesso | dedo | Liderança!
   Jayson Tatum | tres | dedo | De longe!
+  Donovan Mitchell | enterrada | forte | O Homem-Foguete!
+  Tyrese Maxey | tres | festa | Rápido demais!
+  Tyrese Haliburton | passe | danca | Que visão!
+  Jamal Murray | arremesso | testa | Gelado!
+  Devin Booker | arremesso | dedo | Só rede!
+  Kawhi Leonard | roubo | ombros | Mãos gigantes!
+  Jaylen Brown | enterrada | peito | Com raiva!
+  Cooper Flagg | toco | forte | O futuro chegou!
+  Scottie Barnes | enterrada | festa | Que energia!
+  Karl-Anthony Towns | tres | dedo | Pivô que mata de três!
+  Anthony Davis | toco | aviao | Aqui não!
+  Alperen Şengün | passe | ombros | Passe de mágico!
   Michael Jordan | enterrada | ombros | Ele voa!
   Kobe Bryant | arremesso | peito | Frio e mortal!
   Magic Johnson | arremesso | festa | Pura magia!
@@ -54,16 +68,30 @@ const ASSINATURAS = new Map(LISTA.trim().split('\n').map((linha) => {
   return [nome, { lance, festa, frase }];
 }));
 
-// Quem não está na lista ganha um lance pelo estilo de jogo e uma comemoração fixa pelo nome.
-const FESTAS = ['forte', 'dedo', 'peito', 'danca', 'aviao', 'festa'];
-const FRASES = { tres: 'De longe!', enterrada: 'Que enterrada!', toco: 'Aqui não!', arremesso: 'Que categoria!' };
-function assinaturaDe({ nome, nota, estilos }, todos = false) {
-  if (!todos && !(nota > NOTA_DOURADA) && !SEMPRE_DOURADOS.has(nome)) return null;
+// Quem não está na lista ganha um lance tirado dos próprios estilos (T, P, V, G e D, no jogadores.js)
+// e uma comemoração fixa pelo nome. Quanto melhor a carta, maior a animação.
+const FESTAS = ['forte', 'dedo', 'peito', 'danca', 'aviao', 'festa', 'ombros', 'testa'];
+const FRASES = {
+  tres: ['De longe!', 'Caiu de três!', 'Mão quente!'],
+  enterrada: ['Que enterrada!', 'Cravou!', 'Balançou o aro!'],
+  toco: ['Aqui não!', 'Sai daqui!', 'Muralha!'],
+  arremesso: ['Que categoria!', 'Só rede!', 'Na medida!'],
+  passe: ['Que passe!', 'Garçom!', 'Visão de jogo!'],
+  roubo: ['Bateu a carteira!', 'Mão leve!', 'Roubou e sumiu!'],
+};
+const ALTOS = ['ALA_PIV', 'PIV'];
+function lancesDe({ estilos, posicoes = [] }) {
+  const alto = estilos.includes('G') || ALTOS.includes(posicoes[0]);
+  return [...estilos].map((e) => ({ T: 'tres', P: 'passe', G: 'enterrada', V: alto ? 'enterrada' : 'roubo', D: alto ? 'toco' : 'roubo' })[e]);
+}
+const nivelDe = ({ nome, nota }, todos) => (todos || nota > NOTA_DOURADA || SEMPRE_DOURADOS.has(nome) ? 'ouro' : nota >= NOTA_PRATEADA ? 'prata' : 'comum');
+function assinaturaDe(jogador, todos = false) {
+  const { nome } = jogador, nivel = nivelDe(jogador, todos);
   const pronta = ASSINATURAS.get(nome);
-  if (pronta) return { nome, ...pronta };
-  const lance = estilos.includes('T') ? 'tres' : estilos.includes('G') ? (estilos.includes('D') ? 'toco' : 'enterrada') : 'arremesso';
+  if (pronta) return { nome, nivel, ...pronta };
   const soma = [...nome].reduce((s, c) => s + c.codePointAt(0), 0);
-  return { nome, lance, festa: FESTAS[soma % FESTAS.length], frase: FRASES[lance] };
+  const lances = lancesDe(jogador), lance = lances[soma % lances.length] || 'arremesso';
+  return { nome, nivel, lance, festa: FESTAS[soma % FESTAS.length], frase: FRASES[lance][soma % 3] };
 }
 
 module.exports = { SEMPRE_DOURADOS, assinaturaDe };

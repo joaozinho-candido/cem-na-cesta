@@ -48,8 +48,9 @@ const ALTURA = { ALA: 1.4, ALA_PIV: 2.2, PIV: 3 };
 
 const TEMPO_TATICA_MS = 40000;
 const LANCE_MS = 1400;
-const LANCE_DE_CRAQUE_MS = 5200; // a animação especial de um jogador dourado
-const CRAQUES_POR_JOGO = 2;
+const LANCE_DE_CRAQUE_MS = 5200; // a animação especial de um jogador dourado; a dos outros é mais curta
+const TAMANHO_DO_LANCE = { ouro: 1, prata: 0.75, comum: 0.5 };
+const CHANCE_DOS_OUTROS = 0.25;
 const LANCES_ENTRE_CRAQUES = 6;
 const LANCES_POR_QUARTO = 6;
 const POSSES_POR_LANCE = 3;
@@ -301,7 +302,7 @@ class Campeonato {
     if (!bola.length) return;
     const craque = this.lanceDeCraque(jogo, bola);
     if (craque) {
-      jogo.jogada = { ...craque, dura: LANCE_DE_CRAQUE_MS, n: (jogo.jogada?.n || 0) + 1 };
+      jogo.jogada = { ...craque, dura: LANCE_DE_CRAQUE_MS * TAMANHO_DO_LANCE[craque.craque.nivel], n: (jogo.jogada?.n || 0) + 1 };
       return;
     }
     const cestas = bola.filter((j) => j.pontos);
@@ -311,21 +312,26 @@ class Campeonato {
     jogo.jogada = { ...lista[Math.floor(this.sorte() * lista.length)], n: (jogo.jogada?.n || 0) + 1 };
   }
 
-  // Lance de craque: um dourado fez a jogada que é a marca dele. No máximo dois por jogo, um por jogador.
+  // Lance de craque: alguém fez a jogada que é a marca dele. Por jogo, até dois dourados e um dos outros.
   lanceDeCraque(jogo, bola) {
     jogo.craques ||= [];
-    const n = jogo.jogada?.n || 0;
-    if (jogo.craques.length >= CRAQUES_POR_JOGO || (jogo.craques.length && n - jogo.ultimoCraque < LANCES_ENTRE_CRAQUES)) return null;
+    const n = jogo.jogada?.n || 0, { craques } = jogo;
+    if (craques.length && n - jogo.ultimoCraque < LANCES_ENTRE_CRAQUES) return null;
+    const emQuadra = [jogo.a, jogo.b].flatMap((id) => Object.values(this.emQuadra(this.time(id))));
     for (const jogada of bola) {
-      const nome = jogada.pontos ? jogada.nome : jogada.toco;
-      if (!nome || jogo.craques.includes(nome)) continue;
-      const quem = [jogo.a, jogo.b].flatMap((id) => Object.values(this.emQuadra(this.time(id)))).find((j) => j.nome === nome);
-      const craque = assinaturaDe(quem, this.todosDourados);
-      const fez = !jogada.pontos ? 'toco' : jogada.deTres ? 'tres' : 'dois';
-      if (!craque || (craque.lance !== fez && !(fez === 'dois' && ['enterrada', 'arremesso'].includes(craque.lance)))) continue;
-      jogo.craques.push(nome);
-      jogo.ultimoCraque = n;
-      return { ...jogada, enterrada: craque.lance === 'enterrada', craque };
+      const fizeram = jogada.pontos === 3 ? [[jogada.nome, 'tres']]
+        : jogada.pontos ? [[jogada.nome, 'enterrada'], [jogada.nome, 'arremesso'], [jogada.passe, 'passe']]
+          : [[jogada.toco, 'toco'], [jogada.roubo, 'roubo']];
+      for (const [nome, lance] of fizeram) {
+        const quem = nome && emQuadra.find((j) => j.nome === nome), craque = quem && assinaturaDe(quem, this.todosDourados);
+        if (!craque || craque.lance !== lance || craques.some((c) => c.nome === nome)) continue;
+        const ouro = craque.nivel === 'ouro';
+        if (craques.filter((c) => c.ouro === ouro).length >= (ouro ? 2 : 1)) continue;
+        if (!ouro && this.sorte() > CHANCE_DOS_OUTROS) continue; // para não sair sempre no começo do jogo
+        craques.push({ nome, ouro });
+        jogo.ultimoCraque = n;
+        return { ...jogada, enterrada: lance === 'enterrada' || lance === 'passe', craque };
+      }
     }
     return null;
   }
