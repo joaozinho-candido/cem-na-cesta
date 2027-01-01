@@ -70,7 +70,8 @@ Para testar com duas pessoas no mesmo computador, abra a segunda em uma
 ## Duas posições
 
 Quem está em `LISTA_DUPLAS`, no `jogadores.js`, joga em duas posições. No leilão, dá
-para tocar no jogador, ou arrastar, e trocar a posição dele. Também vale nas trocas e antes
+para trocar a posição dele: toque no jogador, e os lugares possíveis ficam verdes; depois,
+toque no lugar. Arrastar também funciona. Vale nas trocas e antes
 dos jogos, inclusive com o sexto homem. Se um novo jogador só couber mudando
 alguém de lugar, o jogo faz a mudança sozinho.
 

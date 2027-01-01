@@ -230,13 +230,21 @@ legend { font: 800 32px/1 var(--t); padding: 0; margin-bottom: 12px; }
 .por-cima { position: relative; z-index: 6; }
 [data-arrasta] .bola, .reserva-foto[data-arrasta] { touch-action: none; cursor: grab; }
 [data-arrasta] img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.reserva-foto { flex: none; border-radius: 50%; line-height: 0; }
+.reserva-foto { flex: none; border-radius: 50%; line-height: 0; border: 0; padding: 0; background: none; min-height: 0; }
+.marcado { z-index: 5; }
+.vaga.marcado .bola, .reserva-foto.marcado { box-shadow: 0 0 0 5px #fff, 0 0 0 9px var(--bola), 0 12px 16px 8px rgb(29 19 13 / .3); scale: 1.1; }
 .arrastando { z-index: 9; cursor: grabbing; }
 .arrastando .bola, .reserva-foto.arrastando { box-shadow: 0 16px 20px rgb(29 19 13 / .4); cursor: grabbing; }
 .arrastando .nome { opacity: 0; }
-.tem-alvo .vaga:not(.alvo, .arrastando) { opacity: .45; }
-.vaga.alvo .bola, .reserva-foto.alvo { box-shadow: 0 0 0 5px #fff, 0 0 0 9px var(--bola); animation: chama .7s ease-in-out infinite alternate; }
-.vaga.alvo.perto .bola, .reserva-foto.alvo.perto { box-shadow: 0 0 0 6px #fff, 0 0 0 13px #2fae4e; animation: none; scale: 1.12; }
+.tem-alvo .vaga:not(.alvo, .arrastando, .marcado) { opacity: .45; }
+.alvo { cursor: pointer; }
+.vaga.marcado .nome, .vaga.alvo .nome { position: relative; z-index: 1; translate: 0 8px; }
+.vaga.alvo .bola, .reserva-foto.alvo { box-shadow: 0 0 0 7px #2fae4e, 0 0 0 10px #fff; animation: chama .7s ease-in-out infinite alternate; }
+.vaga.alvo .bola::after, .reserva-foto.alvo::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: rgb(47 174 78 / .38); }
+.vaga.alvo.livre .bola { background: #2fae4e; border: 3px solid #fff; }
+.vaga.alvo .nome { background: #1d7a35; color: #fff; }
+.reserva-foto { position: relative; }
+.vaga.alvo.perto .bola, .reserva-foto.alvo.perto { box-shadow: 0 0 0 12px #2fae4e, 0 0 0 16px #fff; animation: none; scale: 1.14; }
 @keyframes chama { to { scale: 1.07; } }
 .vaga .bola { position: relative; width: 68px; height: 68px; border-radius: 50%; border: 3px solid var(--tinta); background: #fff; flex: none; }
 .vaga .bola .retrato { width: 100%; height: 100%; border-radius: 50%; }
@@ -759,7 +767,7 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
         <p class="teclas">No teclado: 1, 2 e 3 dão lance, T aposta tudo e P passa.</p>
       </div></div>
     </div>
-    <section class="meu-lado"><header class="dono" id="titulo-quinteto"></header><div class="piso" id="album"></div><div class="formacoes" id="formacoes-leilao"></div><p class="dica" id="dica-troca">Quem tem as setas joga em duas posições. Toque ou arraste para trocar.</p><p class="dica" id="tatica-leilao"></p></section>
+    <section class="meu-lado"><header class="dono" id="titulo-quinteto"></header><div class="piso" id="album"></div><div class="formacoes" id="formacoes-leilao"></div><p class="dica" id="dica-troca">Toque em quem tem as setas: os lugares onde ele pode jogar ficam verdes. Depois, toque no lugar. Também dá para arrastar.</p><p class="dica" id="tatica-leilao"></p></section>
     <section class="lado-rival"><h2 class="so-leitor">Adversários</h2><div id="rivais"></div></section>
   </div>
   <section class="bloco"><h2>O que já aconteceu</h2><ul id="historico"></ul></section>
@@ -775,7 +783,7 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
     <p class="teclas">No teclado: as setas escolhem a carta, 1, 2 e 3 dão lance e P passa.</p>
   </section>
   <div class="quintetos">
-    <section class="meu-lado"><header class="dono" id="dono-troca"></header><div class="piso" id="piso-troca"></div><div id="banco-troca"></div><div class="formacoes" id="formacoes-troca"></div></section>
+    <section class="meu-lado"><header class="dono" id="dono-troca"></header><div class="piso" id="piso-troca"></div><p class="dica dica-lugar">Toque em um jogador: os lugares onde ele pode jogar ficam verdes. Depois, toque no lugar. Também dá para arrastar.</p><div id="banco-troca"></div><div class="formacoes" id="formacoes-troca"></div></section>
     <section class="lado-rival"><h2 class="so-leitor">Adversários</h2><div id="rivais-troca"></div></section>
   </div>
   <section class="bloco"><h2>O que já aconteceu</h2><ul id="historico-troca"></ul></section>
@@ -797,7 +805,7 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
       <div class="dono" id="dono-jogo"></div>
       <div class="formacoes"><div><h3>Estilo de jogo</h3><div class="fichas seis" id="taticas-jogo"></div><p id="dica-estilo"></p></div></div>
       <div class="formacoes" id="formacoes-jogo"></div>
-      <div class="piso" id="piso-jogo"></div>
+      <div class="piso" id="piso-jogo"></div><p class="dica dica-lugar">Toque em um jogador: os lugares onde ele pode jogar ficam verdes. Depois, toque no lugar. Também dá para arrastar.</p>
       <div id="banco-jogo"></div>
       <ul class="elenco" id="elenco"></ul></aside>
     <div class="lado-tabela">
@@ -1050,6 +1058,7 @@ function desenhar() {
   const antes = ondeEstao();
   desenharTela();
   voar(antes);
+  pintarMarcado();
 }
 function desenharTela() {
   const p = estado.partida;
@@ -1741,7 +1750,7 @@ function htmlPiso(quinteto, time, cabeEm = [], meu = false, curto = false) {
     const vaiPara = meu ? [troca && outra, estado.partida.times.find((t) => t.id === estado.voce).vagasDoBanco.includes(id) && 'banco'].filter(Boolean) : [];
     const marcas = meu ? `data-voa="${esc(j.nome)}"${vaiPara.length ? ` data-arrasta="${vaiPara.join(' ')}"` : ''}` : '';
     const dentro = `<span class="bola">${retrato(j.nome, j.time)}${j.nota ? `<b class="n num">${j.nota}</b>` : ''}${troca ? SETAS : ''}</span><span class="nome">${esc(curto ? sobrenome(j.nome) : j.nome)}${moedas(j.preco)}</span>`;
-    return troca ? `<button type="button" class="vaga" ${marcas} data-mover="${id}" data-pos="${id}" title="Mudar para ${NOME_POS[outra].toLowerCase()}" ${onde}>${dentro}<span class="so-leitor">Mudar para ${NOME_POS[outra].toLowerCase()}</span></button>` : `<div class="vaga" ${marcas} data-pos="${id}" ${onde}>${dentro}</div>`;
+    return vaiPara.length ? `<button type="button" class="vaga" ${marcas} data-pos="${id}" aria-pressed="false" ${onde}>${dentro}<span class="so-leitor">Mudar de lugar</span></button>` : `<div class="vaga" ${marcas} data-pos="${id}" ${onde}>${dentro}</div>`;
   }).join('');
 }
 
@@ -1834,6 +1843,46 @@ function voar(antes) {
   if (idas.length && !formacao) setTimeout(() => tocar('encaixe'), 430);
 }
 
+// Tocar: o primeiro toque escolhe o jogador e acende de verde os lugares dele; o segundo escolhe o lugar.
+let marcado = null;
+function pintarMarcado() {
+  for (const el of document.querySelectorAll('.marcado, .alvo')) { el.classList.remove('marcado', 'alvo'); el.removeAttribute('tabindex'); if (el.hasAttribute('aria-pressed')) el.setAttribute('aria-pressed', 'false'); }
+  for (const el of document.querySelectorAll('.tem-alvo')) el.classList.remove('tem-alvo');
+  for (const el of document.querySelectorAll('.dica-lugar')) el.hidden = !el.parentElement.querySelector('[data-arrasta]');
+  const el = marcado && [...document.querySelectorAll('main:not([hidden]) [data-arrasta]')].find((v) => v.dataset.voa === marcado);
+  if (!el) { marcado = null; return; }
+  const grupo = el.closest('section, aside');
+  el.classList.add('marcado');
+  el.setAttribute('aria-pressed', 'true');
+  grupo.classList.add('tem-alvo');
+  for (const pos of el.dataset.arrasta.split(' ')) { const v = lugarNaTela(grupo, pos); v?.classList.add('alvo'); if (v?.matches('div')) v.tabIndex = 0; }
+}
+function tocarNoLugar(el) {
+  const pos = el.dataset.pos || 'banco', nome = el.dataset.voa, j = pos === 'banco' ? meuTime()?.sexto : meuTime()?.quinteto[pos];
+  if (marcado && el.classList.contains('alvo')) {
+    const de = [...POSICOES.map(([id]) => id), 'banco'].find((id) => quemEsta(id) === marcado);
+    marcado = null;
+    pintarMarcado();
+    return trocarLugar(de, pos);
+  }
+  marcado = el.dataset.arrasta && marcado !== nome ? nome : null;
+  pintarMarcado();
+  if (marcado) return tocar('novo');
+  const { fase } = estado.partida;
+  if (!j || el.dataset.arrasta || !['leilao', 'vendido', 'trocas', 'tatica'].includes(fase)) return;
+  const outra = j.posicoes.find((x) => x !== pos);
+  if (pos !== 'banco') avisar(outra ? `${quemEsta(outra)}, que está na outra vaga, não joga de ${NOME_POS[pos].toLowerCase()}.` : `${j.nome} só joga de ${NOME_POS[pos].toLowerCase()}.`);
+}
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('#album .vaga, #piso-troca .vaga, #piso-jogo .vaga, .reserva-foto');
+  if (el) tocarNoLugar(el);
+  else if (marcado) { marcado = null; pintarMarcado(); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && marcado) { marcado = null; pintarMarcado(); }
+  else if (e.key === 'Enter' && e.target.matches?.('div.vaga.alvo')) tocarNoLugar(e.target);
+});
+
 // Arrastar com o dedo ou o mouse. Um toque sem arrastar continua valendo como clique.
 const lugarNaTela = (grupo, pos) => grupo.querySelector(pos === 'banco' ? '.reserva-foto' : `.vaga[data-pos=${pos}]`);
 document.addEventListener('pointerdown', (e) => {
@@ -1850,6 +1899,8 @@ document.addEventListener('pointermove', (e) => {
     if (!a.el.isConnected) { arraste = null; return; }
     const grupo = a.el.closest('section, aside');
     a.ativo = true;
+    marcado = null;
+    pintarMarcado();
     a.grupo = grupo;
     a.alvos = a.el.dataset.arrasta.split(' ').map((pos) => ({ pos, el: lugarNaTela(grupo, pos) })).filter((v) => v.el);
     a.el.getAnimations().forEach((v) => v.cancel());
@@ -1881,7 +1932,7 @@ function soltar(e) {
   else {
     a.el.style.translate = '';
     if (antes) a.el.animate([{ translate: volta }, { translate: '0px 0px' }], { duration: 260, easing: 'cubic-bezier(.2, 1.3, .4, 1)' });
-    if (estado) desenharTela(); // o que mudou enquanto a pessoa segurava
+    if (estado) { desenharTela(); pintarMarcado(); } // o que mudou enquanto a pessoa segurava
   }
 }
 document.addEventListener('pointerup', soltar);
@@ -1894,7 +1945,7 @@ document.addEventListener('dragstart', (e) => { if (e.target.closest?.('[data-ar
 function htmlBanco(eu) {
   const j = eu.sexto;
   if (!j) return '<div class="banco"><span class="vazio"></span><div><b>Sexto homem</b><small>Seu banco está vazio. Quem não contratar ninguém recebe a sobra de menor nota.</small></div></div>';
-  return `<div class="banco"><span class="reserva-foto" data-voa="${esc(j.nome)}"${eu.vagasDoBanco.length ? ` data-arrasta="${eu.vagasDoBanco.join(' ')}"` : ''}>${retrato(j.nome, j.time)}</span><div><small>Sexto homem, joga no 2º e no 4º quarto</small><b>${esc(j.nome)}${j.nota ? ` <span class="num">${j.nota}</span>` : ''}</b><small>${nomesPos(j)}</small></div>${
+  return `<div class="banco">${eu.vagasDoBanco.length ? `<button type="button" class="reserva-foto" data-voa="${esc(j.nome)}" data-arrasta="${eu.vagasDoBanco.join(' ')}" aria-pressed="false" aria-label="Mudar ${esc(j.nome)} de lugar">${retrato(j.nome, j.time)}</button>` : `<span class="reserva-foto" data-voa="${esc(j.nome)}">${retrato(j.nome, j.time)}</span>`}<div><small>Sexto homem, joga no 2º e no 4º quarto</small><b>${esc(j.nome)}${j.nota ? ` <span class="num">${j.nota}</span>` : ''}</b><small>${nomesPos(j)}</small></div>${
     eu.vagasDoBanco.map((pos) => `<button type="button" class="botao" data-banco="${pos}">Trocar com ${esc(sobrenome(eu.quinteto[pos].nome))}</button>`).join('')}</div>`;
 }
 
@@ -2063,7 +2114,7 @@ function desenharLeilao(p) {
     faltam ? `${faltam === 1 ? 'Falta 1 vaga' : `Faltam ${faltam} vagas`}<br>Média de ${moedas(Math.floor(eu.moedas / faltam))} por vaga` : 'Quinteto completo'}</span>`);
   desenharFormacoes('leilao', eu.quinteto);
   por('album', htmlPiso(eu.quinteto, meu, vendido ? [] : l.posicoes, true));
-  $('dica-troca').hidden = !$('album').querySelector('[data-mover]');
+  $('dica-troca').hidden = !$('album').querySelector('[data-arrasta]');
 
   const minha = TATICAS.find((t) => t.id === estado.tatica);
   $('tatica-leilao').textContent = `Sua tática: ${minha.nome}.${minha.estilo ? ` Procure jogadores com o estilo ${ESTILOS[minha.estilo]}.` : ''}`;
@@ -3603,7 +3654,7 @@ $('copiar').addEventListener('click', async () => {
 // Botão clicado afunda, quica como bola e solta uma onda a partir do dedo.
 function quicar(e) {
   const b = e.target.closest('button, a.botao');
-  if (!b || b.disabled || b.matches('.vaga') || PARADO.matches || !b.animate) return;
+  if (!b || b.disabled || b.matches('.vaga, .reserva-foto') || PARADO.matches || !b.animate) return;
   b.animate([
     { transform: 'scale(.92)', offset: 0 },
     { transform: 'translateY(-5px) scale(1.05, .98)', offset: 0.35 },
@@ -3648,7 +3699,7 @@ document.addEventListener('click', (e) => {
     memoria.gravar('som', somLigado ? 'sim' : 'nao');
     pintarSom();
     if (somLigado) tocar('lance', 10);
-  } else if (d.mover) trocarLugar(d.mover, b.dataset.arrasta.split(' ')[0]);
+  }
   else if (d.velocidade) mandar({ t: 'velocidade', velocidade: Number(d.velocidade) });
   else if (d.notas) mandar({ t: 'configurar', notas: d.notas === 'sim' });
   else if (d.tirar) mandar({ t: 'tirar', id: Number(d.tirar) });
