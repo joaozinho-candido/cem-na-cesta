@@ -437,7 +437,8 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
 #mira[hidden] { display: none; }
 @media (min-width: 860px) { .placarzao.quadra { position: relative; } #mira { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); width: min(94%, 460px); } }
 @media (max-width: 859px) { #anuncio > div:has(.cobrancas) .retrato { display: none; } #anuncio > div:has(.cobrancas) { padding: 5px 12px; } }
-#mira b { display: block; font: 800 20px/1.1 var(--t); margin-bottom: 6px; }
+#mira b { display: block; font: 800 20px/1.1 var(--t); }
+#mira small { display: block; font-size: 15px; font-weight: 600; line-height: 1.2; margin: 2px 0 6px; }
 #mira .barra { position: relative; display: block; height: 26px; border-radius: 7px; background: linear-gradient(90deg, #d63a2f 0 var(--a), #ffc928 var(--a) var(--v), #2fae4e var(--v) calc(100% - var(--v)), #ffc928 calc(100% - var(--v)) calc(100% - var(--a)), #d63a2f calc(100% - var(--a))); }
 #mira .barra i { position: absolute; top: -5px; bottom: -5px; left: 0; width: 8px; margin-left: -4px; border-radius: 4px; background: #fff; border: 2px solid var(--tinta); }
 /* Na visão de trás, o aviso sai da frente da cesta. */
@@ -844,7 +845,7 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
       <section class="placarzao quadra"><div id="painel"></div>
         <div id="telao" aria-hidden="true"><div><span class="time"><i></i><b></b></span><span class="hora"><small></small><b></b></span><span class="time"><b></b><i></i></span></div></div>
         <div class="arena" id="arena"><div id="filme"><svg id="quadra" viewBox="0 52 600 278" role="img" aria-label="Quadra com os dois quintetos jogando"></svg><canvas id="gente" width="1800" height="834" aria-hidden="true"></canvas></div><div id="apertado" aria-hidden="true"></div><div id="anuncio" aria-hidden="true"></div><canvas id="cinema" aria-hidden="true" hidden></canvas></div>
-        <button id="mira" type="button" hidden><b></b><span class="barra"><i></i></span></button>
+        <button id="mira" type="button" hidden><b></b><small></small><span class="barra"><i></i></span></button>
         <button class="botao" id="pronto" type="button">Estou pronto</button></section>
       <section id="duelo-numeros" class="comparacao"></section>
       <ol id="narracao" class="narracao"></ol>
@@ -1400,6 +1401,47 @@ const PECAS = {
 const [L_FOLHA, A_FOLHA, POR_PONTO, CHAO_DO_CORPO] = [1160, 532, 220, -0.49];
 const VIRADA = { lado: 0.88, frente: 0.3, costas: 2.62 }; // quanto o corpo está virado
 
+// O que alguns jogadores usavam em quadra: [peça, lado do corpo (D, E ou os dois), cor]. 'time' é a cor do uniforme.
+const ACESSORIOS = {
+  'Allen Iverson': [['manga', 'D', '#ffffff'], ['tenis', 'DE', '#ffffff']],
+  'James Harden': [['manga', 'E', '#1d1d20']],
+  'Carmelo Anthony': [['manga', 'D', '#ffffff']],
+  'Kobe Bryant': [['manga', 'D', '#1d1d20'], ['tenis', 'DE', '#f2b81c']],
+  'LeBron James': [['manga', 'D', '#ffffff']],
+  'Michael Jordan': [['munheca', 'E', '#1d1d20'], ['tenis', 'DE', '#c3192b']],
+  'Dwyane Wade': [['joelheira', 'DE', '#1d1d20']],
+  'Joel Embiid': [['joelheira', 'E', '#1d1d20']],
+  'Patrick Ewing': [['joelheira', 'DE', '#ffffff']],
+  'Wilt Chamberlain': [['joelheira', 'DE', '#ffffff']],
+  'Bill Walton': [['joelheira', 'DE', '#ffffff']],
+  'Kawhi Leonard': [['legging', 'D', '#1d1d20']],
+  'LaMelo Ball': [['tenis', 'D', '#d9262e'], ['tenis', 'E', '#35b04a']],
+  'Anthony Edwards': [['tenis', 'DE', '#ff6a4d']],
+};
+const ONDE_FICA = { manga: ['braco', 92, 261], munheca: ['braco', 196, 228], joelheira: ['perna', 158, 252], legging: ['perna', 0, 318], tenis: ['tenis', 0, 123] };
+// Pinta os acessórios de um lado do corpo numa cópia da folha, guardando a luz e a sombra do desenho.
+function porAcessorios(folha, itens, tamanho, cores) {
+  const [c, x] = tela(folha.width, folha.height);
+  x.drawImage(folha, 0, 0);
+  for (const [peca, , cor] of itens) {
+    const [onde, de, ate] = ONDE_FICA[peca], tinta = cor === 'time' ? cores[0] : cor, rgb = [1, 3, 5].map((i) => parseInt(tinta.slice(i, i + 2), 16));
+    for (const nome of onde === 'tenis' ? ['tenis', 'tenisF'] : [onde]) {
+      const [fx, fy, fl] = PECAS[nome], alto = Math.min(ate, PECAS[nome][3]) - de;
+      const area = [fx * tamanho, (fy + de) * tamanho, fl * tamanho, alto * tamanho].map(Math.round), img = x.getImageData(...area), { data } = img;
+      let soma = 0, conta = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 200) { soma += data[i] + data[i + 1] + data[i + 2]; conta++; }
+      const media = soma / (conta || 1), barra = onde === 'tenis' || peca === 'legging' ? 0 : 5 * tamanho;
+      for (let i = 0; i < data.length; i += 4) {
+        const y = (i >> 2) / img.width | 0, borda = y < barra || y >= img.height - barra ? 0.72 : 1;
+        const luz = Math.max(0.15, Math.min(1.18, (data[i] + data[i + 1] + data[i + 2]) / media)) * borda * 0.94;
+        for (let k = 0; k < 3; k++) data[i + k] = Math.min(255, rgb[k] * luz + (luz > 1 ? 14 * (luz - 0.94) : 0));
+      }
+      x.putImageData(img, area[0], area[1]);
+    }
+  }
+  return c;
+}
+
 // Veste as peças com as cores do time. Tamanho 0.5 basta para a quadra; 1 é para ver de perto.
 function montarPecas(nome, veste, espelho = false, vista = 'lado', tamanho = 0.5, humor = false) { // humor: true sorri, 'triste' chora
   const [corpo, cabeca, temFeliz] = BONECOS[nome] || ['0', 'sem-pintura', true];
@@ -1451,7 +1493,10 @@ function montarPecas(nome, veste, espelho = false, vista = 'lado', tamanho = 0.5
       w.drawImage(c, (px - 50) * tamanho, (py - 50) * tamanho, 100 * tamanho, 100 * tamanho, 0, 0, 100, 100);
       return o;
     });
-    return { folha: c, rosto: r, vista, tamanho, ombros, corpo: corpoDe(nome) };
+    // O lado direito dele é o mais perto de quem olha, menos quando está virado para a esquerda.
+    const usa = ACESSORIOS[nome] || [], doLado = (l) => { const itens = usa.filter(([, lado]) => lado.includes(l)); return itens.length ? porAcessorios(c, itens, tamanho, veste.cores) : c; };
+    const [direito, esquerdo] = [doLado('D'), doLado('E')];
+    return { folha: c, perto: espelho ? esquerdo : direito, longe: espelho ? direito : esquerdo, rosto: r, vista, tamanho, ombros, corpo: corpoDe(nome) };
   });
 }
 
@@ -1645,7 +1690,8 @@ function caminho(p, onde) {
 // Desenha o boneco. base: { x, y, escala, dir }, com (x, y) no chão entre os pés.
 // De costas, os braços ficam na frente do corpo dele, ou seja, atrás para quem olha; base.atras desenha a bola ali.
 function desenharOssos(x, pecas, ossos, base) {
-  const { folha, rosto, vista, tamanho } = pecas;
+  const { rosto, vista, tamanho } = pecas;
+  let { folha } = pecas; // braços e pernas podem usar a folha com acessórios do seu lado
   const { alto, largo } = pecas.corpo;
   const r = resolver(ossos, vista, pecas.corpo);
   const { dir } = base, escala = base.escala * alto;
@@ -1685,6 +1731,7 @@ function desenharOssos(x, pecas, ossos, base) {
     }
   };
   const braco = (b) => {
+    folha = b === r.perto ? pecas.perto : pecas.longe;
     // De braço erguido, a mão vira para a frente.
     peca('aberta', b.pontos[3], ...b.rumo, b.rumo[1] > .1 ? -1 : 1, 1, null, Math.sqrt(largo));
     // O topo redondo do braço aponta para o cotovelo; assim ele gira dentro do ombro sem fazer ponta.
@@ -1701,6 +1748,7 @@ function desenharOssos(x, pecas, ossos, base) {
     x.restore();
   };
   const perna = (l) => {
+    folha = l === r.pernaPerto ? pecas.perto : pecas.longe;
     const [q, j, t] = l.pontos;
     const [cx, cy] = [t[0] - j[0], t[1] - j[1]], c = Math.hypot(cx, cy) || 1;
     membro('perna', caminho(l.pontos, [0, .51, 1]), 1.43);
@@ -2333,7 +2381,7 @@ function avisarCesta({ pa, pb, jogada }) {
 function avisarFalta(jogada, duracao) {
   const j = acharJogador(estado.partida, jogada);
   $('anuncio').style.setProperty('--dura', `${Math.max(0.8, duracao * 0.93 / 1000)}s`);
-  $('anuncio').innerHTML = `<div>${retrato(j.nome, j.time)}<span><b>${jogada.disputa ? 'DESEMPATE!' : 'FALTA!'}</b><strong>${esc(j.nome)}</strong><small>${jogada.real ? `${Math.round(jogada.real)}% na vida real` : jogada.disputa ? 'Uma cobrança' : 'Dois lances livres'}</small></span><span class="cobrancas"><i></i>${jogada.disputa ? '' : '<i></i>'}</span></div>`;
+  $('anuncio').innerHTML = `<div>${retrato(j.nome, j.time)}<span><b>${jogada.disputa ? 'DESEMPATE!' : 'FALTA!'}</b><strong>${esc(j.nome)}</strong><small>${aproveitamento(jogada)}</small></span><span class="cobrancas"><i></i>${jogada.disputa ? '' : '<i></i>'}</span></div>`;
 }
 // O jogo empatou: avisa depois que a última bola cair e já busca quem vai cobrar, visto de trás.
 function avisarEmpate(p, jogo) {
@@ -2807,6 +2855,14 @@ function prepararQuadra(p, jogo) {
   }
 }
 
+// Cada jogada resume várias posses. Os outros pontos entram logo no começo, para a cesta valer exatamente o que vale.
+function placarDaCena(cena, feitos) {
+  const { depois, jogada } = cena, lado = cena.autor?.dir > 0 || cena.dir > 0 ? 'pa' : 'pb';
+  quadra.placar = { ...quadra.placar, pa: depois.pa, pb: depois.pb, [lado]: depois[lado] - jogada.pontos + feitos };
+  if (estado?.partida?.campeonato) desenharJogo(estado.partida);
+}
+const aproveitamento = (j) => (j.real ? `${Math.round(j.real)}% na vida real` : `acerta uns ${j.acerto}%`);
+
 // Barra do lance livre. Verde é cesta, amarelo é aro e vermelho é air ball; quem confere é o servidor.
 const mira = { chave: '', n: -1, desde: 0, onde: 0, tocou: false };
 const RESULTADOS = { cesta: 'Cesta!', aro: 'Deu aro!', ar: 'Air ball!' };
@@ -2823,6 +2879,7 @@ function moverMira(agora) {
     caixa.style.setProperty('--v', `${50 - j.mira.verde * 50}%`);
     caixa.style.setProperty('--a', `${50 - (j.mira.verde / 2 + j.mira.amarelo) * 100}%`);
     caixa.querySelector('b').textContent = j.disputa ? 'Desempate: toque no verde!' : `${n ? '2º' : '1º'} lance livre: toque no verde!`;
+    caixa.querySelector('small').textContent = `${j.nome}: ${aproveitamento(j)}`;
     caixa.hidden = false;
     caixa.scrollIntoView({ block: 'nearest', behavior: PARADO.matches ? 'auto' : 'smooth' });
   }
@@ -3294,9 +3351,10 @@ function moverQuadra(agora, dt) {
   const momento = cena?.tipo === 'livre' ? COBRANCAS[1][0] + (COBRANCAS[1][1] - COBRANCAS[1][0]) * CHEGA : cena?.craque?.pronto ? cena.craque.t0 + (1 - cena.craque.t0) * PARTES[cena.craque.nivel][1] : cena?.tipo === 'roubo' ? 0.46 : cena?.toco ? 0.62 : CAI;
   if (cena?.tipo === 'livre') {
     if (!cena.apitou && t > 0.07) { cena.apitou = true; tocar('apito'); avisarFalta(cena.jogada, cena.duracao + (cena.jogada.mira ? 9000 : 0)); if (cena.jogada.mira && cena.jogada.id === estado.voce) $('arena').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-    if (!cena.primeira && t > COBRANCAS[0][0] + (COBRANCAS[0][1] - COBRANCAS[0][0]) * CHEGA) { cena.primeira = true; tocar(cena.jogada.livres[0] ? 'cesta' : 'aro'); marcarCobrancas(cena.jogada, 1); }
+    if (!cena.primeira && t > COBRANCAS[0][0] + (COBRANCAS[0][1] - COBRANCAS[0][0]) * CHEGA) { cena.primeira = true; tocar(cena.jogada.livres[0] ? 'cesta' : 'aro'); marcarCobrancas(cena.jogada, 1); if (cena.depois) placarDaCena(cena, +!!cena.jogada.livres[0]); }
     if (cena.depois && t >= momento) { marcarCobrancas(cena.jogada, 2); if (cena.jogada.mira) setTimeout(() => { if (quadra.cena === cena || !quadra.cena) $('anuncio').innerHTML = ''; }, 900); }
   }
+  if (cena?.depois && !cena.somou && t > 0.05 && !cena.jogada.disputa) { cena.somou = true; placarDaCena(cena, 0); }
   if (cena?.depois && t >= momento) { mudarPlacar(cena.depois); cena.depois = null; reagir(cena, agora); tocar(cena.tipo === 'roubo' ? 'roubo' : cena.toco ? 'toco' : (cena.jogada.livres ? !cena.jogada.livres[1] : !cena.jogada.pontos) ? 'aro' : cena.jogada.enterrada ? 'enterrada' : 'cesta'); if (estado?.partida?.campeonato) desenharJogo(estado.partida); }
   const filme = cena?.craque?.pronto && !cena.craque.pulou && t < 1 ? cena.craque : null;
   $('cinema').hidden = !filme;
@@ -3514,13 +3572,14 @@ function prepararFinal(cena) {
   const heroi = toco || autor; // se a bola não cai, só quem deu o toco aparece no fim
   const c = { nome: autor.nome, heroi: heroi.nome, nivel: 'final', veste: autor.veste, festa: heroi.veste, errou: errou && !toco, toco: !!toco, perdeu: errou, dir: toco ? -1 : 1, feitos: {},
     antes: `${final.pa - (casa ? jogada.pontos : 0)} x ${final.pb - (casa ? 0 : jogada.pontos)}`, placar: `${final.pa} x ${final.pb}`,
-    titulo: toco ? 'TOCO SALVADOR!' : errou ? 'TUDO IGUAL!' : 'CESTA DA VITÓRIA!', segue: jogada.perdeu === 'livres' ? 'DECISÃO NOS LANCES LIVRES' : 'VAI PARA A PRORROGAÇÃO',
+    titulo: errou ? 'TUDO IGUAL!' : 'CESTA DA VITÓRIA!', segue: jogada.perdeu === 'livres' ? 'DECISÃO NOS LANCES LIVRES' : 'VAI PARA A PRORROGAÇÃO',
     lance: toco ? 'toco' : jogada.enterrada ? 'enterrada' : jogada.deTres ? 'tres' : 'arremesso', jeito: toco ? 'sobe' : jogada.enterrada ? 'crava' : 'estouro' };
   cena.craque = c;
-  const amigos = errou ? [] : quadra.bonecos.filter((b) => b.id === heroi.id && b !== heroi).slice(0, 4);
+  const humor = errou && !toco ? 'triste' : true;
+  const amigos = quadra.bonecos.filter((b) => b.id === heroi.id && b !== heroi).slice(0, errou ? 2 : 4);
   const arremessa = montarPecas(autor.nome, autor.veste, false, 'lado', 1), defende = montarPecas(outro.nome, outro.veste, true, 'lado', 1);
-  Promise.all([toco ? defende : arremessa, toco ? arremessa : defende, montarPecas(autor.nome, autor.veste, false, 'frente', 1), montarPecas(heroi.nome, heroi.veste, false, 'frente', 1, true),
-    ...amigos.map((b) => montarPecas(b.nome, b.veste, false, 'frente', 0.5, true))]).then(([lado, rival, serio, frente, ...time]) => {
+  Promise.all([toco ? defende : arremessa, toco ? arremessa : defende, montarPecas(autor.nome, autor.veste, false, 'frente', 1), montarPecas(heroi.nome, heroi.veste, false, 'frente', 1, humor),
+    ...amigos.map((b) => montarPecas(b.nome, b.veste, false, 'frente', 0.5, humor))]).then(([lado, rival, serio, frente, ...time]) => {
     const t = (performance.now() - cena.inicio) / cena.duracao;
     if (!lado || !serio || !frente || t > 0.3 || quadra.cena !== cena) return;
     Object.assign(c, { lado, serio, frente, rival, time: time.filter(Boolean), t0: Math.max(0, t), pronto: true });
@@ -3535,7 +3594,7 @@ function letreiro(x, texto, cx, y, tamanho, cor, vao) {
   x.strokeText(texto, cx, y); x.fillText(texto, cx, y);
 }
 function pintarFinal(x, c, u, L, A, agora) {
-  const [ABRE, GOLPE] = PARTES.final, FESTA = c.perdeu ? 0.8 : GOLPE, [a, b] = c.festa.cores;
+  const [ABRE, GOLPE] = PARTES.final, FESTA = c.toco ? 0.88 : c.perdeu ? 0.82 : GOLPE, [a, b] = c.festa.cores;
   const som = (nome, quando) => { if (u >= quando && !c.feitos[nome + quando]) { c.feitos[nome + quando] = true; tocar(nome); } };
   const bate = Math.max(0, Math.sin(agora / 1000 * 2 * Math.PI * 1.15)) ** 6; // o coração
   som('coracao', 0); som('coracao', 0.24); som('coracao', 0.44);
@@ -3567,15 +3626,31 @@ function pintarFinal(x, c, u, L, A, agora) {
     if (!resta) { x.strokeStyle = `rgb(255 42 20 / ${1 - apagou * 0.6})`; x.lineWidth = 16; x.strokeRect(0, 8, L, A - 16); }
     letreiro(x, resta.toFixed(1).replace('.', ','), L * 0.14, 72, 54 * (resta ? 1 + bate * 0.12 : 1.35 - apagou * 0.35), resta ? '#ffd257' : '#ff3b1f', L * 0.24);
   } else if (u < FESTA) {
-    // Não caiu: silêncio, e a mão na cabeça.
+    const meio = (1 - Math.cos(agora / 300)) / 2;
+    if (c.toco) {
+      // Quem deu o toco comemora na cara do adversário.
+      som('explosao', GOLPE);
+      const q = trecho(u, GOLPE, FESTA), px = L * 0.27, luz = x.createRadialGradient(px, A * 0.45, 10, px, A * 0.45, L * 0.75);
+      luz.addColorStop(0, '#ffdf7a'); luz.addColorStop(0.4, '#d0561a'); luz.addColorStop(1, '#3a0b06');
+      x.fillStyle = luz; x.fillRect(0, 0, L, A);
+      c.time.forEach((pecas, i) => desenharOssos(x, pecas, misturar(OSSOS.vibra, OSSOS.vibra2, (1 + Math.sin(agora / 200 + i * 2)) / 2), { x: px + (i ? 0.15 : -0.18) * L, y: A + 30 - Math.abs(Math.sin(agora / 180 + i)) * 16, escala: 52, dir: 1 }));
+      desenharOssos(x, c.frente, misturar(OSSOS.negar, OSSOS.negar2, (1 + Math.sin(agora / 110)) / 2), { x: px, y: A * 0.56 + 88 * 3.05 - Math.abs(Math.sin(agora / 220)) * 6, escala: 88 + q * 8, dir: 1 });
+      const entra = 1 + (1 - suave(Math.min(1, q / 0.18))) * 0.9;
+      letreiro(x, 'AQUI NÃO,', L * 0.72, A * 0.38, 54 * entra, '#fff', L * 0.5);
+      letreiro(x, 'QUERIDINHA!', L * 0.72, A * 0.6, 62 * entra, '#ffd257', L * 0.5);
+      letreiro(x, c.heroi, L * 0.72, A * 0.78, 30, '#fff', L * 0.48);
+    } else {
+    // Não caiu: silêncio, a mão na cabeça e o time inteiro desanimado.
     const q = trecho(u, GOLPE, FESTA), px = L * 0.27, luz = x.createRadialGradient(px, A * 0.45, 10, px, A * 0.45, L * 0.7);
     luz.addColorStop(0, '#47607a'); luz.addColorStop(1, '#0a0f16');
     x.fillStyle = luz; x.fillRect(0, 0, L, A);
-    const ossos = OSSOS.lamenta.slice();
+    c.time.forEach((pecas, i) => desenharOssos(x, pecas, misturar(OSSOS.triste, OSSOS.enxuga, i ? meio : 0.15 * meio), { x: px + (i ? 1 : -1) * L * 0.17, y: A + 34, escala: 52, dir: 1 }));
+    const ossos = misturar(OSSOS.lamenta, OSSOS.triste, suave(trecho(q, 0.45, 0.8))).slice();
     ossos[43] += 0.1 + Math.sin(agora / 260) * 0.05;
-    desenharOssos(x, c.serio, ossos, { x: px, y: A * 0.56 + 96 * 3.05, escala: 96 + q * 8, dir: 1 });
+    desenharOssos(x, c.frente, ossos, { x: px, y: A * 0.56 + 96 * 3.05, escala: 96 + q * 8, dir: 1 });
     letreiro(x, 'NÃO CAIU!', L * 0.72, A * 0.5, 62, '#fff', L * 0.48);
     letreiro(x, c.nome, L * 0.72, A * 0.68, 30, '#b9cbdc', L * 0.48);
+    }
   } else if (c.perdeu) {
     // Ninguém ganhou ainda: o placar empatado e o que vem agora.
     som('apito', FESTA);

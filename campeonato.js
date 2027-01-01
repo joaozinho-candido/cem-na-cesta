@@ -247,7 +247,7 @@ class Campeonato {
     // Depois das três, a pressão aumenta a cada rodada, para a disputa não se arrastar.
     const aperto = 0.85 ** Math.max(0, lista.length + 1 - COBRANCAS_DO_DESEMPATE);
     const chance = chanceDe(quem) * (1 + aperto) / 2, mira = miraDe(chanceDe(quem));
-    const jogada = { id: time.id, nome: quem.nome, pontos: 0, real: LANCES[quem.nome] || null, deTres: false, enterrada: false, disputa: true, livres: [false, null], como: [null], dura: LANCE_LIVRE_MS, n: (jogo.jogada?.n || 0) + 1 };
+    const jogada = { id: time.id, nome: quem.nome, pontos: 0, real: LANCES[quem.nome] || null, acerto: Math.round(chanceDe(quem) * 100), deTres: false, enterrada: false, disputa: true, livres: [false, null], como: [null], dura: LANCE_LIVRE_MS, n: (jogo.jogada?.n || 0) + 1 };
     jogo.jogada = jogada;
     jogo.cobranca = { placar: lado === 'a' ? 'pa' : 'pb', time, chance, vez: 1, lista };
     if (time.auto || time.robo) this.cobrar(jogo);
@@ -392,7 +392,7 @@ class Campeonato {
     const pontos = livres.filter(Boolean).length;
     jogo[placar] += pontos;
     if (pontos) this.anotar(jogo, time, nome, 'pts', pontos);
-    return { id: time.id, nome, pontos, real: LANCES[nome] || null, deTres: false, enterrada: false, falta: this.sortearQuem(rival, { D: 1.5 }, ALTURA), livres, placar, chance };
+    return { id: time.id, nome, pontos, real: LANCES[nome] || null, acerto: Math.round(chance * 100), deTres: false, enterrada: false, falta: this.sortearQuem(rival, { D: 1.5 }, ALTURA), livres, placar, chance };
   }
 
   // Se o time é de uma pessoa, ela mesma cobra: os pontos sorteados saem e a barra decide.
