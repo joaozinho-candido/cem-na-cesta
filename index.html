@@ -1219,7 +1219,7 @@ function recortar(arquivo, mascara) {
     const novo = y.createImageData(l, a);
     for (let i = 0; i < data.length; i += 4) {
       const parteDela = canal < 0 ? Math.max(0, 255 - data[i] - data[i + 1] - data[i + 2]) : data[i + canal];
-      novo.data[i + 3] = parteDela * data[i + 3] / 255;
+      novo.data[i + 3] = parteDela * Math.min(1, data[i + 3] / 40); // até a borda, sem deixar uma linha clara na emenda
     }
     y.putImageData(novo, 0, 0);
     partes[parte] = c;
@@ -1259,6 +1259,13 @@ function estampa(x, veste, espelho, deLado, costas = false) {
   x.fillStyle = n; x.fillText(letras, 0, 0);
   x.restore();
 }
+// Soma os panos antes de tingir: onde dois se encontram, a cor fica cheia e a emenda some.
+function juntarPanos(panos) {
+  const [c, x] = tela(panos[0].width, panos[0].height);
+  x.globalCompositeOperation = 'lighter';
+  for (const pano of panos) x.drawImage(pano, 0, 0);
+  return c;
+}
 const montados = new Map();
 // Devolve uma promessa com o boneco pronto. Espelho: olhando para a esquerda.
 // Proporção do boneco: tamanho da cabeça e quanto ela sobe para o pescoço aparecer.
@@ -1289,11 +1296,16 @@ function montar(nome, veste, pose = 'drible', espelho = false, guardar = true) {
       const cresce = (y) => { y.translate(174, 470); y.scale(sobe * (1 + (largo - 1) * 0.7), sobe); y.translate(-174, -470); };
       x.save(); cresce(x);
       x.drawImage(base, 0, 0);
+      const pano = juntarPanos([
+        pintarPano(partes.calcao, cheio(veste.desenho === 'lisa' ? a : b)),
+        pintarPano(partes.camisa, (y) => estampa(y, veste, espelho, deLado)),
+        pintarPano(partes.detalhe, cheio(veste.desenho === 'lisa' ? detalhe : a)),
+        pintarPano(partes.filete, cheio(n === detalhe ? a : n)),
+      ]);
       x.globalCompositeOperation = 'multiply';
-      x.drawImage(pintarPano(partes.calcao, cheio(veste.desenho === 'lisa' ? a : b)), 0, 0);
-      x.drawImage(pintarPano(partes.camisa, (y) => estampa(y, veste, espelho, deLado)), 0, 0);
-      x.drawImage(pintarPano(partes.detalhe, cheio(veste.desenho === 'lisa' ? detalhe : a)), 0, 0);
-      x.drawImage(pintarPano(partes.filete, cheio(n === detalhe ? a : n)), 0, 0);
+      x.drawImage(pano, 0, 0);
+      x.globalCompositeOperation = 'destination-in';
+      x.drawImage(base, 0, 0);
       x.restore();
       x.globalCompositeOperation = 'source-over';
       x.translate(174 - 12 * sobe, 148.4 - PESCOCO * 109 - (470 - 148.4) * (sobe - 1)); x.scale(CABECA, CABECA);
@@ -1382,9 +1394,9 @@ function montarPecas(nome, veste, espelho = false, vista = 'lado', tamanho = 0.5
     x.imageSmoothingQuality = 'high';
     x.scale(tamanho, tamanho);
     x.drawImage(base, 0, 0);
-    x.globalCompositeOperation = 'multiply';
-    x.drawImage(pintarPano(partes.calcao, cheio(veste.desenho === 'lisa' ? a : b)), 0, 0);
-    x.drawImage(pintarPano(partes.camisa, (y) => {
+    const pano = juntarPanos([
+      pintarPano(partes.calcao, cheio(veste.desenho === 'lisa' ? a : b)),
+      pintarPano(partes.camisa, (y) => {
       for (const [peca, deLado] of [[PECAS.tronco, true], [PECAS.troncoF, false]]) {
         y.save();
         y.beginPath(); y.rect(...peca.slice(0, 4)); y.clip();
@@ -1392,9 +1404,15 @@ function montarPecas(nome, veste, espelho = false, vista = 'lado', tamanho = 0.5
         estampa(y, veste, espelho, deLado, costas);
         y.restore();
       }
-    }), 0, 0);
-    x.drawImage(pintarPano(partes.detalhe, cheio(veste.desenho === 'lisa' ? detalhe : a)), 0, 0);
-    x.drawImage(pintarPano(partes.filete, cheio(n === detalhe ? a : n)), 0, 0);
+    }),
+      pintarPano(partes.detalhe, cheio(veste.desenho === 'lisa' ? detalhe : a)),
+      pintarPano(partes.filete, cheio(n === detalhe ? a : n)),
+    ]);
+    x.globalCompositeOperation = 'multiply';
+    x.drawImage(pano, 0, 0);
+    x.globalCompositeOperation = 'destination-in';
+    x.drawImage(base, 0, 0);
+    x.globalCompositeOperation = 'source-over';
     const [r, z] = tela(tamanho < 1 ? 320 : 480, tamanho < 1 ? 230 : 345);
     z.imageSmoothingQuality = 'high';
     z.drawImage(rosto, 0, 0, r.width, r.height);
@@ -2992,6 +3010,26 @@ function moverLance(x, cena, t, agora) {
   if (c && !atras) { const m = autor.maosTras.perto; desenharBola(x, [m[0] + k * .04, mistura(m[1] + k * .2, py - k * R, quique(agora, 150))], k * R, agora / 170); }
 }
 
+// Onde o boneco deve estar no tempo t (de 0 a 1) da jogada.
+const destinoEm = (b, t) => b.rota.findLast(([quando]) => quando <= t) || b.rota[0];
+// Abre espaço: confere cada parada do caminho e afasta quem ia ficar em cima de outro. Quem decide a jogada não sai do lugar.
+function espalhar(fixos) {
+  const todos = quadra.bonecos;
+  for (const b of todos) b.rota = b.rota.map((p) => [...p]).sort((p, q) => p[0] - q[0]);
+  const horas = [...new Set(todos.flatMap((b) => b.rota.map(([q]) => q)))].sort((a, b) => a - b);
+  for (let vez = 0; vez < 10; vez++) for (const t of horas) todos.forEach((a, i) => { for (const b of todos.slice(i + 1)) {
+    const p = destinoEm(a, t), q = destinoEm(b, t), dx = q[1] - p[1], dy = q[2] - p[2], d = Math.hypot(dx / 42, dy / 30);
+    if (d >= 1) continue;
+    const pa = fixos.includes(a) ? 0 : 1, pb = fixos.includes(b) ? 0 : 1;
+    if (!pa && !pb) continue;
+    // Empurra para onde há mais espaço: para os lados e, um pouco menos, para cima e para baixo.
+    const falta = (1 - d) / (pa + pb), sx = Math.sign(dx) || (a.pos < b.pos ? 1 : -1), sy = Math.sign(dy) || (a.pos < b.pos ? 1 : -1);
+    for (const [r, s, peso] of [[p, -1, pa], [q, 1, pb]]) {
+      r[1] = Math.min(572, Math.max(28, r[1] + s * sx * falta * 24 * peso));
+      r[2] = Math.min(316, Math.max(174, r[2] + s * sy * falta * 20 * peso));
+    }
+  } });
+}
 const sorteia = (lista) => lista[Math.floor(Math.random() * lista.length)];
 // Escolhe como a jogada vai ser encenada e o caminho de cada um. Rota: [quando, x, y], com o tempo de 0 a 1.
 function montarCena(jogada, depois, duracao) {
@@ -3061,6 +3099,7 @@ function montarCena(jogada, depois, duracao) {
   if (rebote && rebote !== autor) rebote.rota.push([0.52, ...em(62, 236)]);
   // Cesta feita: o outro time já sai para o ataque.
   if (jogada.pontos) for (const b of rivais) b.rota.push([0.9, b.rota.at(-1)[1] - dir * 40, b.rota.at(-1)[2]]);
+  espalhar([autor, passe, ladrao, toco]);
   return { jogada, depois, duracao, inicio: performance.now(), autor, passe, aro, dir, tipo, sozinho, marca, ladrao, toco, rebote };
 }
 
@@ -3220,10 +3259,10 @@ function moverQuadra(agora, dt) {
   }
   // Ninguém ocupa o mesmo espaço: quem encosta demais vai se afastando.
   if (dt) quadra.bonecos.forEach((a, i) => { for (const b of quadra.bonecos.slice(i + 1)) {
-    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx / 34, dy / 20);
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx / 38, dy / 26);
     if (d >= 1) continue;
-    const forca = (1 - d) * dt * 0.09, lado = dy < 0 || (!dy && a.pos < b.pos) ? -1 : 1;
-    for (const [q, s] of [[a, -1], [b, 1]]) { q.x += s * Math.sign(dx || a.dir) * forca * 0.6; q.y = Math.min(316, Math.max(172, q.y + s * lado * forca)); }
+    const forca = (1 - d) * dt * 0.13, lado = dy < 0 || (!dy && a.pos < b.pos) ? -1 : 1;
+    for (const [q, s] of [[a, -1], [b, 1]]) { if (q === cena?.autor) continue; q.x += s * Math.sign(dx || a.dir) * forca * 0.6; q.y = Math.min(316, Math.max(172, q.y + s * lado * forca)); }
   } });
   // Quem está mais perto da câmera é desenhado por último.
   for (const b of quadra.bonecos.slice().sort((p, q) => p.y - q.y)) {
