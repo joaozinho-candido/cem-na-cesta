@@ -8,7 +8,7 @@ const cam=new T.PerspectiveCamera(17.2,LARG/ALT,1,60);cam.position.set(0,2.45,17
 // ruído e sorteio repetível
 let sd=1;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
 const g=(x,c,w)=>Math.exp(-((x-c)**2)/(2*w*w));const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
-const PELE=['#d9cbbb','#e2a582','#cb8a5e','#a86a42','#7d4a2e','#54331f','#38221a'].map(c=>new T.Color(c));
+const PELE=['#d9cbbb','#d99c79','#c4875f','#a26c4b','#7d4a2e','#54331f','#38221a'].map(c=>new T.Color(c));
 const CAB={preto:'#0d0a09',castanho:'#43281a',loiro:'#c4954a',ruivo:'#8f4a24',grisalho:'#6d655f',platinado:'#d9cba6',mel:'#7a4c26',cru:'#cdbba8'};
 // ---- rosto esculpido: campo de distância com uniões suaves ----
 const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25};const smax=(a,b,k)=>-smin(-a,-b,k);
@@ -234,10 +234,11 @@ function mao(G,m,p,d,n,abre=1,lado=1,cur=.25){ // p pulso, d direção dos dedos
   G.add(membro([at(.03,-.06,0),at(.09,-.125,-.01),at(.155,-.16-.02*abre,-.03),at(.19,-.165-.03*abre,-.05)],v=>pontas(.031-.006*v,v),m,24,14))}
 function tronco(fem){const f=fem?.88:1;return (x0,y,z)=>{const x=Math.abs(x0);let d=ell(x,y,z,0,1.45,0,.335*f,.46,.235);d=smin(d,ell(x,y,z,0,1.92,-.01,.45*f,.36,.275),.16);
   d=smin(d,ell(x,y,z,.18,1.97,.17,.20,.155,fem?.15:.125),.10);d=smin(d,cps(x,y,z,.06,2.42,-.05,.42*f,2.20,-.03,.115,.115),.14);d=smin(d,bol(x,y,z,.52*f,2.13,-.01,fem?.135:.168),.12);
-  d=smin(d,cps(x,y,z,0,2.12,-.10,0,2.72,-.17,.215*f,.205*f),.14);return smax(d,-(cps(x,y,z,.03,2.30,.17,.25,2.33,.12,.012,.01)-.004),.05)}}
-function cores(tom,time,fem,masc){const c=document.createElement('canvas');c.width=c.height=2048;const x=c.getContext('2d');const X=v=>1024+v*1500,Y=v=>2048-(v-1.0)*1180; // x em ±.68, y de 1.0 a 2.73
+  d=smin(d,cps(x,y,z,0,2.12,-.06,0,2.92,-.035,.200*f,.168*f),.13);return smax(d,-(cps(x,y,z,.03,2.30,.17,.25,2.33,.12,.012,.01)-.004),.05)}}
+function cores(tom,time,fem,masc,costas){const [g1,g2,g3]=costas?[2.34,2.25,2.235]:[2.20,2.07,1.96]; // altura da gola
+  const c=document.createElement('canvas');c.width=c.height=2048;const x=c.getContext('2d');const X=v=>1024+v*1500,Y=v=>2048-(v-1.0)*1180; // x em ±.68, y de 1.0 a 2.73
   const pele='#'+PELE[tom].getHexString();if(!masc){x.fillStyle=pele;x.fillRect(0,0,2048,2048)}const f=fem?.88:1;
-  const forma=()=>{x.beginPath();x.moveTo(X(-.70),Y(.98));x.lineTo(X(-.70),Y(1.80));x.lineTo(X(-.475*f),Y(1.86));x.bezierCurveTo(X(-.37*f),Y(1.98),X(-.35*f),Y(2.15),X(-.345*f),Y(2.50));x.lineTo(X(-.215*f),Y(2.50));x.bezierCurveTo(X(-.20*f),Y(2.25),X(-.10),Y(2.10),X(0),Y(1.97));x.bezierCurveTo(X(.10),Y(2.10),X(.20*f),Y(2.25),X(.215*f),Y(2.50));x.lineTo(X(.345*f),Y(2.50));x.bezierCurveTo(X(.35*f),Y(2.15),X(.37*f),Y(1.98),X(.475*f),Y(1.86));x.lineTo(X(.70),Y(1.80));x.lineTo(X(.70),Y(.98));x.closePath()};
+  const forma=()=>{x.beginPath();x.moveTo(X(-.70),Y(.98));x.lineTo(X(-.70),Y(1.80));x.lineTo(X(-.475*f),Y(1.86));x.bezierCurveTo(X(-.395*f),Y(1.98),X(-.385*f),Y(2.15),X(-.385*f),Y(2.50));x.lineTo(X(-.262*f),Y(2.50));x.bezierCurveTo(X(-.25*f),Y(g1),X(-.12),Y(g2),X(0),Y(g3));x.bezierCurveTo(X(.12),Y(g2),X(.25*f),Y(g1),X(.262*f),Y(2.50));x.lineTo(X(.385*f),Y(2.50));x.bezierCurveTo(X(.385*f),Y(2.15),X(.395*f),Y(1.98),X(.475*f),Y(1.86));x.lineTo(X(.70),Y(1.80));x.lineTo(X(.70),Y(.98));x.closePath()};
   forma();x.save();x.clip();x.fillStyle=time[0];x.fillRect(0,0,2048,2048);
   // faixas laterais
   for(const s of [-1,1]){x.fillStyle=time[1];x.fillRect(X(s*.375*f)-(s<0?170:0),0,170,2048);x.fillStyle=time[2];x.fillRect(X(s*.375*f)-(s<0?0:14),0,14,2048)}
@@ -273,10 +274,10 @@ const POSES={
   toco:{be:[[.54,2.32,.06],[.60,2.90,.24],[.46,3.48,.52],[0,.85,.5],[0,.4,-.9],1,.1],bd:[[.58,2.14,-.02],[.94,1.82,-.04],[1.14,1.52,.20],[.3,-.4,.7],[0,.8,.5],1,.2],pe:[[.28,.48,.20],[.30,-.06,-.14],[.1,-.75,.8]],pd:[[.32,.56,.02],[.36,.10,-.44],[.1,-.85,.4]]},
   comemora:{be:[[.57,2.22,.02],[.98,2.30,.04],[1.04,2.84,.16],[-.05,.9,.1],[0,.1,-1],0,1.3],bd:[[.57,2.12,0],[.94,1.76,.06],[.78,2.12,.44],[-.1,.9,.2],[.3,0,-1],0,1.3],pe:[[.40,.52,.28],[.48,-.16,.02],[.35,-.04,1]],pd:[[.40,.52,.20],[.48,-.16,-.06],[.35,-.04,1]]},
   defende:{be:[[.60,2.20,.02],[.98,2.42,.10],[1.10,2.96,.26],[.12,.95,.1],[0,.1,-1],1.1,.2],bd:[[.60,2.20,.02],[.98,2.36,.10],[1.12,2.88,.28],[.12,.95,.1],[0,.1,-1],1.1,.2],pe:[[.46,.52,.32],[.58,-.16,.02],[.4,-.04,1]],pd:[[.46,.52,.32],[.58,-.16,.02],[.4,-.04,1]]}};
-export function atleta(tom,time,fem,pose,masc){const G=new T.Group(),P=pelemat({color:PELE[tom]}),fi=fem?.84:1;const pano=mat({color:time[3],roughness:.82,side:T.DoubleSide});
-  const f=tronco(fem),tx=cores(tom,time,fem,masc),pos=[],uv=[],idx=[];const N=260,M=220,cy=1.88;
-  for(let j=0;j<=M;j++)for(let i=0;i<=N;i++){const a=i/N*Math.PI*2-Math.PI,b=j/M*Math.PI;const x=Math.sin(b)*Math.sin(a),y=Math.cos(b),z=Math.sin(b)*Math.cos(a);let t=1.0;for(let k=0;k<50;k++){const h=f(x*t,cy+y*t,z*t);if(h<.0008)break;t-=h*.8}
-    let X=x*t,Y=cy+y*t,Z=z*t;const ax=Math.abs(X)/(fem?.88:1);const roupa=ss(1.90,1.80,Y)+(Y>=1.80&&ax<.38&&ax>.19+0?1:0)+(Y>1.8&&ax<=.2&&Y<1.97+ax*1.9?1:0);if(roupa>0){const k=Math.min(1,roupa);const v=.014+.012*ss(1.8,1.3,Y)*(1+Math.sin(X*26+Y*15)+.7*Math.sin(X*11-Y*31+Z*9));X+=x*v*k;Z+=z*v*k}
+export function atleta(tom,time,fem,pose,masc,costas){const G=new T.Group(),P=pelemat({color:PELE[tom]}),fi=fem?.84:1;const pano=mat({color:time[3],roughness:.82,side:T.DoubleSide});
+  const f=tronco(fem),tx=cores(tom,time,fem,masc,costas),pos=[],uv=[],idx=[];const N=260,M=220,cy=1.88;
+  for(let j=0;j<=M;j++)for(let i=0;i<=N;i++){const a=i/N*Math.PI*2-Math.PI,b=j/M*Math.PI;const x=Math.sin(b)*Math.sin(a),y=Math.cos(b),z=Math.sin(b)*Math.cos(a);let t=1.3;for(let k=0;k<60;k++){const h=f(x*t,cy+y*t,z*t);if(h<.0008)break;t-=h*.8}
+    let X=x*t,Y=cy+y*t,Z=z*t;const ax=Math.abs(X)/(fem?.88:1);const roupa=ss(1.90,1.80,Y)+(Y>=1.80&&ax<.40&&ax>.25&&Y<2.45?1:0)+(Y>=1.80&&ax<=.25&&Y<(costas?2.235+ax*.3:1.97+ax*1.3)?1:0);if(roupa>0){const k=Math.min(1,roupa);const v=.014+.012*ss(1.8,1.3,Y)*(1+Math.sin(X*26+Y*15)+.7*Math.sin(X*11-Y*31+Z*9));X+=x*v*k;Z+=z*v*k}
     pos.push(X,Y,Z);uv.push(.5+X*1500/2048,(Y-1.0)*1180/2048);if(i<N&&j<M){const p=j*(N+1)+i,q=p+N+1;idx.push(p,q,p+1,q,q+1,p+1)}}
   const g0=new T.BufferGeometry();g0.setAttribute('position',new T.Float32BufferAttribute(pos,3));g0.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g0.setIndex(idx);g0.computeVertexNormals();const tr=new T.Mesh(g0,mat({map:tx,roughness:.62,side:T.DoubleSide}));tr.castShadow=tr.receiveShadow=true;const cima=new T.Group();cima.add(tr);
   // braços: ombro, bíceps, antebraço, pulso
@@ -304,7 +305,7 @@ export function atleta(tom,time,fem,pose,masc){const G=new T.Group(),P=pelemat({
 // ---- fotos ----
 // O jogo pinta o uniforme: aqui ele sai branco, e a máscara diz qual cor vai em cada parte.
 // Vermelho: camisa. Preto: calção e tênis. Verde: detalhe. Azul: filete. Transparente: não pinta.
-const VIRADA={frente:.30,lado:.88};
+const VIRADA={frente:.30,lado:.88},DE_COSTAS=2.62;
 const DE_FRENTE=['drible','festa','trofeu'];
 const POSICAO=[0,3.06,.13],TAM=.545;
 function mirar(){cam.fov=14.6;cam.position.set(-.05,2.1,17.2);cam.lookAt(-.05,1.66,0);cam.updateProjectionMatrix();cam.updateMatrixWorld();key.position.set(-3.5,6,6.5)}
@@ -340,10 +341,11 @@ const PECAS=[ // nome, vista, centro da peça no corpo, [esquerda, cima, largura
   ['tenisF','frente',[-.17,-.32,.01],[-.32,.32,.72,.56],[0,404]],
 ];
 const FOLHA=[1160,532];
-export function fazPecas(tom,fem,masc){
+// De costas, a folha tem o mesmo desenho, com todas as peças vistas de trás.
+export function fazPecas(tom,fem,masc,costas){
   const c=document.createElement('canvas');[c.width,c.height]=FOLHA;const x=c.getContext('2d');const tm=re.toneMapping;if(masc)re.toneMapping=T.NoToneMapping;
   limpa();mirar();const w=fem?.88:1;
-  const b=masc?atleta(0,['#f00','#0f0','#00f','#000'],fem,'reto',true):atleta(tom,['#fff','#fff','#fff','#fff'],fem,'reto');if(masc)mascarar(b);
+  const b=masc?atleta(0,['#f00','#0f0','#00f','#000'],fem,'reto',true,costas):atleta(tom,['#fff','#fff','#fff','#fff'],fem,'reto',false,costas);if(masc)mascarar(b);
   const cima=b.userData.cima,[tr,...a]=cima.children,[,qd,...l]=b.children;
   // a munhequeira só existe no braço direito: vai para o esquerdo, que é o que aparece na folha
   const tira=a[14];tira.position.x=-.92*w;
@@ -352,10 +354,15 @@ export function fazPecas(tom,fem,masc){
   const o=new T.OrthographicCamera(-1,1,1,-1,1,60);o.position.set(0,0,17);
   for(const [nome,vista,[px,py,pz],[ex,ci,la,al],[fx,fy]] of PECAS){
     const quais=partes[nome.replace('F','')];tudo.forEach(m=>{m.visible=quais.includes(m)});
-    giro.rotation.y=VIRADA[vista];giro.updateMatrixWorld(true);const p=new T.Vector3(px*(nome.startsWith('tenis')||nome.startsWith('perna')||nome.startsWith('calcao')?1:w),py,pz).applyMatrix4(giro.matrixWorld);
+    giro.rotation.y=costas?DE_COSTAS:VIRADA[vista];giro.updateMatrixWorld(true);const p=new T.Vector3(px*(nome.startsWith('tenis')||nome.startsWith('perna')||nome.startsWith('calcao')?1:w),py,pz).applyMatrix4(giro.matrixWorld);
     // a célula é desenhada no alto da tela de trabalho (800 x 1200), com o dobro dos pontos
     const L=800/(PONTOS*2),A=1200/(PONTOS*2);o.left=p.x+ex;o.right=o.left+L;o.top=p.y+ci;o.bottom=o.top-A;o.updateProjectionMatrix();
     re.render(cena,o);x.imageSmoothingQuality='high';const W=Math.round(la*PONTOS),H=Math.round(al*PONTOS);x.drawImage(re.domElement,0,0,W*2,H*2,fx,fy,W,H)}
+  if(!masc)for(const k of [0,1]){ // a ponta do pescoço some aos poucos, atrás da cabeça
+    const [,,,[,,la],[fx,fy]]=PECAS[k],g=x.createLinearGradient(0,fy,0,fy+.10*PONTOS);g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');x.save();x.globalCompositeOperation='destination-out';x.fillStyle=g;x.fillRect(fx,fy,la*PONTOS,.10*PONTOS);x.restore()}
+  if(!masc){ // o alto do braço fica redondo, para girar no ombro sem aparecer uma tampa
+    const [,,,,[fx,fy]]=PECAS[2],W=.44*PONTOS,r=.165*PONTOS,cy=fy+.27*PONTOS,p=new Path2D();p.rect(fx,fy,W,cy-fy);p.ellipse(fx+W/2,cy,W/2+1,r,0,0,7);
+    x.save();x.beginPath();x.rect(fx,fy,W,cy-fy);x.clip();x.globalCompositeOperation='destination-out';x.fill(p,'evenodd');x.restore()}
   re.toneMapping=tm;return c.toDataURL('image/webp',masc?1:.9)}
 // Onde fica o peito na imagem: centro e os vetores "para o lado" e "para cima".
 export function peito(vista){mirar();giro.rotation.y=VIRADA[vista];giro.updateMatrixWorld();const p=(x,y,z)=>{const v=new T.Vector3(x,y,z).applyMatrix4(giro.matrixWorld).project(cam);return [(v.x+1)*160,(1-v.y)*240]};return [p(0,1.62,.27),p(.2,1.62,.24),p(0,1.82,.27)]}

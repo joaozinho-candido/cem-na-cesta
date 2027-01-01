@@ -3,6 +3,7 @@
 // (não fazem parte do jogo): npm i --no-save three@0.170 playwright
 // Uso: node gerar.js             tudo
 //      node gerar.js corpos      só os corpos (POSE=festa faz só essa pose)
+//      node gerar.js costas      só as peças de costas, do lance livre
 //      node gerar.js "Nome" ...  só estas pessoas
 // FELIZ=1 faz só os rostos sorrindo.
 // PARTE=0/4 faz só um quarto do trabalho, para rodar quatro de uma vez.
@@ -33,7 +34,7 @@ const TRES = path.dirname(path.dirname(require.resolve('three', { paths: [proces
 
   const pedidos = process.argv.slice(2);
   const corpos = (!pedidos.length && !process.env.FELIZ) || pedidos.includes('corpos');
-  const nomes = pedidos.length ? pedidos.filter((p) => !['corpos', 'pecas'].includes(p)) : ['', ...Object.keys(BONECOS)];
+  const nomes = pedidos.length ? pedidos.filter((p) => !['corpos', 'pecas', 'costas'].includes(p)) : ['', ...Object.keys(BONECOS)];
   const tarefas = nomes.map((nome) => async () => {
     const visual = (BONECOS[nome] || [0, 'curto', 'cru', '-']).slice(0, 5);
     visual[0] = Number(visual[0]);
@@ -51,11 +52,11 @@ const TRES = path.dirname(path.dirname(require.resolve('three', { paths: [proces
     }
   });
   // Peças soltas do corpo, para a animação esquelética.
-  if (corpos || pedidos.includes('pecas')) {
-    for (const fem of [false, true]) {
-      const fim = fem ? 'f' : '';
-      tarefas.push(async () => salvar(`pecas-mascara${fim}`, await pagina.evaluate((a) => fig.fazPecas(...a), [0, fem, true])));
-      for (let tom = 0; tom <= 6; tom++) tarefas.push(async () => salvar(`pecas-${tom}${fim}`, await pagina.evaluate((a) => fig.fazPecas(...a), [tom, fem, false])));
+  if (corpos || pedidos.includes('pecas') || pedidos.includes('costas')) {
+    for (const [fem, costas] of [[false, true], [true, true], ...(pedidos.includes('costas') ? [] : [[false, false], [true, false]])]) {
+      const fim = fem ? 'f' : '', folha = costas ? 'costas' : 'pecas';
+      tarefas.push(async () => salvar(`${folha}-mascara${fim}`, await pagina.evaluate((a) => fig.fazPecas(...a), [0, fem, true, costas])));
+      for (let tom = 0; tom <= 6; tom++) tarefas.push(async () => salvar(`${folha}-${tom}${fim}`, await pagina.evaluate((a) => fig.fazPecas(...a), [tom, fem, false, costas])));
     }
   }
   if (corpos) {

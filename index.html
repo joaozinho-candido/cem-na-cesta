@@ -376,6 +376,19 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
 #anuncio b { display: block; font: 800 26px/1 var(--t); color: #ffd23f; }
 #anuncio strong { display: block; font: 800 20px/1.05 var(--t); }
 #anuncio small { font-size: 13px; }
+/* Barra do lance livre: um marcador vai e volta, e a pessoa toca na hora certa. */
+#mira { position: relative; display: block; width: 100%; margin-top: 8px; background: var(--tinta); color: #fff; border: 2px solid #fff; border-radius: 12px; padding: 8px 12px 10px; font: inherit; text-align: center; touch-action: manipulation; cursor: pointer; }
+#mira[hidden] { display: none; }
+@media (min-width: 860px) { .placarzao.quadra { position: relative; } #mira { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); width: min(94%, 460px); } }
+@media (max-width: 859px) { #anuncio > div:has(.cobrancas) .retrato { display: none; } #anuncio > div:has(.cobrancas) { padding: 5px 12px; } }
+#mira b { display: block; font: 800 20px/1.1 var(--t); margin-bottom: 6px; }
+#mira .barra { position: relative; display: block; height: 26px; border-radius: 7px; background: linear-gradient(90deg, #d63a2f 0 var(--a), #ffc928 var(--a) var(--v), #2fae4e var(--v) calc(100% - var(--v)), #ffc928 calc(100% - var(--v)) calc(100% - var(--a)), #d63a2f calc(100% - var(--a))); }
+#mira .barra i { position: absolute; top: -5px; bottom: -5px; left: 0; width: 8px; margin-left: -4px; border-radius: 4px; background: #fff; border: 2px solid var(--tinta); }
+/* Na visão de trás, o aviso sai da frente da cesta. */
+.arena.tras #anuncio { left: auto; right: 8px; transform: none; max-width: 37%; }
+.arena.tras #anuncio > div { flex-wrap: wrap; gap: 4px 10px; padding: 6px 10px; }
+.arena.tras #anuncio .retrato { display: none; }
+@media (max-width: 859px) { .arena.tras #anuncio b { font-size: 18px; } .arena.tras #anuncio strong { font-size: 16px; } .arena.tras #anuncio small { font-size: 12px; } }
 #anuncio .num { font: 800 30px/1 var(--t); white-space: nowrap; margin-left: 6px; }
 .cobrancas { display: flex; gap: 6px; margin-left: 6px; }
 .cobrancas i { width: 24px; height: 24px; border-radius: 50%; border: 3px solid #a99b90; display: grid; place-items: center; font: 800 17px/1 var(--t); }
@@ -733,6 +746,7 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
     <div class="meio">
       <section class="placarzao quadra"><div id="painel"></div>
         <div class="arena" id="arena"><div id="filme"><svg id="quadra" viewBox="0 52 600 278" role="img" aria-label="Quadra com os dois quintetos jogando"></svg><canvas id="gente" width="1800" height="834" aria-hidden="true"></canvas></div><div id="anuncio" aria-hidden="true"></div></div>
+        <button id="mira" type="button" hidden><b></b><span class="barra"><i></i></span></button>
         <button class="botao" id="pronto" type="button">Estou pronto</button></section>
       <section id="duelo-numeros" class="comparacao"></section>
       <ol id="narracao" class="narracao"></ol>
@@ -1139,7 +1153,7 @@ function pintarPano(recorte, pintar) {
   x.drawImage(d, 0, 0);
   return c;
 }
-function estampa(x, veste, espelho, deLado) {
+function estampa(x, veste, espelho, deLado, costas = false) {
   const [a, b, n] = veste.cores;
   const X = deLado ? 131 : 127, Y = 184, L = 80, A = 104; // onde fica a camisa na imagem
   x.fillStyle = a; x.fillRect(0, 0, L_BONECO, A_BONECO);
@@ -1151,8 +1165,8 @@ function estampa(x, veste, espelho, deLado) {
   if (!veste.sigla) return;
   x.save();
   // No corpo virado de lado, as letras ficam mais estreitas.
-  x.translate(deLado ? 178 : 174.5, 250);
-  x.scale((espelho ? -1 : 1) * (deLado ? 0.62 : 1), 1);
+  if (costas) { x.translate(151, 252); x.scale(1.25, 1.45); } // número grande nas costas
+  else { x.translate(deLado ? 178 : 174.5, 250); x.scale((espelho ? -1 : 1) * (deLado ? 0.62 : 1), 1); }
   const letras = veste.sigla.slice(0, 4);
   x.font = `800 ${letras.length > 3 ? 30 : 38}px "Barlow Condensed", "Arial Narrow", Arial, sans-serif`;
   x.textAlign = 'center';
@@ -1164,6 +1178,9 @@ function estampa(x, veste, espelho, deLado) {
 }
 const montados = new Map();
 // Devolve uma promessa com o boneco pronto. Espelho: olhando para a esquerda.
+// Proporção do boneco: tamanho da cabeça e quanto ela sobe para o pescoço aparecer.
+const [CABECA, PESCOCO] = [0.8, 0.14];
+const porCabeca = (x, rosto, deLado) => x.drawImage(rosto, -(162 - (deLado ? 9 : 5)), -148.4, 320, 230);
 function montar(nome, veste, pose = 'drible', espelho = false, guardar = true) {
   const chave = [nome, veste.desenho, veste.cores, veste.sigla, pose, espelho].join('|');
   if (!montados.has(chave)) {
@@ -1190,7 +1207,8 @@ function montar(nome, veste, pose = 'drible', espelho = false, guardar = true) {
       x.drawImage(pintarPano(partes.detalhe, cheio(veste.desenho === 'lisa' ? detalhe : a)), 0, 0);
       x.drawImage(pintarPano(partes.filete, cheio(n === detalhe ? a : n)), 0, 0);
       x.globalCompositeOperation = 'source-over';
-      x.drawImage(rosto, deLado ? 9 : 5, 0, 320, 230); // a cabeça fica um pouco à frente, em cima do pescoço
+      x.translate(162, 148.4 - PESCOCO * 109); x.scale(CABECA, CABECA);
+      porCabeca(x, rosto, deLado);
       return c;
     }));
   }
@@ -1245,13 +1263,14 @@ const PECAS = {
   tenis: [924, 120, 202, 123, 70.4, 70.4], tenisF: [0, 404, 158, 123, 70.4, 70.4],
 };
 const [L_FOLHA, A_FOLHA, POR_PONTO, CHAO_DO_CORPO] = [1160, 532, 220, -0.49];
-const VIRADA = { lado: 0.88, frente: 0.3 };
+const VIRADA = { lado: 0.88, frente: 0.3, costas: 2.62 }; // quanto o corpo está virado
 
 // Veste as peças com as cores do time. Tamanho 0.5 basta para a quadra; 1 é para ver de perto.
 function montarPecas(nome, veste, espelho = false, vista = 'lado', tamanho = 0.5) {
   const [corpo, cabeca] = BONECOS[nome] || ['0', 'sem-pintura'];
-  const mascara = `pecas-mascara${corpo.slice(1)}`;
-  return Promise.all([`pecas-${corpo}`, mascara, cabeca + (vista === 'lado' ? '-lado' : '')].map(imagem)).then((imgs) => {
+  const costas = vista === 'costas', folha = costas ? 'costas' : 'pecas';
+  const mascara = `${folha}-mascara${corpo.slice(1)}`;
+  return Promise.all([`${folha}-${corpo}`, mascara, cabeca + (vista === 'frente' ? '' : `-${vista}`)].map(imagem)).then((imgs) => {
     if (imgs.includes(null)) return null;
     const [base, mapa, rosto] = imgs;
     const partes = recortar(mascara, mapa);
@@ -1269,7 +1288,7 @@ function montarPecas(nome, veste, espelho = false, vista = 'lado', tamanho = 0.5
         y.save();
         y.beginPath(); y.rect(...peca.slice(0, 4)); y.clip();
         y.translate(peca[0] + peca[4], peca[1] + peca[5]); y.scale(2.018, 2.018); y.translate(-165.4, -224.7);
-        estampa(y, veste, espelho, deLado);
+        estampa(y, veste, espelho, deLado, costas);
         y.restore();
       }
     }), 0, 0);
@@ -1278,7 +1297,20 @@ function montarPecas(nome, veste, espelho = false, vista = 'lado', tamanho = 0.5
     const [r, z] = tela(tamanho < 1 ? 320 : 480, tamanho < 1 ? 230 : 345);
     z.imageSmoothingQuality = 'high';
     z.drawImage(rosto, 0, 0, r.width, r.height);
-    return { folha: c, rosto: r, vista, tamanho };
+    // Um pedaço macio de cada ombro, para cobrir a emenda com o braço em qualquer pose.
+    const v = VIRADA[vista], [fx, fy, , , jx, jy] = vista === 'lado' ? PECAS.tronco : PECAS.troncoF;
+    const ombros = [-1, 1].map((lado) => {
+      const [o, w] = tela(100 * tamanho, 100 * tamanho);
+      w.scale(tamanho, tamanho);
+      const luz = w.createRadialGradient(50, 50, 20, 50, 50, 46);
+      luz.addColorStop(0, '#000'); luz.addColorStop(1, 'transparent');
+      w.fillStyle = luz; w.fillRect(0, 0, 100, 100);
+      w.globalCompositeOperation = 'source-in';
+      const px = fx + jx + (lado * .46 * Math.cos(v) - .01 * Math.sin(v)) * POR_PONTO, py = fy + jy - .37 * POR_PONTO;
+      w.drawImage(c, (px - 50) * tamanho, (py - 50) * tamanho, 100 * tamanho, 100 * tamanho, 0, 0, 100, 100);
+      return o;
+    });
+    return { folha: c, rosto: r, vista, tamanho, ombros };
   });
 }
 
@@ -1306,12 +1338,12 @@ const POSES = {
   toco: { perto: [[.54, 2.32, .06], [.60, 2.86, .24], [.46, 3.36, .48], [0, .85, .5]], longe: [[.58, 2.14, -.02], [.94, 1.82, -.04], [1.14, 1.52, .20], [.3, -.4, .7]], pernas: [[[.28, .48, .20], [.30, -.06, -.14], [.1, -.75, .8]], [[.32, .56, .02], [.36, .10, -.44], [.1, -.85, .4]]], inc: .05, cab: -.14, ar: 1 },
   pega: { perto: [[.54, 2.30, .06], [.70, 2.76, .24], [.34, 3.20, .44], [-.1, .9, .3]], longe: [[.54, 2.30, .06], [.70, 2.76, .24], [.34, 3.20, .44], [-.1, .9, .3]], pernas: [SUBINDO, [[.32, .56, .02], [.36, .10, -.44], [.1, -.85, .4]]], cab: -.18, ar: 1 },
   vibra: { perto: [[.57, 2.22, .02], [.94, 2.40, .06], [.90, 2.90, .18], [-.05, .9, .1]], longe: [[.57, 2.12, 0], [.94, 1.80, .10], [.74, 2.12, .44], [-.1, .9, .2]], pernas: [ABERTA, ABERTA], inc: -.05, cab: -.12 },
-  vibra2: { perto: [[.57, 2.12, .02], [.94, 1.80, .10], [.74, 2.12, .44], [-.1, .9, .2]], longe: [[.57, 2.22, 0], [.94, 2.40, .06], [.90, 2.90, .18], [-.05, .9, .1]], pernas: [EM_PE, EM_PE], inc: .05, cab: .02 },
+  vibra2: { perto: [[.57, 2.12, .02], [.98, 1.82, .02], [1.12, 2.30, .12], [-.1, .9, .2]], longe: [[.57, 2.22, 0], [.94, 2.40, .06], [.90, 2.90, .18], [-.05, .9, .1]], pernas: [EM_PE, EM_PE], inc: .05, cab: .02 },
   bracos: { perto: [[.57, 2.24, .02], [.80, 2.60, .10], [.70, 3.08, .16], [-.02, .9, .15]], longe: [[.57, 2.24, .02], [.80, 2.60, .10], [.70, 3.08, .16], [-.02, .9, .15]], pernas: [EM_PE, EM_PE], inc: -.04, cab: -.12 },
   tropeca: { perto: [[.58, 2.20, 0], [.96, 2.40, -.08], [1.20, 2.82, .06], [.3, .9, .1]], longe: [[.58, 2.20, 0], [.96, 2.20, -.16], [1.34, 2.42, .10], [.5, .7, .1]], pernas: [[[.24, .74, .56], [.26, .10, .84], [.05, .6, .9]], [[.24, .50, .16], [.32, -.16, -.10], [.2, -.04, 1]]], inc: -.32, cab: .16 },
   espera: { perto: [[.56, 2.06, .06], [.72, 1.66, .34], [.42, 1.22, .50], [-.1, -.8, .4]], longe: [[.56, 2.06, .06], [.72, 1.66, .34], [.42, 1.22, .50], [-.1, -.8, .4]], pernas: [ABERTA, ABERTA], inc: .30, cab: -.24 },
   lamenta: { perto: [[.57, 2.20, .04], [.96, 2.42, .16], [.56, 2.76, .20], [-.6, .4, 0]], longe: [[.57, 2.20, .04], [.96, 2.42, .16], [.56, 2.76, .20], [-.6, .4, 0]], pernas: [EM_PE, EM_PE], inc: -.08, cab: .12 },
-  giraBola: { perto: [[.57, 2.20, .06], [.86, 1.86, .34], [.86, 2.34, .52], [0, 1, .05]], longe: [[.58, 2.08, .02], [.92, 1.72, -.10], [.60, 1.44, .10], [-.9, -.2, .2]], pernas: [EM_PE, EM_PE], inc: -.04, cab: -.04 },
+  giraBola: { perto: [[.57, 2.18, .02], [.98, 1.94, .02], [1.06, 2.44, .10], [0, 1, .05]], longe: [[.58, 2.08, .02], [.92, 1.72, -.10], [.60, 1.44, .10], [-.9, -.2, .2]], pernas: [EM_PE, EM_PE], inc: -.04, cab: -.04 },
 };
 // Gestos: quais poses, e em que ponto do gesto (0 a 1) cada uma acontece.
 const GESTOS = {
@@ -1415,15 +1447,19 @@ function resolver(entrada, vista) {
 function caminho(p, onde) {
   const [a, b, c] = p.slice(-3), [ua, ub, uc] = onde.slice(-3);
   const em = (q, r, u) => [q[0] + (r[0] - q[0]) * u, q[1] + (r[1] - q[1]) * u];
-  const [i, f] = [em(a, b, .62), em(b, c, .38)], [ui, uf] = [ua + (ub - ua) * .62, ub + (uc - ub) * .38];
+  // Quanto mais fechada a dobra, mais longa a curva e mais finas as fatias.
+  const giro = Math.abs(Math.atan2((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]), (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])));
+  const k = .38 + .2 * Math.min(1, giro / 2), n = giro > 1 ? 18 : 10;
+  const [i, f] = [em(a, b, 1 - k), em(b, c, k)], [ui, uf] = [ua + (ub - ua) * (1 - k), ub + (uc - ub) * k];
   const pontos = p.length > 3 ? [[...p[0], onde[0]]] : [];
   pontos.push([...a, ua], [...i, ui]);
-  for (const u of [.2, .4, .6, .8]) pontos.push([...em(em(i, b, u), em(b, f, u), u), ui + (uf - ui) * u]);
+  for (let q = 1; q < n; q++) { const u = q / n; pontos.push([...em(em(i, b, u), em(b, f, u), u), ui + (uf - ui) * u]); }
   pontos.push([...f, uf], [...c, uc]);
   return pontos;
 }
 // Desenha o boneco. base: { x, y, escala, dir }, com (x, y) no chão entre os pés.
-function desenharOssos(x, pecas, ossos, base, cabecao = 1) {
+// De costas, os braços ficam na frente do corpo dele, ou seja, atrás para quem olha; base.atras desenha a bola ali.
+function desenharOssos(x, pecas, ossos, base) {
   const { folha, rosto, vista, tamanho } = pecas;
   const r = resolver(ossos, vista);
   const { escala, dir } = base;
@@ -1449,7 +1485,9 @@ function desenharOssos(x, pecas, ossos, base, cabecao = 1) {
       const estica = d * POR_PONTO / ((ub - ua) * total);
       const [dx, dy] = [(bx - ax) / d, (by - ay) / d];
       // Um pouco a mais em cada ponta, para não abrir fresta na dobra.
-      const sobra = i ? 7 : 40, fim = i + 2 === pontos.length ? 2 : 7;
+      const folga = (p, q, r) => 1.5 + 40 * Math.min(1.2, Math.abs(Math.tan((Math.atan2(r[1] - q[1], r[0] - q[0]) - Math.atan2(q[1] - p[1], q[0] - p[0])) / 2)));
+      const sobra = i ? Math.min(170, folga(pontos[i - 1], pontos[i], pontos[i + 1]) / estica) : 18;
+      const fim = i + 2 === pontos.length ? 2 : Math.min(170, folga(pontos[i], pontos[i + 1], pontos[i + 2]) / estica);
       const [fx, fy, fl, fa, jx, jy] = PECAS[nome];
       const topo = Math.max(0, jy + ua * total - sobra), baixo = Math.min(fa, jy + ub * total + fim);
       const k = escala / POR_PONTO, e = i ? estica : Math.max(estica, .6);
@@ -1463,7 +1501,18 @@ function desenharOssos(x, pecas, ossos, base, cabecao = 1) {
   const braco = (b) => {
     // De braço erguido, a mão vira para a frente.
     peca('aberta', b.pontos[3], ...b.rumo, b.rumo[1] > .1 ? -1 : 1);
-    membro('braco', caminho(b.pontos, [0, .13, .565, 1]), 1.17);
+    // O topo redondo do braço aponta para o cotovelo; assim ele gira dentro do ombro sem fazer ponta.
+    const [o, m, c] = b.pontos, d = Math.hypot(c[0] - m[0], c[1] - m[1]) || 1;
+    const topo = [m[0] - (c[0] - m[0]) / d * .15, m[1] - (c[1] - m[1]) / d * .15];
+    membro('braco', caminho([[(topo[0] * 3 + o[0]) / 4, (topo[1] * 3 + o[1]) / 4], m, c, b.pontos[3]], [0, .13, .565, 1]), 1.17);
+  };
+  const ombro = (b, qual) => {
+    const [px, py] = b.pontos[0], k = escala / POR_PONTO;
+    x.save();
+    x.translate(base.x + dir * px * escala, chao - py * escala);
+    x.scale(dir, 1); x.rotate(r.inc); x.scale(k, k);
+    x.drawImage(pecas.ombros[qual], -50, -50, 100, 100);
+    x.restore();
   };
   const perna = (l) => {
     const [q, j, t] = l.pontos;
@@ -1474,26 +1523,29 @@ function desenharOssos(x, pecas, ossos, base, cabecao = 1) {
     const d = Math.hypot(j[0] - q[0], j[1] - q[1]) || .01;
     peca('calcao', q, (j[0] - q[0]) / d, (j[1] - q[1]) / d, 1, Math.max(.62, d / COXA));
   };
+  const naTela = ([px, py]) => [base.x + dir * px * escala, base.y + CHAO_DO_CORPO * escala - py * escala];
   const f = vista === 'lado' ? '' : 'F';
   const deitado = [-Math.sin(r.inc), -Math.cos(r.inc)];
-  if (!f) braco(r.longe);
-  perna(r.pernaLonge);
+  const costas = vista === 'costas';
+  if (!f || costas) braco(r.longe);
+  if (costas) { braco(r.perto); base.atras?.({ perto: naTela(r.perto.palma), longe: naTela(r.longe.palma) }); }
   peca(`tronco${f}`, r.dobra([0, 1.8]), ...deitado);
   peca(`quadril${f}`, [0, 1.13], -Math.sin(r.inc * .5), -Math.cos(r.inc * .5));
+  perna(r.pernaLonge);
   perna(r.pernaPerto);
-  if (f) braco(r.longe);
+  if (f) { if (!costas) braco(r.longe); ombro(r.longe, 1); }
   // Cabeça: gira na altura do pescoço, um pouco menos que o tronco.
-  const nuca = r.dobra([-.03, 2.5]);
+  const nuca = r.dobra([-.03, 2.5 + PESCOCO]);
   x.save();
   x.translate(base.x + dir * nuca[0] * escala, chao - nuca[1] * escala);
   x.scale(dir, 1);
   x.rotate(r.inc * .55 + r.cab);
-  const k = escala / 109 * cabecao;
+  const k = escala / 109 * CABECA;
   x.scale(k, k);
-  x.drawImage(rosto, -(162 - (f ? 5 : 9)), -148.4, 320, 230);
+  porCabeca(x, rosto, !f);
   x.restore();
-  braco(r.perto);
-  const naTela = ([px, py]) => [base.x + dir * px * escala, base.y + CHAO_DO_CORPO * escala - py * escala];
+  if (!costas) braco(r.perto);
+  ombro(r.perto, 0);
   return { perto: naTela(r.perto.palma), longe: naTela(r.longe.palma) };
 }
 function desenharBola(x, [bx, by], raio, giro) {
@@ -1836,7 +1888,7 @@ function avisarCesta({ pa, pb, jogada }) {
 function avisarFalta(jogada, duracao) {
   const j = acharJogador(estado.partida, jogada);
   $('anuncio').style.setProperty('--dura', `${Math.max(0.8, duracao * 0.93 / 1000)}s`);
-  $('anuncio').innerHTML = `<div>${retrato(j.nome, j.time)}<span><b>FALTA!</b><strong>${esc(j.nome)}</strong><small>Dois lances livres</small></span><span class="cobrancas"><i></i><i></i></span></div>`;
+  $('anuncio').innerHTML = `<div>${retrato(j.nome, j.time)}<span><b>FALTA!</b><strong>${esc(j.nome)}</strong><small>${jogada.real ? `${Math.round(jogada.real)}% na vida real` : 'Dois lances livres'}</small></span><span class="cobrancas"><i></i><i></i></span></div>`;
 }
 function marcarCobrancas(jogada, quantas) {
   document.querySelectorAll('#anuncio .cobrancas i').forEach((i, n) => { if (n < quantas) i.className = jogada.livres[n] ? 'fez' : 'errou'; });
@@ -1883,8 +1935,8 @@ function desenharJogo(p) {
     const { pa, pb } = quadra.placar;
     const lado = (id) => `<div class="lado">${escudo(timeDe(id))}${nome(id)}<small>${nomeTatica(time(id).tatica)}<br>${nomeFormacao(ATAQUES, time(id).ataque)}, ${nomeFormacao(DEFESAS, time(id).defesa).toLowerCase()}</small></div>`;
     const venceu = pa > pb ? jogo.a : jogo.b;
-    const intervalo = p.fase === 'intervalo';
-    por('painel', `<div class="contagem"><span>${c.etapa}</span><span>${intervalo ? 'Fim de jogo' : `${c.quarto}º quarto`}</span></div>
+    const intervalo = jogo.acabou;
+    por('painel', `<div class="contagem"><span>${c.etapa}</span><span>${intervalo ? 'Fim de jogo' : `${jogo.quarto}º quarto`}</span></div>
       <div class="velocidade"><span>Velocidade${dono || estado.publica ? '' : ' (dono da sala)'}</span>${[1, 2, 4].map((v) => `<button type="button" class="opcao" data-velocidade="${v}" aria-pressed="${v === p.velocidade}"${dono ? '' : ' disabled'}><b>${v}x</b></button>`).join('')}</div>
       ${meuJogo ? '' : '<p>Você não joga agora. Acompanhe:</p>'}
       <div class="duelo">${lado(jogo.a)}<div class="pontos titulo num">${pa}<i>x</i>${pb}</div>${lado(jogo.b)}</div>`);
@@ -1893,7 +1945,7 @@ function desenharJogo(p) {
       const [a, b] = [soma(jogo.a, conta), soma(jogo.b, conta)];
       return `<div><b class="num">${a}</b><span>${titulo}</span><b class="num">${b}</b></div><i style="--parte:${a + b ? Math.round(100 * a / (a + b)) : 50}%"></i>`;
     }).join(''));
-    por('narracao', (intervalo ? `<li><span></span><span>${venceu === eu.id ? 'Você venceu' : `${nome(venceu)} venceu`}${jogo.prorrogacao ? ' na prorrogação' : ''}!</span></li>` : '')
+    por('narracao', (intervalo ? `<li><span></span><span>${venceu === eu.id ? 'Você venceu' : `${nome(venceu)} venceu`}${jogo.prorrogacao ? ' na prorrogação' : ''}!${p.fase === 'jogo' ? ' Esperando os outros jogos acabarem.' : ''}</span></li>` : '')
       + (quadra.lances.map((l) => `<li><span>${l.quarto}ºQ</span><span>${l.texto || contarLance(l.jogada)}</span></li>`).join('') || '<li><span></span><span>Bola ao alto!</span></li>'));
   }
 
@@ -1909,7 +1961,7 @@ function desenharJogo(p) {
   };
   // No intervalo, os jogos que acabaram já estão na lista do mata-mata.
   const feitos = c.mataMata.slice(0, p.fase === 'intervalo' && c.mataMata.length && !c.etapa.startsWith('Rodada') ? -c.jogos.length : undefined);
-  por('jogos', c.jogos.map((j) => vivo(j, p.fase === 'intervalo' ? 'Encerrado' : 'Ao vivo')).join('') + feitos.reverse().map((j) => vivo(j, j.etapa)).join(''));
+  por('jogos', c.jogos.map((j) => vivo(j, j.acabou ? 'Encerrado' : 'Ao vivo')).join('') + feitos.reverse().map((j) => vivo(j, j.etapa)).join(''));
   const { serie } = c;
   $('bloco-tabela').hidden = !serie && c.formato === 'mata';
   $('titulo-tabela').textContent = serie ? 'Final' : 'Tabela';
@@ -2066,7 +2118,7 @@ function cerimonia(agora) {
   else if (c.poses.pecas) {
     const corre = correndoEm(px / 138, 0.18);
     const ossos = u < 1 ? corre : misturar(corre, OSSOS[t > (CHEGADA + ENTREGA) / 2 ? 'bracos' : 'parado'], suave(trecho(t, CHEGADA, CHEGADA + 220)));
-    desenharOssos(x, c.poses.pecas, ossos, { x: px, y: chao, escala: A * 109 / 480, dir: 1 }, 0.95);
+    desenharOssos(x, c.poses.pecas, ossos, { x: px, y: chao, escala: A * 109 / 480, dir: 1 });
   }
   x.save(); x.translate(300, ty); if (c.mvp) x.scale(1.12, 1.12); trofeu(x, c.mvp); x.restore();
   requestAnimationFrame(cerimonia);
@@ -2239,7 +2291,7 @@ function prepararQuadra(p, jogo) {
     quadra.cena = null;
     quadra.n = jogo.jogada?.n;
   }
-  const agora = { pa: jogo.pa, pb: jogo.pb, jogada: jogo.jogada, quarto: p.campeonato.quarto };
+  const agora = { pa: jogo.pa, pb: jogo.pb, jogada: jogo.jogada, quarto: jogo.quarto };
   // O sexto homem entra (ou sai) entre um quarto e outro.
   const mudaram = quadra.bonecos.filter((b) => b.nome !== (doBanco(jogo, b) || b.titular));
   if (mudaram.length && quadra.cena?.depois) { mudarPlacar(quadra.cena.depois); quadra.cena.depois = null; }
@@ -2249,14 +2301,62 @@ function prepararQuadra(p, jogo) {
     b.nome = entra;
     vestirBoneco(b);
   }
-  quadra.fim = p.fase === 'intervalo' ? (jogo.pa > jogo.pb ? jogo.a : jogo.b) : null;
+  quadra.fim = jogo.acabou ? (jogo.pa > jogo.pb ? jogo.a : jogo.b) : null;
   if (nova || quadra.fim || PARADO.matches) { if (nova) quadra.placar = agora; else mudarPlacar(agora); quadra.n = jogo.jogada?.n; quadra.cena = null; if (nova || PARADO.matches) moverQuadra(performance.now(), 0); return; }
+  const { cena } = quadra;
+  if (cena?.jogada.mira && jogo.jogada?.n === quadra.n) { // chegou o resultado de uma cobrança
+    cena.jogada = jogo.jogada;
+    if (cena.depois) cena.depois = agora;
+    cena.rebote = jogo.jogada.livres[1] === false && jogo.jogada.como[1] !== 'ar' ? cena.pega : null;
+  }
   if (jogo.jogada && jogo.jogada.n !== quadra.n) {
     if (quadra.cena?.depois) mudarPlacar(quadra.cena.depois);
     quadra.n = jogo.jogada.n;
     quadra.cena = montarCena(jogo.jogada, agora, (jogo.jogada.dura || 1400) / p.velocidade);
   }
 }
+
+// Barra do lance livre. Verde é cesta, amarelo é aro e vermelho é air ball; quem confere é o servidor.
+const mira = { chave: '', n: -1, desde: 0, onde: 0, tocou: false };
+const RESULTADOS = { cesta: 'Cesta!', aro: 'Deu aro!', ar: 'Air ball!' };
+function minhaCobranca() {
+  const c = estado?.partida?.fase === 'jogo' && estado.partida.campeonato;
+  return c && c.jogos.find((j) => j.jogada?.mira && j.jogada.id === estado.voce)?.jogada;
+}
+function moverMira(agora) {
+  const j = minhaCobranca(), caixa = $('mira');
+  const n = j ? j.livres.indexOf(null) : -1;
+  const chave = j && n >= 0 ? `${estado.codigo}:${quadra.chave}:${j.n}:${n}` : '';
+  if (chave && caixa.hidden && chave !== mira.chave && (PARADO.matches || (quadra.cena?.jogada === j && quadra.cena.espera === n))) {
+    Object.assign(mira, { chave, n, jogada: j.n, desde: agora, tocou: false, resposta: 0 });
+    caixa.style.setProperty('--v', `${50 - j.mira.verde * 50}%`);
+    caixa.style.setProperty('--a', `${50 - (j.mira.verde / 2 + j.mira.amarelo) * 100}%`);
+    caixa.querySelector('b').textContent = `${n ? '2º' : '1º'} lance livre: toque no verde!`;
+    caixa.hidden = false;
+    caixa.scrollIntoView({ block: 'nearest', behavior: PARADO.matches ? 'auto' : 'smooth' });
+  }
+  if (caixa.hidden) return;
+  const minha = j?.n === mira.jogada;
+  const como = minha && j.como[mira.n];
+  if (como || !minha) { // mostra o resultado um instante e some
+    if (!mira.resposta) { mira.resposta = agora; if (como) caixa.querySelector('b').textContent = RESULTADOS[como]; }
+    if (!minha || agora - mira.resposta > 650) caixa.hidden = true;
+    return;
+  }
+  if (mira.tocou) return;
+  const u = (agora - mira.desde) / j.mira.volta % 2;
+  mira.onde = u < 1 ? u : 2 - u;
+  caixa.querySelector('i').style.left = `${mira.onde * 100}%`;
+}
+function arremessar(e) {
+  const j = minhaCobranca();
+  if ($('mira').hidden || mira.tocou || !j || j.como[mira.n]) return;
+  e.preventDefault();
+  mira.tocou = true;
+  mandar({ t: 'livre', n: mira.n, onde: mira.onde });
+}
+for (const id of ['arena', 'mira']) $(id).addEventListener('pointerdown', arremessar);
+addEventListener('keydown', (e) => { if (!e.repeat && (e.key === ' ' || e.key === 'Enter')) arremessar(e); });
 
 // Falta: o jogador é derrubado, vai para a linha e cobra os lances livres com todo mundo olhando.
 const COBRANCAS = [[0.34, 0.63], [0.67, 0.96]]; // quando começa e termina cada cobrança
@@ -2276,7 +2376,10 @@ function montarLanceLivre(jogada, depois, duracao) {
   const vagas = [[marca, 14, 204], [resto[0], 14, 280], [ataque[0], 40, 200], [ataque[1], 40, 284], [resto[1], 64, 196], [resto[2], 150, 210], [ataque[2], 158, 296], [ataque[3], 190, 236], [resto[3], 196, 282]];
   for (const [b, d, y] of vagas) b.rota = [[0, ...em(d + 50, y)], [0.16, ...em(d, y)]];
   marca.rota = [[0, ...em(44, 236)], [0.16, ...em(14, 204)]];
-  return { jogada, depois, duracao, inicio: performance.now(), autor, passe: autor, aro, dir, tipo: 'livre', sozinho: true, marca, rebote: jogada.livres[1] ? null : resto[0], feitos: 0 };
+  // As costas da camisa levam a nota dele, como número.
+  autor.costas = null;
+  montarPecas(autor.nome, { ...autor.veste, sigla: String(acharJogador(estado.partida, jogada).nota) }, false, 'costas', 1).then((c) => { autor.costas = c; });
+  return { jogada, depois, duracao, inicio: performance.now(), autor, passe: autor, aro, dir, tipo: 'livre', sozinho: true, marca, pega: resto[0], rebote: jogada.livres[1] === false ? resto[0] : null, espera: -1 };
 }
 const cobranca = (t) => { const i = COBRANCAS.findIndex(([de, ate]) => t >= de && t < ate); return i < 0 ? null : { i, u: (t - COBRANCAS[i][0]) / (COBRANCAS[i][1] - COBRANCAS[i][0]) }; };
 function gestoNoLance(b, cena, t) {
@@ -2306,11 +2409,145 @@ function bolaNoLance(cena, t, agora) {
   if (c && c.u < SOLTA) return noAlto(autor);
   const i = c ? c.i : t < COBRANCAS[1][0] ? 0 : 1;
   const u = c ? c.u : 1, fez = jogada.livres[i];
-  const alvo = fez ? cesta : [cesta[0] - dir * 15, ARO_Y - 5];
+  const alvo = fez ? cesta : jogada.como?.[i] === 'ar' ? [cesta[0] - dir * 34, ARO_Y + 34] : [cesta[0] - dir * 15, ARO_Y - 5];
   if (u < CHEGA) { if (cena.qual !== i) { cena.qual = i; cena.solta = noAlto(autor); } return arco(cena.solta, alvo, trecho(u, SOLTA, CHEGA), 46); }
   if (!fez && i && rebote) return arco(alvo, noAlto(rebote), trecho(t, COBRANCAS[1][0] + 0.29 * CHEGA, 0.97), 30);
   const chao = fez ? [cesta[0], 244] : [aro - dir * 40, 244];
   return i || u < 1 ? arco(alvo, chao, trecho(u, CHEGA, 1), fez ? 0 : 30) : arco(chao, mao(autor), trecho(t, COBRANCAS[0][1], COBRANCAS[1][0]), 14);
+}
+
+// ---- Lance livre visto de trás do jogador ----
+// Uma câmera simples: x para o lado, y para cima e z para longe, com 1 = um ponto do corpo (o boneco tem quase 4).
+const CAMERA = { foco: 300, altura: 2.75, horizonte: 162 };
+const LANCE = { x: -1.45, z: 5.4 }; // onde fica quem cobra
+const RUMO = [0.375, 0.927]; // para que lado fica a cesta
+const noMundo = (frente, lado) => [LANCE.x + RUMO[0] * frente + RUMO[1] * lado, LANCE.z + RUMO[1] * frente - RUMO[0] * lado];
+const ver3d = (x, y, z) => { const k = CAMERA.foco / z; return [300 + x * k, CAMERA.horizonte + (CAMERA.altura - y) * k, k]; };
+const naQuadra = (frente, lado, y = 0) => { const [x, z] = noMundo(frente, lado); return ver3d(x, y, z); };
+const ALTO_DO_ARO = 4.85, ATE_O_ARO = 7.6;
+const claro = (cor) => [1, 3, 5].reduce((s, i, n) => s + parseInt(cor.slice(i, i + 2), 16) * [3, 6, 1][n], 0);
+let fundoDoLance = null;
+function pintarFundoDoLance(cor) {
+  if (fundoDoLance?.cor === cor) return fundoDoLance.c;
+  const [c, x] = tela(1800, 834);
+  x.setTransform(3, 0, 0, 3, 0, -156);
+  const linha = (pontos, fecha) => { x.beginPath(); pontos.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); if (fecha) x.closePath(); };
+  // torcida
+  x.fillStyle = '#2a1c14'; x.fillRect(0, 52, 600, 278);
+  for (let f = 0; f < 6; f++) for (let i = -1; i < 26; i++) {
+    x.fillStyle = ['#5b3d2c', '#6d4936', '#7d5641', '#4b3226'][(i * 7 + f * 5 + 28) % 4];
+    x.beginPath(); x.arc(i * 25 + (f % 2) * 12.5, 62 + f * 17, 8.6, 0, 7); x.fill();
+  }
+  const [, borda] = naQuadra(ATE_O_ARO + 5.5, 0);
+  x.fillStyle = '#1d130d'; x.fillRect(0, borda - 21, 600, 2);
+  x.fillStyle = '#f58220'; x.fillRect(0, borda - 19, 600, 19);
+  // piso
+  const chao = x.createLinearGradient(0, borda, 0, 330);
+  chao.addColorStop(0, '#d2935a'); chao.addColorStop(1, '#e8b27a');
+  x.fillStyle = chao; x.fillRect(0, borda, 600, 330 - borda);
+  x.strokeStyle = 'rgb(120 66 26 / .16)'; x.lineWidth = 1;
+  for (let i = -24; i <= 24; i++) { const [ax, ay] = naQuadra(ATE_O_ARO + 5.5, i * 1.1), [cx, cy] = naQuadra(ATE_O_ARO, i * 1.1); if (ay > borda - 9 && cy > ay) { linha([[ax, ay], [ax + (cx - ax) * 40, ay + (cy - ay) * 40]]); x.stroke(); } }
+  // garrafão
+  const L = 3.1, F = ATE_O_ARO + 1.7;
+  linha([naQuadra(0.7, -L), naQuadra(0.7, L), naQuadra(F, L), naQuadra(F, -L)], true);
+  x.globalAlpha = .8; x.fillStyle = cor; x.fill(); x.globalAlpha = 1;
+  x.strokeStyle = '#fff'; x.lineJoin = 'round'; x.lineWidth = 2.4; x.stroke();
+  linha([naQuadra(F, -14), naQuadra(F, 14)]); x.stroke();
+  for (const [de, ate] of [[Math.PI, 0]]) { linha(Array.from({ length: 41 }, (_, i) => { const a = de + (ate - de) * i / 40; return naQuadra(0.7 - Math.sin(a) * L, Math.cos(a) * L); })); x.stroke(); }
+  for (const lado of [-L, L]) for (const d of [2.6, 4.2, 5.8]) { linha([naQuadra(d, lado), naQuadra(d, lado * 1.09)]); x.stroke(); }
+  // sombra e poste da cesta
+  const [bx, by, k] = naQuadra(F + 1.2, 0), [tx, ty, kt] = naQuadra(ATE_O_ARO + .75, 0, ALTO_DO_ARO + .9);
+  x.fillStyle = 'rgb(29 19 13 / .25)'; x.beginPath(); x.ellipse(bx, by, k * 1.1, k * .22, 0, 0, 7); x.fill();
+  x.strokeStyle = '#1d130d'; x.lineCap = 'round'; x.lineWidth = k * .34; linha([[bx, by], [bx, ty + k * .6], [tx, ty]]); x.stroke();
+  // tabela, de frente para quem cobra
+  const canto = (l, y) => naQuadra(ATE_O_ARO + .75, l, ALTO_DO_ARO + y);
+  linha([canto(-1.75, -.25), canto(1.75, -.25), canto(1.75, 2), canto(-1.75, 2)], true);
+  x.fillStyle = '#fffaf4'; x.fill(); x.lineWidth = kt * .14; x.strokeStyle = '#1d130d'; x.stroke();
+  linha([canto(-.58, .12), canto(.58, .12), canto(.58, 1.02), canto(-.58, 1.02)], true);
+  x.lineWidth = kt * .1; x.strokeStyle = '#f58220'; x.stroke();
+  fundoDoLance = { c, cor };
+  return c;
+}
+function pintarRede(x, balanco) {
+  const [cx, cy, k] = naQuadra(ATE_O_ARO, 0, ALTO_DO_ARO), a = k * .52, b = k * .15;
+  x.lineWidth = 1.1; x.strokeStyle = 'rgb(255 255 255 / .92)';
+  x.beginPath();
+  for (let i = 0; i <= 6; i++) {
+    const u = i / 3 - 1, fundo = cy + k * (.95 + balanco * .25), abre = .58 + balanco * .22;
+    x.moveTo(cx + u * a, cy + b * Math.sqrt(1 - u * u)); x.lineTo(cx + Math.max(-1, Math.min(1, u + 1 / 3)) * a * abre, fundo);
+    x.moveTo(cx + u * a, cy + b * Math.sqrt(1 - u * u)); x.lineTo(cx + Math.max(-1, Math.min(1, u - 1 / 3)) * a * abre, fundo);
+  }
+  x.stroke();
+}
+function pintarAro(x, frente) {
+  const [cx, cy, k] = naQuadra(ATE_O_ARO, 0, ALTO_DO_ARO);
+  x.lineWidth = k * .13; x.strokeStyle = '#e4401f';
+  x.beginPath(); x.ellipse(cx, cy, k * .52, k * .15, 0, frente ? 0 : Math.PI, frente ? Math.PI : 7); x.stroke();
+}
+// Quem espera o rebote, dos dois lados do garrafão: [distância, lado].
+const NO_GARRAFAO = [[6.4, -3.7], [6.4, 3.3], [4.9, -4.1], [4.9, 4.2], [3.3, -4.6], [3.2, 5.3]];
+function moverLance(x, cena, t, agora) {
+  const { autor, jogada } = cena, c = cobranca(t);
+  const i = c ? c.i : t < COBRANCAS[1][0] ? 0 : 1, u = c ? c.u : 1;
+  const como = jogada.como?.[i] || (jogada.livres[i] ? 'cesta' : 'aro'), fez = como === 'cesta';
+  x.drawImage(pintarFundoDoLance(autor.veste.cores.slice(0, 2).sort((p, q) => claro(p) - claro(q))[0]), 0, 52, 600, 278);
+  const [ax, ay, ak] = naQuadra(ATE_O_ARO, 0, ALTO_DO_ARO);
+  const caiu = fez ? trecho(u, CHEGA, CHEGA + .1) * (1 - trecho(u, .95, 1)) : 0;
+
+  // Onde está a bola: no chão da quadra em três dimensões, para diminuir enquanto voa.
+  let bola = null, atras = true;
+  const R = .25;
+  if (c && c.u < .34) atras = false; // quicando do lado dele
+  else if (u >= SOLTA) {
+    const [mx, my] = cena.soltaTras || [ax, ay], v = trecho(u, SOLTA, CHEGA);
+    const alvo = como === 'cesta' ? [ax, ay - ak * .1] : como === 'aro' ? [ax - ak * .5, ay - ak * .25] : [ax - ak * 1.15, ay + ak * .75];
+    const k = CAMERA.foco / LANCE.z, tam = 1 / mistura(1 / k, 1 / ak, v);
+    if (v < 1) bola = [...arco([mx, my], alvo, v, 52), tam * R];
+    else {
+      const w = trecho(u, CHEGA, 1), [gx, gy] = naQuadra(ATE_O_ARO - (fez ? 0 : 1.6), fez ? 0 : -1.5);
+      const chao = [gx, gy - ak * R];
+      bola = [...(fez ? [mistura(alvo[0], chao[0], w), mistura(alvo[1], chao[1], w * w)] : como === 'aro' ? arco(alvo, chao, w, 26) : [mistura(alvo[0], chao[0], w), mistura(alvo[1], chao[1], w * w)]), ak * R];
+      if (!c && i === 0) { const q = trecho(t, COBRANCAS[0][1], COBRANCAS[1][0]), m = autor.maosTras?.perto || chao; bola = [...arco(chao, m, q, 20), mistura(ak, k, q) * R]; }
+    }
+  }
+  pintarAro(x, false);
+  const naFrente = bola && u >= CHEGA && fez; // passando por dentro da rede
+  if (naFrente) desenharBola(x, bola, bola[2], agora / 170);
+  pintarRede(x, caiu);
+  pintarAro(x, true);
+
+  // Os outros, do mais longe para o mais perto.
+  const lado = quadra.bonecos.filter((b) => b !== autor), rivais = lado.filter((b) => b.dir !== autor.dir), amigos = lado.filter((b) => b.dir === autor.dir);
+  const fila = [rivais[0], rivais[1], amigos[0], amigos[1], rivais[2], rivais[3]];
+  NO_GARRAFAO.forEach(([d, l], n) => {
+    const b = fila[n], [px, py, k] = naQuadra(d, l), pecas = b.pecas[l > 0];
+    x.fillStyle = 'rgb(29 19 13 / .25)'; x.beginPath(); x.ellipse(px, py, k * .62, k * .17, 0, 0, 7); x.fill();
+    const pula = u > CHEGA - .06 && i === 1 && n < 3 && !fez ? Math.sin(trecho(u, CHEGA - .06, 1) * Math.PI) : 0;
+    const ossos = (pula ? misturar(OSSOS.espera, OSSOS.pega, Math.min(1, pula * 1.6)) : OSSOS.espera).slice();
+    ossos[42] += Math.sin(agora / 420 + n * 1.7) * .02;
+    if (pecas) desenharOssos(x, pecas, ossos, { x: px, y: py - pula * k * .7, escala: k, dir: l > 0 ? -1 : 1 });
+  });
+  if (bola && !naFrente) desenharBola(x, bola, bola[2], agora / 170);
+
+  // Quem cobra, de costas para nós.
+  const [px, py, k] = ver3d(LANCE.x, 0, LANCE.z);
+  const faz = gestoNoLance(autor, cena, t);
+  let ossos = faz?.pose ? doGesto(faz.pose === 'vibra' ? 'bracos' : faz.pose, faz.u ?? 0) : driblando(OSSOS.parado, quique(agora, 150));
+  ossos = ossos.slice(); ossos[42] += Math.sin(agora / 460) * .012;
+  const jeito = faz?.pose || 'dribla';
+  if (autor.jeitoTras !== jeito) { autor.jeitoTras = jeito; autor.deTras = autor.ossosTras; autor.mudouTras = agora; }
+  const troca = Math.min(1, (agora - autor.mudouTras) / 190);
+  if (autor.deTras && troca < 1) ossos = misturar(autor.deTras, ossos, suave(troca));
+  autor.ossosTras = ossos;
+  x.fillStyle = 'rgb(29 19 13 / .3)'; x.beginPath(); x.ellipse(px, py, k * .85, k * .2, 0, 0, 7); x.fill();
+  const segura = ({ perto, longe }) => { // a bola nas mãos fica do outro lado do corpo
+    if (!c || c.u < .34 || c.u >= SOLTA) return;
+    const p = [(perto[0] + longe[0]) / 2 + k * .05, Math.min(perto[1], longe[1]) - k * .12];
+    cena.soltaTras = p;
+    desenharBola(x, p, k * R, .6);
+  };
+  autor.maosTras = desenharOssos(x, autor.costas, ossos, { x: px, y: py, escala: k, dir: 1, atras: segura });
+  if (c && !atras) { const m = autor.maosTras.perto; desenharBola(x, [m[0] + k * .04, mistura(m[1] + k * .2, py - k * R, quique(agora, 150))], k * R, agora / 170); }
 }
 
 const sorteia = (lista) => lista[Math.floor(Math.random() * lista.length)];
@@ -2388,7 +2625,6 @@ function montarCena(jogada, depois, duracao) {
 const mistura = (a, b, t) => a + (b - a) * t;
 const trecho = (t, de, ate) => Math.min(1, Math.max(0, (t - de) / (ate - de)));
 const ALTURA = 124;
-const CABECA_NA_QUADRA = 0.86; // na quadra a cabeça é menor, para não esconder o corpo
 // Onde estão as mãos de verdade neste quadro.
 const mao = (b) => (b.maos ? [b.maos.perto[0], b.maos.perto[1] + 3] : [b.x + b.dir * 14, b.y - 50 - b.alto]);
 const noAlto = (b) => {
@@ -2458,18 +2694,39 @@ function lugarDaBola(cena, t, agora) {
 
 function moverQuadra(agora, dt) {
   const { cena } = quadra;
-  const t = cena ? (agora - cena.inicio) / cena.duracao : 0;
+  let t = cena ? (agora - cena.inicio) / cena.duracao : 0;
+  // Lance livre de uma pessoa: o relógio da jogada para na linha até ela arremessar.
+  if (cena?.jogada.mira) {
+    const vez = cena.jogada.livres.indexOf(null);
+    const para = vez < 0 ? 9 : COBRANCAS[vez][0] + 0.087;
+    if (t >= para) { t = para; cena.inicio = agora - t * cena.duracao; cena.espera = vez; }
+  }
   const momento = cena?.tipo === 'livre' ? COBRANCAS[1][0] + (COBRANCAS[1][1] - COBRANCAS[1][0]) * CHEGA : cena?.tipo === 'roubo' ? 0.46 : cena?.toco ? 0.62 : CAI;
   if (cena?.tipo === 'livre') {
-    if (!cena.apitou && t > 0.07) { cena.apitou = true; tocar('apito'); avisarFalta(cena.jogada, cena.duracao); }
+    if (!cena.apitou && t > 0.07) { cena.apitou = true; tocar('apito'); avisarFalta(cena.jogada, cena.duracao + (cena.jogada.mira ? 9000 : 0)); if (cena.jogada.mira && cena.jogada.id === estado.voce) $('arena').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     if (!cena.primeira && t > COBRANCAS[0][0] + (COBRANCAS[0][1] - COBRANCAS[0][0]) * CHEGA) { cena.primeira = true; tocar(cena.jogada.livres[0] ? 'cesta' : 'aro'); marcarCobrancas(cena.jogada, 1); }
-    if (cena.depois && t >= momento) marcarCobrancas(cena.jogada, 2);
+    if (cena.depois && t >= momento) { marcarCobrancas(cena.jogada, 2); if (cena.jogada.mira) setTimeout(() => { if (quadra.cena === cena || !quadra.cena) $('anuncio').innerHTML = ''; }, 900); }
   }
   if (cena?.depois && t >= momento) { mudarPlacar(cena.depois); cena.depois = null; tocar(cena.tipo === 'roubo' ? 'roubo' : cena.toco ? 'toco' : (cena.jogada.livres ? !cena.jogada.livres[1] : !cena.jogada.pontos) ? 'aro' : cena.jogada.enterrada ? 'enterrada' : 'cesta'); if (estado?.partida?.campeonato) desenharJogo(estado.partida); }
   const x = $('gente').getContext('2d');
   x.setTransform(3, 0, 0, 3, 0, -156);
   x.clearRect(0, 52, 600, 278);
   x.imageSmoothingQuality = 'high';
+  // Na hora de cobrar, a câmera vai para trás do jogador.
+  const tras = cena?.tipo === 'livre' && cena.autor.costas && t > 0.27 && t < 0.99;
+  $('quadra').style.visibility = tras ? 'hidden' : '';
+  $('arena').classList.toggle('tras', !!tras);
+  if (tras) {
+    // No celular mostra só o meio da cena, para a quadra não mudar de tamanho.
+    $('filme').style.width = LARGA.matches ? '100%' : '142%';
+    $('filme').style.transform = LARGA.matches ? 'none' : 'translateX(-20%)';
+    quadra.perto = 1;
+    moverLance(x, cena, t, agora);
+    cena.corte ||= agora;
+    const some = 1 - trecho(agora - cena.corte, 0, 220); // entrada suave
+    if (some) { x.fillStyle = `rgb(29 19 13 / ${some})`; x.fillRect(0, 52, 600, 278); }
+    return;
+  }
   // Ninguém ocupa o mesmo espaço: quem encosta demais vai se afastando.
   if (dt) quadra.bonecos.forEach((a, i) => { for (const b of quadra.bonecos.slice(i + 1)) {
     const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx / 34, dy / 20);
@@ -2520,7 +2777,7 @@ function moverQuadra(agora, dt) {
     x.beginPath(); x.ellipse(b.x, b.y - 1, 17 * k * (1 - b.alto / 160), 5 * k, 0, 0, 7); x.fill();
     const dir = volta ? -b.dir : b.dir;
     const pecas = b.pecas[dir < 0];
-    if (pecas) b.maos = desenharOssos(x, pecas, ossos, { x: b.x, y: b.y - b.alto, escala, dir }, CABECA_NA_QUADRA);
+    if (pecas) b.maos = desenharOssos(x, pecas, ossos, { x: b.x, y: b.y - b.alto, escala, dir });
   }
 
   const bola = cena ? lugarDaBola(cena, t, agora) : [300, 225 - Math.abs(Math.sin(agora / 260)) * (dt ? 26 : 0)];
@@ -2552,6 +2809,7 @@ function animarQuadra(agora) {
   if (quadra.chave && !PARADO.matches && (fase === 'jogo' || fase === 'intervalo')) moverQuadra(agora, Math.min(60, agora - ultimoQuadro));
   else if ((fase === 'leilao' || fase === 'vendido') && (!PARADO.matches || agora - (vitrine.pintou || 0) > 250)) { vitrine.pintou = agora; moverVitrine(agora); }
   ultimoQuadro = agora;
+  moverMira(agora);
   requestAnimationFrame(animarQuadra);
 }
 requestAnimationFrame(animarQuadra);

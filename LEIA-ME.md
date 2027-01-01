@@ -89,6 +89,13 @@ alguém de lugar, o jogo faz a mudança sozinho.
 - As estatísticas (pontos, assistências, rebotes, cestas de 3, roubos e tocos) aparecem durante os jogos e na tela final.
 - Os bonecos têm esqueleto: braços e pernas dobram nas juntas (`POSES` e `GESTOS`, no `index.html`).
 - Às vezes a cesta vem de falta: quem sofreu a falta cobra os lances livres (`CHANCE_DE_FALTA`, no `campeonato.js`).
+- Quando a falta é no seu time, você cobra: toque na tela ou aperte espaço. Verde é cesta, amarelo
+  é aro e vermelho é air ball. São no máximo 2 faltas por jogo (`COBRANCAS_POR_JOGO`), com 3,5
+  segundos por arremesso (`MIRA_MS`); depois disso, o jogador cobra sozinho.
+- O tamanho do verde e a velocidade do marcador vêm do aproveitamento de lances livres na vida real,
+  que fica em `lances.js`. Para quem não tem número publicado, o jogo estima pela nota.
+- Cada jogo da rodada tem o seu relógio: a cobrança só para a quadra de quem está cobrando.
+  Quem acaba antes espera os outros jogos terminarem.
 - No leilão, a carta fica dourada para nota acima de 95. No Lendas, todas são douradas (`dourado`, no `index.html`).
 - Na quadra, cada jogada é encenada de um jeito: bandeja, enterrada, ponte aérea, passo para trás, passe, toco, roubo e rebote.
 - Antes do resultado final tem a premiação: garçom, rei dos rebotes, melhor defensor, cestinha e MVP.
@@ -102,6 +109,7 @@ alguém de lugar, o jogo faz a mudança sozinho.
 | `bonecos/` | Imagens prontas dos bonequinhos. |
 | `ferramentas/bonecos/` | Refaz as imagens dos bonequinhos. Os traços do rosto ficam em `tracos.js`. O jogo não usa. |
 | `campeonato.js` | Táticas, formatos e jogos depois do leilão. |
+| `lances.js` | Aproveitamento de lances livres de cada jogador na vida real, em %. |
 | `jogadores.js` | Nomes, times, notas e cores dos uniformes. É o que você mais deve querer mudar. |
 | `jogo.js` | Regras do leilão e bots |
 | `server.js` | Salas e conexão |

@@ -139,10 +139,12 @@ def mBarba(tipo,b=None,big=1):
     bigode=ss(meia+.012,meia-.010,d)*(1-.55*g(a,0,.022))*(z>1.05)*np.where(w<.62,big,1)
     if tipo=='bigode': return bigode*(w<.52)
     face=np.interp(a,[0,.30,.36,.50,.62,.72,.79,.86],[6.52,6.50,6.61,6.585,6.655,6.80,7.02,7.02])
-    face=np.interp(z,[.66,.80,.86,.95,1.10,1.35],[7.12,7.12,6.93,6.75,6.63,6.60]);lado=ss(.028,-.030,y-face)*ss(.62,.70,z+.5*(y<6.62)) # maxilar e costeleta
+    face=np.interp(z,[.66,.80,.86,.95,1.10,1.35],[7.12,7.12,6.93,6.75,6.63,6.60]);lado=ss(.028,-.030,y-face) # maxilar e costeleta
     queixo=ss(.05,-.03,y-(6.475-.15*0*a))*(a<.34)
     corpo=np.where(a<.34,queixo,lado);mosca=g(a,0,.05)*ss(6.555,6.53,y)*(y>6.42)
     pesc=ss(-.09,.05,y-(6.155+.60*np.maximum(0,1.0-z)))*(z>.45)
+    # por trás, a barba acompanha o maxilar: desce da costeleta e corre para a frente, sem entrar no pescoço
+    tras=np.interp(y,[5.95,6.15,6.30,6.45,6.60,6.75,6.95,7.12],[1.22,1.06,.93,.82,.735,.69,.665,.655]);corpo=corpo*ss(-.022,.075,z-tras)
     m=np.maximum(corpo*pesc,np.maximum(bigode,mosca*.9))*(z>.45)
     if tipo=='cavanhaque': m=np.maximum(m*ss(.40,.33,a+.10*ss(6.40,6.20,y))*ss(.92,1.04,z),bigode*.9)
     return m*np.where((a>.80)&(y>6.86)&(z<.66),0,1)
@@ -254,7 +256,7 @@ def rosto(t):
                 O=O+e1[:,None]*(np.cos(v)*amp)[...,None]+e2[:,None]*(np.sin(v)*amp)[...,None]
             raio=.0021+.0010*ss(.012,.05,comp)
         elif corte in('curto','crespo','black','liso'):
-            es=t.get('estilo','');sg=-1 if t.get('esq') else 1;pa=np.array({'lado':(.95*sg,.12,.10),'topete':(.10*sg,.70,.10),'franja':(.12*sg,-.02,1.0),'tras':(.05,.10,-1.0),'espetado':(0,.9,.15),'ondas':(.45*sg,.20,.35)}.get(es,(.15,.10,.75)));frenteL=ss(.75,1.25,b[:,2])*topo;lat=np.stack([b[:,0]*.25,-1+0*topo,-.30+0*topo],1);fl=pa*topo[:,None]+lat*(1-topo[:,None])
+            es=t.get('estilo','');sg=-1 if t.get('esq') else 1;pa=np.array({'lado':(.95*sg,.12,.10),'topete':(.10*sg,.70,.10),'franja':(.12*sg,-.02,1.0),'tras':(.05,.10,-1.0),'espetado':(0,.9,.15),'ondas':(.45*sg,.20,.35)}.get(es,(.15,.10,.75)));pa=pa+(np.array([.05,.0,-1.0])-pa)*ss(.25,.05,b[:,2])[:,None] if t.get('costas') else pa;frenteL=ss(.75,1.25,b[:,2])*topo;lat=np.stack([b[:,0]*.25,-1+0*topo,-.30+0*topo],1);fl=pa*topo[:,None]+lat*(1-topo[:,None])
             comp=(.022+(L-.022)*f*(.45+.55*den)*((.34 if es=='ondas' else .45)+.6*topo)*(1+.35*frenteL*(es in('topete','franja'))))*R.uniform(.72,1.1,q)
             if t.get('faixa'): comp=np.where((b[:,1]>7.34)&(b[:,1]<7.99),.010,comp)
             O=H.crescer(r,nn,comp,nn*{'topete':.70,'espetado':1.1,'ondas':.34,'tras':.34,'lado':.36,'franja':.30}.get(es,.45)+fl,passos=14,grav={'franja':.55,'ondas':.35,'lado':.18,'topete':-.05,'espetado':0,'tras':.12}.get(es,.06),chao=.014+(.13 if es=='ondas' else .085 if es in('topete','franja','tras') else .06)*R.random(q)**.8*topo*(corte=='liso'),desvio=.045,colide=corte=='liso')

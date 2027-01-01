@@ -360,6 +360,13 @@ const acoesSala = {
     return erro;
   },
 
+  // Toque na barra do lance livre.
+  livre(ws, sala, lugar, msg) {
+    const erro = sala.partida?.lanceLivre(lugar.id, msg.n, msg.onde, Date.now());
+    if (erro === null) transmitir(sala);
+    return erro;
+  },
+
   // Na sala online, liga e desliga. Antes dos jogos, confirma a tática.
   pronto(ws, sala, lugar) {
     if (sala.publica && !sala.partida) {

@@ -3,6 +3,7 @@
 // pode trocar de tática a qualquer momento. Só regras, sem rede.
 
 // Estilos dos jogadores (letras usadas em jogadores.js).
+const LANCES = require('./lances.js');
 const ESTILOS = { T: 'Chute de três', P: 'Passe', V: 'Velocidade', G: 'Garrafão', D: 'Defesa' };
 
 // Cada tática pede um estilo e leva vantagem sobre outra.
@@ -50,6 +51,8 @@ const LANCES_POR_QUARTO = 6;
 const POSSES_POR_LANCE = 3;
 const LANCE_LIVRE_MS = 4200; // a falta demora mais para ser mostrada
 const CHANCE_DE_FALTA = 0.09; // em cada posse
+const MIRA_MS = 3500; // tempo para a pessoa tocar na barra do lance livre
+const COBRANCAS_POR_JOGO = 2; // quantas faltas cada pessoa cobra por jogo; as outras são automáticas
 const PAUSA_QUARTO_MS = 1800;
 const PAUSA_RODADA_MS = 6000;
 
@@ -136,10 +139,9 @@ class Campeonato {
     const pares = this.sortearPares();
     if (!pares) return false;
     this.rodada++;
-    this.quarto = 1;
-    this.lances = 0;
-    this.jogos = pares.map(([a, b]) => ({ a, b, pa: 0, pb: 0, jogada: null, banco: [], numeros: new Map() }));
-    this.pensarRobos();
+    // Cada jogo tem o seu relógio: um lance livre para só a quadra dele.
+    this.jogos = pares.map(([a, b]) => ({ a, b, pa: 0, pb: 0, quarto: 1, lances: 0, prazo: 0, cobranca: null, acabou: false, jogada: null, banco: [], numeros: new Map() }));
+    for (const jogo of this.jogos) this.pensarRobos(jogo);
     return true;
   }
 
@@ -166,28 +168,31 @@ class Campeonato {
       .filter((par) => !par.includes(null));
   }
 
-  // Um "lance" são algumas posses de cada time. Devolve 'lance', 'quarto' ou 'rodada'.
-  jogar() {
-    // No último lance da partida não dá tempo de mostrar uma falta; e só um jogo por vez mostra.
-    this.podeMostrarFalta = this.quarto < 4 || this.lances < LANCES_POR_QUARTO - 1;
-    for (const jogo of this.jogos) this.posses(jogo, POSSES_POR_LANCE);
-    if (++this.lances < LANCES_POR_QUARTO) return 'lance';
-    this.lances = 0;
-    if (this.quarto < 4) {
-      this.quarto++;
-      this.pensarRobos();
+  // Um "lance" são algumas posses de cada time. Devolve 'lance', 'quarto' ou 'fim'.
+  jogar(jogo) {
+    // No último lance da partida não dá tempo de mostrar uma falta.
+    this.podeMostrarFalta = jogo.quarto < 4 || jogo.lances < LANCES_POR_QUARTO - 1;
+    this.posses(jogo, POSSES_POR_LANCE);
+    if (++jogo.lances < LANCES_POR_QUARTO) return 'lance';
+    jogo.lances = 0;
+    if (jogo.quarto < 4) {
+      jogo.quarto++;
+      this.pensarRobos(jogo);
       return 'quarto';
     }
-    for (const jogo of this.jogos) {
-      while (jogo.pa === jogo.pb) { this.posses(jogo, 1); jogo.prorrogacao = true; }
-    }
+    while (jogo.pa === jogo.pb) { this.posses(jogo, 1); jogo.prorrogacao = true; }
+    jogo.acabou = true;
+    return 'fim';
+  }
+
+  // Quando todos os jogos acabaram, os resultados entram na tabela ou na chave.
+  fecharRodada() {
     if (this.eliminatoria) this.fecharEtapa();
     if (this.formato !== 'misto' || !this.eliminatoria) this.somarNaTabela();
-    return 'rodada';
   }
 
   // Quanto tempo a quadra precisa para mostrar o lance que acabou de sair.
-  get duracaoDoLance() { return Math.max(LANCE_MS, ...this.jogos.map((j) => j.jogada?.dura || 0)); }
+  duracaoDoLance(jogo) { return Math.max(LANCE_MS, jogo.jogada?.dura || 0); }
 
   somarNaTabela() {
     for (const { a, b, pa, pb } of this.jogos) {
@@ -219,14 +224,14 @@ class Campeonato {
 
   // Os cinco que estão jogando neste quarto.
   emQuadra(time) {
-    const troca = substituicao(time, this.quarto);
+    const troca = substituicao(time, this.jogos.find((j) => j.a === time.id || j.b === time.id).quarto);
     return troca ? { ...time.quinteto, [troca.pos]: time.sexto } : time.quinteto;
   }
 
   posses(jogo, quantas) {
     const a = this.time(jogo.a);
     const b = this.time(jogo.b);
-    jogo.banco = [a, b].map((t) => substituicao(t, this.quarto)).filter(Boolean);
+    jogo.banco = [a, b].map((t) => substituicao(t, jogo.quarto)).filter(Boolean);
     const diferenca = forca(a, b) - forca(b, a);
     const jogadas = [];
     for (let i = 0; i < quantas; i++) {
@@ -236,7 +241,9 @@ class Campeonato {
     const falta = jogadas.find((j) => j.falta);
     if (falta && this.podeMostrarFalta && this.sorte() < 0.2) {
       this.podeMostrarFalta = false;
-      jogo.jogada = { ...falta, dura: LANCE_LIVRE_MS, n: (jogo.jogada?.n || 0) + 1 };
+      const { placar, chance, ...jogada } = falta;
+      jogo.jogada = { ...jogada, dura: LANCE_LIVRE_MS, n: (jogo.jogada?.n || 0) + 1 };
+      this.entregarBola(jogo, placar, chance);
       return;
     }
     const bola = jogadas.filter((j) => !j.falta);
@@ -248,16 +255,46 @@ class Campeonato {
     jogo.jogada = { ...lista[Math.floor(this.sorte() * lista.length)], n: (jogo.jogada?.n || 0) + 1 };
   }
 
-  // Falta: quem sofreu cobra dois lances livres. Nota alta e bom chute acertam mais.
+  // Falta: quem sofreu cobra dois lances livres, com o aproveitamento que tem na vida real.
   lancesLivres(jogo, placar, time, rival) {
     const nome = this.cestinha(time, false);
     const { nota, estilos } = Object.values(this.emQuadra(time)).find((j) => j.nome === nome);
-    const chance = Math.min(0.94, 0.52 + (nota - 70) * 0.012 + (estilos.includes('T') ? 0.08 : 0));
+    const chance = LANCES[nome] / 100 || Math.min(0.9, 0.52 + (nota - 70) * 0.012 + (estilos.includes('T') ? 0.08 : 0));
     const livres = [this.sorte() < chance, this.sorte() < chance];
     const pontos = livres.filter(Boolean).length;
     jogo[placar] += pontos;
     if (pontos) this.anotar(jogo, time, nome, 'pts', pontos);
-    return { id: time.id, nome, pontos, deTres: false, enterrada: false, falta: this.sortearQuem(rival, { D: 1.5 }, ALTURA), livres };
+    return { id: time.id, nome, pontos, real: LANCES[nome] || null, deTres: false, enterrada: false, falta: this.sortearQuem(rival, { D: 1.5 }, ALTURA), livres, placar, chance };
+  }
+
+  // Se o time é de uma pessoa, ela mesma cobra: os pontos sorteados saem e a barra decide.
+  entregarBola(jogo, placar, chance) {
+    const { jogada } = jogo, time = this.time(jogada.id);
+    jogo.cobradas ||= {};
+    if (time.auto || time.robo || (jogo.cobradas[time.id] || 0) >= COBRANCAS_POR_JOGO) return;
+    jogo.cobradas[time.id] = (jogo.cobradas[time.id] || 0) + 1;
+    jogo[placar] -= jogada.pontos;
+    if (jogada.pontos) this.anotar(jogo, time, jogada.nome, 'pts', -jogada.pontos);
+    // Quem chuta bem tem o verde maior e o marcador mais lento.
+    const bom = Math.min(1, Math.max(0, (chance - 0.5) / 0.42));
+    Object.assign(jogada, { pontos: 0, livres: [null, null], como: [], mira: { verde: 0.08 + 0.2 * bom, amarelo: 0.17, volta: 640 + 480 * bom } });
+    jogo.cobranca = { placar, time, chance, vez: 0 };
+  }
+
+  // onde: lugar do marcador na barra, de 0 a 1. Sem ele, o jogador cobra sozinho.
+  cobrar(jogo, onde = null) {
+    const { placar, time, chance, vez } = jogo.cobranca, { jogada } = jogo;
+    const longe = Math.abs(onde - 0.5) - jogada.mira.verde / 2;
+    const como = onde === null ? (this.sorte() < chance ? 'cesta' : 'aro') : longe <= 0 ? 'cesta' : longe <= jogada.mira.amarelo ? 'aro' : 'ar';
+    jogada.como[vez] = como;
+    jogada.livres[vez] = como === 'cesta';
+    if (como === 'cesta') {
+      jogada.pontos++;
+      jogo[placar]++;
+      this.anotar(jogo, time, jogada.nome, 'pts', 1);
+    }
+    if (vez) jogo.cobranca = null;
+    else jogo.cobranca.vez = 1;
   }
 
   posse(jogo, placar, time, rival, diferenca) {
@@ -325,11 +362,9 @@ class Campeonato {
   }
 
   // Bots começam com o que combina mais e, às vezes, respondem ao adversário.
-  pensarRobos() {
-    for (const { a, b } of this.jogos) {
-      for (const [eu, rival] of [[this.time(a), this.time(b)], [this.time(b), this.time(a)]]) {
-        if (eu.auto && (this.quarto === 1 || this.sorte() < 0.4)) this.armarRobo(eu, this.quarto > 1 ? rival : null);
-      }
+  pensarRobos({ a, b, quarto }) {
+    for (const [eu, rival] of [[this.time(a), this.time(b)], [this.time(b), this.time(a)]]) {
+      if (eu.auto && (quarto === 1 || this.sorte() < 0.4)) this.armarRobo(eu, quarto > 1 ? rival : null);
     }
   }
 
@@ -352,8 +387,7 @@ class Campeonato {
     return {
       formato: this.formato,
       etapa: this.etapa || '',
-      quarto: this.quarto || 0,
-      jogos: this.jogos.map((j) => ({ ...j, numeros: [...j.numeros.values()] })),
+      jogos: this.jogos.map(({ lances, prazo, cobranca, ...j }) => ({ ...j, numeros: [...j.numeros.values()] })),
       numeros: [...this.numeros.values()],
       tabela: this.ordemDaTabela(),
       mataMata: this.mataMata,
@@ -364,5 +398,5 @@ class Campeonato {
 
 module.exports = {
   Campeonato, FORMATOS, ESTILOS, TATICAS, ATAQUES, DEFESAS, tatica, combinam, forca,
-  TEMPO_TATICA_MS, LANCE_MS, PAUSA_QUARTO_MS, PAUSA_RODADA_MS,
+  TEMPO_TATICA_MS, LANCE_MS, LANCE_LIVRE_MS, MIRA_MS, PAUSA_QUARTO_MS, PAUSA_RODADA_MS,
 };

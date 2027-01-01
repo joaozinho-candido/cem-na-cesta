@@ -7,6 +7,7 @@ const MOEDAS_INICIAIS = 100;
 const MISTERIOSOS = 3;
 const {
   Campeonato, TATICAS, ATAQUES, DEFESAS, TEMPO_TATICA_MS, PAUSA_QUARTO_MS, PAUSA_RODADA_MS,
+  LANCE_LIVRE_MS, MIRA_MS,
 } = require('./campeonato.js');
 
 const PAUSA_VENDA_MS = 3500;
@@ -518,11 +519,28 @@ class Partida {
   // 1x, 2x ou 4x: vale para os jogos e as pausas entre eles.
   mudarVelocidade(velocidade, agora) {
     if (![1, 2, 4].includes(velocidade)) return 'Velocidade inválida.';
-    if (['jogo', 'intervalo'].includes(this.fase)) {
-      this.marcarPrazo(agora, Math.max(0, this.prazo - agora) * this.velocidade / velocidade);
-    }
+    const novo = (prazo) => agora + Math.max(0, prazo - agora) * this.velocidade / velocidade;
+    if (this.fase === 'intervalo') this.prazo = novo(this.prazo);
+    if (this.fase === 'jogo') for (const jogo of this.campeonato.jogos) if (!jogo.cobranca) jogo.prazo = novo(jogo.prazo);
     this.velocidade = velocidade;
     return null;
+  }
+
+  // Barra do lance livre: n é qual das duas cobranças, para um toque atrasado não valer na outra.
+  lanceLivre(id, n, onde, agora) {
+    const jogo = this.fase === 'jogo' && this.campeonato.jogos.find((j) => j.cobranca?.time.id === id);
+    if (!jogo || jogo.cobranca.vez !== n) return;
+    if (typeof onde !== 'number' || !(onde >= 0 && onde <= 1)) return 'Lance livre inválido.';
+    this.campeonato.cobrar(jogo, onde);
+    this.esperarCobranca(jogo, agora);
+    return null;
+  }
+
+  // A animação segue a velocidade do jogo, mas o tempo para mirar é sempre o mesmo.
+  esperarCobranca(jogo, agora, comeco = false) {
+    const falta = !!jogo.cobranca;
+    const parte = comeco ? 0.43 : falta ? 0.33 : 0.25; // pedaço da animação até a próxima parada
+    jogo.prazo = agora + LANCE_LIVRE_MS * parte / this.velocidade + (falta ? MIRA_MS + 700 : 400);
   }
 
   confirmarTatica(id) {
@@ -532,20 +550,37 @@ class Partida {
   avancarCampeonato(agora) {
     if (this.fase === 'tatica') {
       if (agora < this.prazo && !this.times.every((t) => t.robo || t.pronto)) return false;
-    } else if (agora < this.prazo) return false;
-    if (this.fase === 'jogo') {
-      const fim = this.campeonato.jogar();
-      if (fim === 'rodada') {
-        this.fase = 'intervalo';
-        this.marcarPrazo(agora, PAUSA_RODADA_MS / this.velocidade);
-      } else this.marcarPrazo(agora, Math.max(fim === 'quarto' ? PAUSA_QUARTO_MS : 0, this.campeonato.duracaoDoLance) / this.velocidade);
-      return true;
-    }
+    } else if (this.fase === 'jogo') return this.avancarJogos(agora);
+    else if (agora < this.prazo) return false;
     if (this.campeonato.proximaRodada()) {
       this.fase = 'jogo';
-      this.marcarPrazo(agora, PAUSA_QUARTO_MS / this.velocidade);
+      for (const jogo of this.campeonato.jogos) jogo.prazo = agora + PAUSA_QUARTO_MS / this.velocidade;
     } else this.terminar();
     return true;
+  }
+
+  // Cada jogo anda sozinho; a rodada fecha quando o último acaba.
+  avancarJogos(agora) {
+    const { jogos } = this.campeonato;
+    let mudou = false;
+    for (const jogo of jogos) {
+      if (jogo.acabou || agora < jogo.prazo) continue;
+      mudou = true;
+      if (jogo.cobranca) { // ninguém tocou na barra: o jogador cobra sozinho
+        this.campeonato.cobrar(jogo);
+        this.esperarCobranca(jogo, agora);
+        continue;
+      }
+      const fim = this.campeonato.jogar(jogo);
+      if (jogo.cobranca) this.esperarCobranca(jogo, agora, true);
+      else jogo.prazo = agora + Math.max(fim === 'quarto' ? PAUSA_QUARTO_MS : 0, this.campeonato.duracaoDoLance(jogo)) / this.velocidade;
+    }
+    if (jogos.every((j) => j.acabou)) {
+      this.campeonato.fecharRodada();
+      this.fase = 'intervalo';
+      this.marcarPrazo(agora, PAUSA_RODADA_MS / this.velocidade);
+    }
+    return mudou;
   }
 
   // Campeão: quem foi mais longe no mata-mata ou, sem ele, mais vitórias; depois saldo de pontos, soma das notas e moedas.
