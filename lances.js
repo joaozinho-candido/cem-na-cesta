@@ -50,4 +50,5 @@ module.exports = {
   'Vítor Benite': 80.2, 'Walker Kessler': 54.5, 'Walt Frazier': 78.6, 'Wesley Castro': 70.3,
   'Wilt Chamberlain': 51.1, 'Yago Mateus': 82, 'Yao Ming': 83.3, 'Yuri Neptune': 66.7, 'Zach Edey': 72.3,
   'Zion Williamson': 69.5,
+  'Nezinho': 81.5, 'Valtinho': 80.2, 'JP Batista': 75.5, 'Caio Torres': 72.6, 'Elinho': 71.6,
 };
