@@ -184,6 +184,7 @@ function desconectar(ws) {
   ws.lugar = null;
   lugar.ws = null;
   lugar.saiuEm = Date.now();
+  if (!sala.partida) lugar.pronto = false; // quem volta confirma de novo
   if (!sala.lugares.some((l) => l.ws)) sala.vaziaDesde = Date.now();
   transmitir(sala);
 }
@@ -228,11 +229,18 @@ function porBotNaSala(sala) {
   novoLugar(sala, { ...livres[crypto.randomInt(livres.length)], bot: true });
 }
 
+// Na sala com amigos, o leilão só começa com todo mundo pronto. Quem está sozinho com bots não precisa.
+function faltamProntos(sala) {
+  const pessoas = sala.lugares.filter((l) => !l.bot && !l.ausente);
+  return pessoas.length > 1 ? pessoas.filter((l) => !l.pronto) : [];
+}
+
 function iniciarPartida(sala) {
   sala.partida = new Partida({
     participantes: sala.lugares.map((l) => ({ id: l.id, nome: l.nome, bot: l.bot || l.ausente, auto: l.bot, tatica: l.tatica, ataque: l.ataque, defesa: l.defesa, gasto: l.gasto })),
     modo: sala.modo, ritmo: sala.ritmo, mostrarNotas: sala.notas, formato: sala.formato, agora: Date.now(),
   });
+  for (const l of sala.lugares) l.pronto = false; // a próxima partida pede pronto de novo
 }
 
 // ---- Partida online ----
@@ -386,13 +394,13 @@ const acoesSala = {
     return erro;
   },
 
-  // Na sala online, liga e desliga. Antes dos jogos, confirma a tática.
-  pronto(ws, sala, lugar) {
-    if (sala.publica && !sala.partida) {
-      lugar.pronto = !lugar.pronto;
+  // Na sala, marca ou cancela o pronto. Antes dos jogos, confirma a tática.
+  pronto(ws, sala, lugar, msg) {
+    if (!sala.partida) {
+      lugar.pronto = typeof msg.sim === 'boolean' ? msg.sim : !lugar.pronto;
       return void transmitir(sala);
     }
-    if (!sala.partida) return;
+    if (msg.sim === false) return; // cancelou no instante em que a partida começou
     sala.partida.confirmarTatica(lugar.id);
     transmitir(sala);
   },
@@ -417,6 +425,8 @@ const acoesSala = {
     if (sala.dono !== lugar.id) return 'Só o dono da sala pode começar.';
     if (sala.partida) return 'A partida já começou.';
     if (sala.lugares.length < MIN_LUGARES) return 'Precisa de pelo menos 2 participantes. Chame alguém ou ponha um bot.';
+    const faltam = faltamProntos(sala);
+    if (faltam.length) return `Falta ficar pronto: ${faltam.map((l) => l.nome).join(', ')}.`;
     iniciarPartida(sala);
     transmitir(sala);
   },

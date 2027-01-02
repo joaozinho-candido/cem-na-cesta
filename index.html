@@ -409,6 +409,9 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
 .online .botao { flex: 1 1 130px; }
 .contagem-online { font-size: clamp(52px, 13vw, 76px); margin: 4px 0 8px; }
 .nota-online { margin-top: 12px; }
+#bloco-pronto { margin: 14px 0; }
+#conta-prontos { font-weight: 700; margin-bottom: 8px; }
+#pronto-sala { width: 100%; }
 .lista .pronto { margin-left: auto; font-weight: 700; color: #1f6b34; white-space: nowrap; }
 .lista .falta { margin-left: auto; color: var(--apagado); white-space: nowrap; }
 .lado-tatica .elenco { display: block; margin-top: 10px; font-size: 14px; }
@@ -752,6 +755,10 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
       <section class="bloco">
         <h2 id="quantos"></h2>
         <ul class="lista" id="pessoas"></ul>
+        <div id="bloco-pronto" hidden>
+          <p id="conta-prontos" aria-live="polite"></p>
+          <button class="botao forte" id="pronto-sala" type="button">Estou pronto</button>
+        </div>
         <button class="botao" id="por-bot" type="button">Pôr um bot</button>
       </section>
     </div>
@@ -1130,10 +1137,13 @@ function desenharSala() {
   $('codigo-sala').textContent = estado.codigo;
   $('whats').href = 'https://wa.me/?text=' + encodeURIComponent(`Bora jogar Cem na Cesta? Entre na minha sala: ${link}`);
   $('quantos').textContent = `Participantes: ${estado.lugares.length} de 6`;
+  // Com mais de uma pessoa, todas precisam ficar prontas antes de começar.
+  const gente = estado.lugares.filter((l) => !l.bot && !l.ausente), comPronto = estado.publica || gente.length > 1;
+  const faltam = comPronto ? gente.filter((l) => !l.pronto) : [];
   $('pessoas').innerHTML = estado.lugares.map((l) => {
     const marcas = [l.id === estado.voce && 'você', l.id === estado.dono && 'dono da sala', l.bot && 'bot', !l.conectado && 'fora do ar'].filter(Boolean).join(', ');
     const tirar = dono && (l.bot || l.ausente) ? `<button type="button" data-tirar="${l.id}" aria-label="Tirar ${esc(l.nome)}">Tirar</button>` : '';
-    return `<li>${escudo(TIMES[l.time])}<span><span class="nome">${esc(l.nome)}</span> <small>${[esc(TIMES[l.time].nome), marcas].filter(Boolean).join(', ')}</small></span>${estado.publica ? `<span class="${l.pronto ? 'pronto">Pronto' : 'falta">Falta'}</span>` : tirar}</li>`;
+    return `<li>${escudo(TIMES[l.time])}<span><span class="nome">${esc(l.nome)}</span> <small>${[esc(TIMES[l.time].nome), marcas].filter(Boolean).join(', ')}</small></span>${comPronto && gente.includes(l) ? `<span class="${l.pronto ? 'pronto">Pronto' : 'falta">Falta'}</span>` : tirar}</li>`;
   }).join('');
   for (const b of document.querySelectorAll('[data-modo],[data-ritmo]')) {
     b.setAttribute('aria-pressed', b.dataset.modo ? b.dataset.modo === estado.modo : b.dataset.ritmo === estado.ritmo);
@@ -1147,6 +1157,11 @@ function desenharSala() {
     b.setAttribute('aria-pressed', b.dataset.formato === estado.formato);
     b.disabled = !dono;
   }
+  $('bloco-pronto').hidden = estado.publica || !comPronto;
+  const estouPronto = !!lugar(estado.voce).pronto;
+  $('conta-prontos').textContent = faltam.length ? `${gente.length - faltam.length} de ${gente.length} prontos` : 'Todo mundo pronto!';
+  $('pronto-sala').textContent = estouPronto ? 'Cancelar pronto' : 'Estou pronto';
+  $('pronto-sala').classList.toggle('forte', !estouPronto);
   $('convite').hidden = $('bloco-modos').hidden = $('bloco-config').hidden = estado.publica;
   $('espera-online').hidden = !estado.publica;
   if (estado.publica) {
@@ -1154,7 +1169,7 @@ function desenharSala() {
     const prontos = estado.lugares.filter((l) => l.pronto).length;
     $('quantos').textContent = `Participantes: ${estado.lugares.length} de 4`;
     $('conta-online').textContent = `${prontos} de ${estado.lugares.length} ${prontos === 1 ? 'pronto' : 'prontos'}`;
-    $('pronto-online').textContent = eu.pronto ? 'Ainda não estou pronto' : 'Estou pronto';
+    $('pronto-online').textContent = eu.pronto ? 'Cancelar pronto' : 'Estou pronto';
     $('pronto-online').setAttribute('aria-pressed', !!eu.pronto);
     recadoOnline();
   }
@@ -1176,8 +1191,9 @@ function desenharSala() {
   $('por-bot').hidden = !dono;
   $('por-bot').disabled = estado.lugares.length >= 6;
   $('comecar').hidden = !dono;
-  $('comecar').disabled = estado.lugares.length < 2;
-  $('dica-sala').textContent = !dono ? `Esperando ${lugar(estado.dono)?.nome || 'o dono da sala'} começar.`
+  $('comecar').disabled = estado.lugares.length < 2 || faltam.length > 0;
+  const quemFalta = `Falta ficar pronto: ${faltam.map((l) => (l.id === estado.voce ? 'você' : l.nome)).join(', ')}.`;
+  $('dica-sala').textContent = faltam.length ? quemFalta : !dono ? `Esperando ${lugar(estado.dono)?.nome || 'o dono da sala'} começar.`
     : estado.lugares.length < 2 ? 'Chame alguém ou ponha um bot para poder começar.' : '';
 }
 
@@ -2587,6 +2603,7 @@ const PREMIOS = [
   ['Garçom', 'Quem mais deu assistências', (n) => n.ast, (n) => `<b>${n.ast}</b> assistências`, 'garcom', '226 238 246'],
   ['Rei dos rebotes', 'Quem mais pegou rebotes', (n) => n.reb, (n) => `<b>${n.reb}</b> rebotes`, 'rebote', '255 214 92'],
   ['Paredão', 'Melhor defensor', (n) => n.rou + n.toc, (n) => `<b>${n.rou}</b> roubos de bola e <b>${n.toc}</b> tocos`, 'paredao', '244 140 96'],
+  ['Mão quente', 'Quem mais fez cestas de 3', (n) => n.tres, (n) => `<b>${n.tres}</b> ${n.tres === 1 ? 'cesta' : 'cestas'} de 3`, 'quente', '120 190 255'],
   ['Cestinha', 'Quem mais fez pontos', (n) => n.pts, (n) => `<b>${n.pts}</b> pontos`, 'cestinha', '255 130 50'],
   ['MVP', 'O craque do campeonato', valor, (n) => `<b>${n.pts}</b> pontos, <b>${n.ast}</b> assistências e <b>${n.reb}</b> rebotes`, 'mvp', '255 236 160'],
 ];
@@ -2623,7 +2640,7 @@ function fecharPremios() {
 function soltarConfete() {
   $('confete').innerHTML = Array.from({ length: 70 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${['#1d130d', '#ffd257', '#f58220', '#fff'][i % 4]};animation-delay:${Math.random() * 1.6}s"></i>`).join('');
 }
-// ---- Os cinco troféus ----
+// ---- Os troféus ----
 // Cada prêmio tem o seu. Base em (0, 0), uns 95 de altura. `t` é o tempo, para o brilho e o fogo.
 const metal = (x, l, [escuro, claro, meio, fundo]) => {
   const g = x.createLinearGradient(-l, 0, l, 0);
@@ -2715,6 +2732,41 @@ const TROFEUS = {
       for (const [a, b, c, d] of [[-8, -52, -10, -69], [-2.8, -54, -3.4, -75], [3, -54, 4, -74], [8.4, -51, 11, -67], [-9, -44, -18, -54]]) { x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
       x.beginPath(); x.roundRect(-11 - mais / 2, -56 - mais / 2, 22.5 + mais, 23 + mais, 8); x.fill();
     }
+  },
+  // Mão quente: um jogador de ouro solta a bola de três, que pega fogo azul.
+  quente(x, t) {
+    baseDoTrofeu(x, OURO);
+    const ouro = metal(x, 20, OURO), escuro = '#6e4106';
+    x.lineCap = x.lineJoin = 'round';
+    // A chama sobe da bola.
+    const bx = 15, by = -84;
+    for (const [raio, alto, cor] of [[10.5, 23, '#1f6fe0'], [7.5, 18, '#56c2ff'], [4, 13, '#f2fcff']]) {
+      const h = alto * (1 + 0.12 * Math.sin(t / 85 + raio)), vai = 2.5 * Math.sin(t / 130 + raio);
+      x.fillStyle = cor; x.beginPath(); x.moveTo(bx - raio, by);
+      x.bezierCurveTo(bx - raio, by - h * 0.5, bx + vai - 2, by - h * 0.5, bx + vai, by - h);
+      x.bezierCurveTo(bx + vai + 2, by - h * 0.55, bx + raio, by - h * 0.5, bx + raio, by);
+      x.arc(bx, by, raio, 0, Math.PI); x.fill();
+    }
+    x.save(); x.translate(bx, 0); bolinha(x, by, 7); x.restore();
+    // Pedestal com a placa.
+    x.fillStyle = '#d8401f'; x.strokeStyle = '#7c1c0a'; x.lineWidth = 1.2;
+    x.beginPath(); x.roundRect(-17, -26, 34, 12, 3); x.fill(); x.stroke();
+    x.fillStyle = '#fff'; x.font = '800 11px "Barlow Condensed", "Arial Narrow", Arial, sans-serif'; x.textAlign = 'center'; x.fillText('3 PTS', 0, -16.2);
+    // O corpo: contorno escuro primeiro, ouro por cima.
+    const membro = (pts, g, mais) => { x.lineWidth = g + mais; x.beginPath(); pts.forEach(([a, b], k) => (k ? x.lineTo(a, b) : x.moveTo(a, b))); x.stroke(); };
+    for (const [cor, mais] of [[escuro, 2.4], [ouro, 0]]) {
+      x.strokeStyle = x.fillStyle = cor;
+      membro([[-3, -46], [-3, -38], [-12, -32], [-15, -33]], 4.6, mais);
+      membro([[1, -46], [5, -37], [1, -29], [5, -28.5]], 4.8, mais);
+      membro([[-1, -60], [6, -66], [9, -77]], 3.6, mais);
+      membro([[-1, -59], [-1, -50]], 9, mais);
+      membro([[-3, -45], [-4, -42]], 6.5, mais); membro([[1, -45], [3, -41]], 6.5, mais);
+      x.beginPath(); x.arc(1, -70, 5 + mais / 2, 0, Math.PI * 2); x.fill();
+      membro([[1, -60], [13, -62], [14, -75], [17, -76]], 4, mais);
+    }
+    // Faixa na cabeça e número da camisa.
+    x.strokeStyle = '#d8401f'; x.lineWidth = 1.8; x.beginPath(); x.moveTo(-3.6, -71.5); x.lineTo(5.6, -72.5); x.stroke();
+    x.fillStyle = escuro; x.font = '800 9px "Barlow Condensed", "Arial Narrow", Arial, sans-serif'; x.fillText('3', -1, -50.5);
   },
   // Cestinha: a bola pegando fogo entra no aro.
   cestinha(x, t) {
@@ -4373,7 +4425,7 @@ $('entrar').addEventListener('click', entrarNaSala);
 $('por-bot').addEventListener('click', () => mandar({ t: 'porBot' }));
 $('comecar').addEventListener('click', () => mandar({ t: 'comecar' }));
 $('denovo').addEventListener('click', () => mandar({ t: 'denovo' }));
-$('pronto-online').addEventListener('click', () => mandar({ t: 'pronto' }));
+for (const id of ['pronto-online', 'pronto-sala']) $(id).addEventListener('click', () => mandar({ t: 'pronto', sim: !lugar(estado.voce).pronto }));
 $('pronto').addEventListener('click', () => mandar({ t: 'pronto' }));
 function lancar(valor) {
   const p = estado.partida;

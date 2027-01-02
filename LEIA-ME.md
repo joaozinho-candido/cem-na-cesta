@@ -63,7 +63,8 @@ Para testar com duas pessoas no mesmo computador, abra a segunda em uma
 ## Partida online
 
 - Na tela inicial, **Jogar online** junta quem estiver esperando no mesmo modo, até 4 pessoas.
-- A partida começa quando todos tocam em **Estou pronto**, e os bots completam os 4 times.
+- Na sala com amigos, todos tocam em **Estou pronto** (dá para cancelar), e só então o dono pode começar o leilão.
+- Na partida online, ela começa quando todos tocam em **Estou pronto**, e os bots completam os 4 times.
   Depois do primeiro pronto, os outros têm 60 segundos, para uma pessoa parada não travar a sala.
 - São sempre ritmo rápido e mata-mata. Os números ficam no começo do `server.js`.
 
@@ -116,7 +117,7 @@ alguém de lugar, o jogo faz a mudança sozinho.
 - Para não esquentar o celular, ele desenha 30 quadros por segundo (60 nos lances de craque), e a quadra fora da tela quase para (`ritmo`, no `index.html`).
 - Braços e mãos são modelados em 3D (`bonecos/pecas-*`), a camisa acompanha o ombro e a bola fica na palma da mão.
 - Cada boneco tem a altura e o corpo do jogador de verdade. Quem ninguém compra no leilão ou nas trocas fica triste.
-- Antes do resultado final tem a premiação: garçom, rei dos rebotes, melhor defensor, cestinha e MVP. Cada prêmio tem o seu troféu (`TROFEUS`, no `index.html`).
+- Antes do resultado final tem a premiação: garçom, rei dos rebotes, melhor defensor, mão quente (cestas de 3), cestinha e MVP. Cada prêmio tem o seu troféu (`TROFEUS`, no `index.html`).
 - O dono muda a velocidade dos jogos: 1x, 2x ou 4x.
 
 ## O que tem em cada arquivo
