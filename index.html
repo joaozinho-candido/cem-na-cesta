@@ -208,8 +208,28 @@ legend { font: 800 32px/1 var(--t); padding: 0; margin-bottom: 12px; }
 @keyframes telao-pisca { to { opacity: .25; } }
 @media (max-width: 480px) { #telao { padding-top: 9px; } #telao b { font-size: 31px; } #telao i { width: 26px; height: 30px; } #telao .hora { min-width: 76px; } #telao > div { gap: 6px; padding-inline: 8px; } }
 @media (prefers-reduced-motion: reduce) { #telao * { animation: none !important; } }
+.contagem .casa { display: block; font-size: 15px; font-weight: 600; }
 #cinema { z-index: 2; cursor: pointer; }
 #cinema[hidden] { display: none; }
+#apresenta { position: fixed; inset: 0; z-index: 20; background: #0d0806; color: #fff; text-align: center; overflow: hidden; }
+#apresenta[hidden] { display: none; }
+#apresenta canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#apresenta > div { position: absolute; left: 16px; right: 16px; font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; text-shadow: 0 3px 0 rgb(0 0 0 / .5); }
+#abertura-time { top: max(18px, 3vh); }
+#abertura-time .escudo { width: clamp(64px, 11vh, 110px); height: clamp(64px, 11vh, 110px); }
+#abertura-time b { display: block; font-size: clamp(28px, min(6vh, 9.5vw), 60px); font-weight: 800; line-height: 1; }
+#abertura-time small { display: block; font-size: clamp(18px, 2.6vh, 24px); color: #ffd9b8; margin-top: 4px; }
+#abertura-quem { bottom: max(84px, 11vh); }
+#abertura-quem .nome { display: block; font-size: clamp(32px, min(8vh, 10.5vw), 84px); font-weight: 800; line-height: .95; }
+#abertura-quem .ficha { display: inline-flex; gap: 10px; align-items: center; margin-top: 8px; font-size: clamp(20px, 3vh, 28px); }
+#abertura-quem .ficha b { background: var(--bola); color: #1d130d; border-radius: 8px; padding: 0 12px; font-weight: 800; }
+#abertura-quem .ficha b.ouro { background: #ffd257; }
+#pular-abertura { position: absolute; bottom: max(20px, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  #abertura-time.entra > *, #abertura-quem.entra > * { animation: abertura-entra .38s cubic-bezier(.2, 1.5, .5, 1) both; }
+  #abertura-quem.entra > * + * { animation-delay: .1s; }
+  @keyframes abertura-entra { from { opacity: 0; transform: translateY(26px) scale(.8); } }
+}
 #filme { position: relative; will-change: transform; transform-origin: 0 0; }
 .arena canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .credito { font-size: 13px; line-height: 1.3; margin-top: 6px; min-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -875,6 +895,13 @@ button.vaga:not(:disabled):active { transform: translate(-50%, -50%) scale(.95);
   </div>
 </main>
 
+<div id="apresenta" role="dialog" aria-label="Apresentação da final" hidden>
+  <canvas id="abertura" aria-hidden="true"></canvas>
+  <div id="abertura-time"></div>
+  <div id="abertura-quem" aria-live="polite"></div>
+  <button class="botao" id="pular-abertura" type="button"></button>
+</div>
+
 <main id="premios" class="tela" hidden>
   <div class="topo"><button type="button" class="marca" data-casa title="Voltar ao início"><i class="moeda" aria-hidden="true"></i>Cem na Cesta</button><button type="button" data-sair>Sair da sala</button></div>
   <div class="podio quadra premio">
@@ -963,6 +990,7 @@ function tratar(msg) {
     if (msg.comecaMs !== null) comecaLocal = performance.now() + msg.comecaMs;
     if (msg.partida) {
       prazoLocal = performance.now() + msg.partida.restaMs;
+      aberturaAte = performance.now() + (msg.partida.apresentaMs || 0);
       for (const l of msg.partida.trocas?.lotes || []) l.prazo = performance.now() + l.restaMs;
     }
     desenhar();
@@ -1118,6 +1146,7 @@ function desenhar() {
 }
 function desenharTela() {
   const p = estado.partida;
+  desenharAbertura(p);
   if (!p || p.fase !== 'fim') { festa = false; premiacao = null; vimosJogos = !!p?.campeonato; $('confete').textContent = ''; }
   if (!p) { mostrar('sala'); desenharSala(); }
   else if (p.fase === 'fim') {
@@ -1826,9 +1855,40 @@ function desenharOssos(x, pecas, ossos, base) {
   const k = escala / 109 * CABECA / alto ** 0.8;
   x.scale(k, k);
   porCabeca(x, rosto, !f);
+  if (pecas.suor && escala > 34) suar(x, vista, pecas.suor);
   x.restore();
   if (!costas) braco(r.perto, !f);
   return { perto: naTela(r.perto.palma), longe: naTela(r.longe.palma), ponta, apoio: palmas.perto && (r.longe.palma[1] > r.perto.palma[1] + .3 ? palmas.longe : palmas.perto) };
+}
+// Último quarto: brilho na testa e gotas que escorrem pelo rosto. Nas mesmas medidas da cabeça.
+function suar(x, vista, forca) {
+  const agora = PARADO.matches ? 0 : performance.now(), cx = vista === 'lado' ? 20 : vista === 'frente' ? 9 : 0;
+  x.save();
+  if (vista !== 'costas') {
+    x.globalCompositeOperation = 'soft-light';
+    for (const [a, b, l, h] of [[cx, -84, 19, 7], [cx - 15, -47, 6, 5], [cx + 13, -47, 5, 5]]) {
+      const g = x.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, `rgb(255 255 255 / ${0.85 * forca})`); g.addColorStop(1, 'rgb(255 255 255 / 0)');
+      x.save(); x.translate(a, b); x.scale(l, h); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore();
+    }
+    x.globalCompositeOperation = 'source-over';
+  }
+  const quantas = Math.round(9 * forca);
+  for (let i = 0; i < quantas; i++) {
+    const q = (agora / (2600 + i * 310) + i * 0.381) % 1, lado = i % 2 ? 1 : -1, perto = (i * 0.618) % 1;
+    const px = cx + lado * (9 + perto * 15 + q * 3), py = (vista === 'costas' ? -66 : -88) + perto * 12 + q * q * 50, r = 1.25 + perto * 0.75;
+    x.globalAlpha = Math.min(1, q * 6, (1 - q) * 5) * 0.9;
+    x.fillStyle = '#cfeaf7'; x.strokeStyle = 'rgb(70 110 140 / .55)'; x.lineWidth = 0.4;
+    x.beginPath(); x.moveTo(px, py - r * 2.5); x.quadraticCurveTo(px + r, py - r * 0.4, px + r, py + r * 0.2); x.arc(px, py + r * 0.2, r, 0, Math.PI); x.quadraticCurveTo(px - r, py - r * 0.4, px, py - r * 2.5); x.fill(); x.stroke();
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(px - r * 0.35, py, r * 0.3, 0, 7); x.fill();
+  }
+  x.restore();
+}
+// Quanto o boneco já cansou: só no último quarto, e menos para quem veio do banco.
+function cansacoDe(b) {
+  const { tempo } = quadra;
+  if (!tempo || tempo.quarto < 4) return 0;
+  return (0.6 + 0.4 * (1 - tempo.ate / 720)) * (b && b.titular !== b.nome ? 0.35 : 1);
 }
 // A bola é uma esfera de verdade: gomos e granulado são pontos em volta dela, girados e achatados na tela.
 // Os quadros do giro ficam prontos uma vez só; a luz é pintada por cima e não gira.
@@ -2540,7 +2600,7 @@ function desenharJogo(p) {
     const lado = (id) => `<div class="lado">${escudo(timeDe(id))}${nome(id)}<small>${nomeTatica(time(id).tatica)}<br>${nomeFormacao(ATAQUES, time(id).ataque)}, ${nomeFormacao(DEFESAS, time(id).defesa).toLowerCase()}</small></div>`;
     const venceu = pa > pb ? jogo.a : jogo.b;
     const intervalo = jogo.acabou;
-    por('painel', `<div class="contagem"><span>${c.etapa}</span><span>${intervalo ? 'Fim de jogo' : quadra.placar.disputa ? 'Desempate' : `${jogo.quarto}º quarto`}</span></div>
+    por('painel', `<div class="contagem"><span>${c.etapa}<small class="casa">Casa: ${esc(timeDe(jogo.a).nome)}</small></span><span>${intervalo ? 'Fim de jogo' : quadra.placar.disputa ? 'Desempate' : `${jogo.quarto}º quarto`}</span></div>
       <div class="velocidade"><span>Velocidade${dono || estado.publica ? '' : ' (dono da sala)'}</span>${[1, 2, 4].map((v) => `<button type="button" class="opcao" data-velocidade="${v}" aria-pressed="${v === p.velocidade}"${dono ? '' : ' disabled'}><b>${v}x</b></button>`).join('')}</div>
       ${meuJogo ? '' : '<p>Você não joga agora. Acompanhe:</p>'}
       <div class="duelo">${lado(jogo.a)}<div class="pontos titulo num">${pa}<i>x</i>${pb}</div>${lado(jogo.b)}</div>${quadra.placar.disputa ? `<div class="disputa">${bolinhas(quadra.placar.disputa.a, nome(jogo.a))}${bolinhas(quadra.placar.disputa.b, nome(jogo.b))}</div>` : ''}`);
@@ -2957,6 +3017,7 @@ const SONS = {
   toco: () => { nota(190, 0, 0.12, 'sine', 0.45, 80); chiado(0, 0.07, 1400, 0.5); },
   aro: () => { nota(410, 0, 0.2, 'square', 0.05); nota(617, 0, 0.14, 'square', 0.04); },
   apito: () => { nota(2300, 0, 0.32, 'square', 0.04, 2450); nota(2380, 0, 0.32, 'square', 0.04, 2300); },
+  entrou: (craque) => { nota(110, 0, 0.22, 'sine', 0.5, 45); chiado(0.02, craque ? 1.1 : 0.55, 1300, craque ? 0.2 : 0.11); nota(craque ? 1047 : 784, 0.05, 0.2, 'square', 0.05); },
   campeao: () => [523, 523, 523, 698, 880, 1047].forEach((f, i) => nota(f, [0, 0.13, 0.26, 0.4, 0.6, 0.8][i], i === 5 ? 0.7 : 0.18, 'square', 0.09)),
 };
 function tocar(nome, valor) {
@@ -3042,6 +3103,7 @@ const doBanco = (jogo, b) => jogo.banco.find((t) => t.id === b.id && t.pos === b
 function vestirBoneco(b) {
   const { nome } = b, { chave } = quadra;
   b.pecas = {};
+  b.fase0 = Math.random();
   // As letras da camisa não podem ficar ao contrário: uma folha para cada lado.
   for (const espelho of [false, true]) {
     montarPecas(nome, b.veste, espelho).then((c) => {
@@ -3061,9 +3123,8 @@ function prepararQuadra(p, jogo) {
       const { quinteto } = p.times.find((t) => t.id === id);
       return POSICOES.map(([pos], i) => ({ id, nome: quinteto[pos].nome, veste, dir, pos, x: 300 - dir * (40 + (i % 3) * 55), y: LUGARES[pos][1], alto: 0, fase: i * 1.7 }));
     });
-    // No centro da quadra vai o escudo de quem está olhando; no jogo dos outros, o do time da casa.
-    const casa = [jogo.a, jogo.b].includes(estado.voce) ? estado.voce : jogo.a;
-    $('quadra').innerHTML = `${CHAO}${escudoNoChao(timeDe(casa), 300, 238, 118, 88)}${tabela(50, 1)}${tabela(550, -1)}`;
+    // No centro da quadra vai o escudo do time da casa: a casa troca no returno e a cada jogo da final.
+    $('quadra').innerHTML = `${CHAO}${escudoNoChao(timeDe(jogo.a), 300, 238, 118, 88)}${tabela(50, 1)}${tabela(550, -1)}`;
     for (const b of quadra.bonecos) {
       b.titular = b.nome;
       b.nome = doBanco(jogo, b) || b.nome;
@@ -3192,7 +3253,7 @@ function montarLanceLivre(jogada, depois, duracao) {
   // As costas da camisa levam a nota dele, como número.
   const { disputa } = jogada;
   autor.costas = null;
-  montarPecas(autor.nome, { ...autor.veste, sigla: String(acharJogador(estado.partida, jogada).nota) }, false, 'costas', 1).then((c) => { autor.costas = c; });
+  montarPecas(autor.nome, { ...autor.veste, sigla: String(acharJogador(estado.partida, jogada).nota) }, false, 'costas', 1).then((c) => { if (c) c.suor = cansacoDe(autor); autor.costas = c; });
   // No desempate não há falta: a cena começa com ele na linha.
   return { jogada, depois, duracao, inicio: performance.now() - (disputa ? COMECO_DO_DESEMPATE * duracao : 0), primeira: !!disputa, autor, passe: autor, aro, dir, tipo: 'livre', sozinho: true, marca, pega: resto[0], rebote: jogada.livres[1] === false ? resto[0] : null, espera: -1 };
 }
@@ -3708,7 +3769,10 @@ function moverQuadra(agora, dt) {
     }
     if (!correndo) { // respira
       ossos = ossos.slice();
-      const ar = Math.sin(b.fase * 0.42) * 0.014;
+      const cansou = quadra.fim || PARADO.matches ? 0 : cansacoDe(b);
+      // No último quarto, respira fundo e, sem a bola, apoia as mãos nos joelhos.
+      if (cansou && !pose && !reage && !faz?.bola && (!marcando || cena?.tipo === 'livre')) ossos = misturar(ossos, OSSOS.espera, cansou * (['PIV', 'ALA', 'ALA_PIV'].includes(b.pos) ? 0.85 : 0.4)).slice();
+      const ar = Math.sin(b.fase * (0.42 + cansou * 0.3)) * (0.014 + cansou * 0.03);
       ossos[42] += ar; ossos[4] += ar; ossos[16] += ar;
     }
     // Todo mundo acompanha a bola com a cabeça.
@@ -3728,6 +3792,13 @@ function moverQuadra(agora, dt) {
     const dir = volta ? -b.dir : b.dir;
     const pecas = b.pecas[dir < 0];
     if (pecas) b.maos = desenharOssos(x, pecas, ossos, { x: b.x, y: b.y - b.alto, escala, dir });
+    const suor = quadra.fim || PARADO.matches ? 0 : cansacoDe(b);
+    if (suor && pecas) for (let i = 0; i < 3; i++) { // gotinhas que voam da cabeça
+      const q = (agora / 1100 + i * 0.37 + b.fase0) % 1.6;
+      if (q > 1) continue;
+      const s = i % 2 ? 1 : -1, px = b.x + s * (7 + q * 9) * k, py = b.y - b.alto - (3.25 * altura * escala) - (q * 10 - q * q * 26) * k;
+      x.fillStyle = `rgb(190 230 250 / ${(1 - q) * suor})`; x.beginPath(); x.ellipse(px, py, 1.1, 1.7, 0, 0, 7); x.fill();
+    }
   }
 
   const bola = cena ? lugarDaBola(cena, t, agora) : [300, 225 - Math.abs(Math.sin(agora / 260)) * (dt ? 26 : 0)];
@@ -3753,6 +3824,148 @@ function moverQuadra(agora, dt) {
     quadra.rastro.forEach(([rx, ry], i, todos) => { x.fillStyle = `rgb(255 ${90 + i * 11} 30 / ${0.06 * i})`; x.beginPath(); x.arc(rx, ry, 5 + 9 * i / todos.length, 0, 7); x.fill(); });
   } else quadra.rastro = [];
   desenharBola(x, bola, 7, agora / 170);
+}
+
+// ---- Apresentação da final ----
+// Luz apagada, holofote e os dez entrando um por um. O tempo é do servidor: todos veem junto.
+let abertura = null, aberturaAte = 0;
+const ABRE_MS = 1300, TITULO_MS = 1300, CADA_MS = 1450, TIME_MS = TITULO_MS + CADA_MS * 5;
+const LUGAR_NA_FILA = [-2, 2, -1, 1, 0]; // o último a entrar é o melhor e fica no meio
+function desenharAbertura(p) {
+  const resta = p?.fase === 'jogo' && p.campeonato.serie ? p.apresentaMs : 0;
+  if (!resta) { if (abertura) { abertura = null; $('apresenta').hidden = true; document.body.style.overflow = ''; } return; }
+  if (!abertura) {
+    const { a, b } = p.campeonato.jogos[0], roupas = uniformes(timeDe(a), timeDe(b));
+    abertura = { de: p.apresentaDe, feitos: {}, times: [a, b].map((id, k) => {
+      const { quinteto } = p.times.find((t) => t.id === id);
+      const fila = POSICOES.map(([pos, nome]) => ({ ...quinteto[pos], posicao: nome })).sort((x, y) => (x.nota || 0) - (y.nota || 0));
+      for (const j of fila) {
+        montarPecas(j.nome, roupas[k], false, 'frente', 1).then((c) => { j.frente = c; });
+        montarPecas(j.nome, roupas[k], k === 1, 'lado', 0.5).then((c) => { j.lado = c; });
+      }
+      return { id, cor: roupas[k].cores[0], fila };
+    }) };
+    $('abertura-time').innerHTML = $('abertura-quem').innerHTML = '';
+    $('apresenta').hidden = false;
+    document.body.style.overflow = 'hidden';
+    $('pular-abertura').focus({ preventScroll: true });
+  }
+  const gente = p.times.filter((t) => { const l = lugar(t.id); return !l.bot && !l.ausente; }), pediram = gente.filter((t) => t.pulou).length;
+  const eu = p.times.find((t) => t.id === estado.voce);
+  $('pular-abertura').textContent = gente.length < 2 ? 'Pular apresentação' : eu.pulou ? `Esperando os outros (${pediram} de ${gente.length})` : pediram ? `Pular apresentação (${pediram} de ${gente.length})` : 'Pular apresentação';
+  $('pular-abertura').disabled = !!eu.pulou;
+}
+// Troca o texto com a animação de entrada.
+function dizerNaAbertura(id, chave, html) {
+  const c = abertura, el = $(id);
+  if (c.feitos[id] === chave) return;
+  c.feitos[id] = chave;
+  el.classList.remove('entra'); el.innerHTML = html; void el.offsetWidth; el.classList.add('entra');
+}
+function pintarAbertura(agora) {
+  const c = abertura, cv = $('abertura'), L = cv.clientWidth, A = cv.clientHeight, d = Math.min(2, devicePixelRatio || 1), parado = PARADO.matches;
+  if (!L || !A) return;
+  if (cv.width !== Math.round(L * d) || cv.height !== Math.round(A * d)) { cv.width = Math.round(L * d); cv.height = Math.round(A * d); }
+  const x = cv.getContext('2d');
+  x.setTransform(d, 0, 0, d, 0, 0);
+  x.imageSmoothingQuality = 'high';
+  const t = Math.max(0, c.de - (aberturaAte - agora)), FIM = ABRE_MS + TIME_MS * 2, emPe = A > L;
+  const k = t < ABRE_MS ? -1 : t < ABRE_MS + TIME_MS ? 0 : t < FIM ? 1 : 2, frente = parado || k === 2;
+  const noTime = t - ABRE_MS - TIME_MS * Math.max(0, k) - TITULO_MS, n = Math.floor(noTime / CADA_MS), u = (noTime - n * CADA_MS) / CADA_MS;
+  const time = c.times[k], cor = time?.cor || '#f58220', vale = (nome) => { if (!c.feitos[nome]) { c.feitos[nome] = true; return true; } return false; };
+  // Arena no escuro: torcida, flashes e o chão de madeira.
+  const chao = A * (frente && emPe ? 0.80 : emPe ? 0.66 : 0.70), parede = frente && emPe ? A * 0.36 : chao - A * 0.10;
+  x.fillStyle = '#0d0806'; x.fillRect(0, 0, L, A);
+  const passo = Math.max(15, L / 44);
+  for (let fila = 0; fila < 5; fila++) for (let i = -1; i * passo < L + passo; i++) {
+    const px = (i + (fila % 2) / 2) * passo, py = parede - passo * (0.5 + fila * 0.95), q = Math.abs(Math.sin(i * 127.1 + fila * 311.7) * 43758.5) % 1;
+    const flash = parado ? 0 : Math.max(0, 1 - ((agora / 1000 * (0.5 + q * 0.5) + q * 9) % 3.4) * 14);
+    x.fillStyle = flash ? `rgb(255 255 255 / ${0.25 + flash * 0.75})` : `rgb(96 66 46 / ${0.42 - fila * 0.06})`;
+    x.beginPath(); x.arc(px, py, passo * 0.36, 0, 7); x.fill();
+  }
+  const madeira = x.createLinearGradient(0, parede, 0, A);
+  madeira.addColorStop(0, '#2a180d'); madeira.addColorStop(0.45, '#4a2b16'); madeira.addColorStop(1, '#150c07');
+  x.fillStyle = madeira; x.fillRect(0, parede, L, A - parede);
+  x.fillStyle = cor; x.globalAlpha = 0.75; x.fillRect(0, parede - 3, L, 5); x.globalAlpha = 1;
+  // Holofotes: dois varrem a quadra, um segue quem entra.
+  const feixe = (de, para, largo, tinta, forca) => {
+    const g = x.createLinearGradient(0, 0, 0, chao);
+    g.addColorStop(0, tinta); g.addColorStop(1, 'transparent');
+    x.globalAlpha = forca; x.fillStyle = g;
+    x.beginPath(); x.moveTo(de - 8, 0); x.lineTo(de + 8, 0); x.lineTo(para + largo, chao); x.lineTo(para - largo, chao); x.fill(); x.globalAlpha = 1;
+  };
+  x.globalCompositeOperation = 'lighter';
+  const vai = parado ? 0.4 : Math.sin(agora / 900);
+  const luzes = frente ? c.times.map((q) => q.cor) : [cor, cor];
+  feixe(L * 0.08, L * (0.34 + 0.24 * vai), L * 0.10, luzes[0], 0.5); feixe(L * 0.92, L * (0.66 - 0.24 * vai), L * 0.10, luzes[1], 0.5);
+  x.globalCompositeOperation = 'source-over';
+  const H = Math.min(A * (emPe ? 0.355 : 0.445), L * 0.95), tam1 = H / 3.95;
+  const sombra = (px, py, e) => { x.fillStyle = 'rgb(0 0 0 / .45)'; x.beginPath(); x.ellipse(px, py, e * 0.72, e * 0.17, 0, 0, 7); x.fill(); };
+  const respira = (pose, i) => { const o = OSSOS[pose].slice(), ar = parado ? 0 : Math.sin(agora / 420 + i * 1.7); o[42] += ar * 0.016; o[4] += ar * 0.012; o[16] += ar * 0.016; return o; };
+  const boneco = (j, pose, px, py, e, i, pulo = 0) => { if (!j.frente) return; sombra(px, py, e * (1 - pulo / 300)); desenharOssos(x, j.frente, Array.isArray(pose) ? pose : respira(pose, i), { x: px, y: py - pulo, escala: e, dir: 1 }); };
+
+  if (frente) {
+    // Os dois quintetos frente a frente: lado a lado no computador, um em cima do outro no celular.
+    const entrada = parado ? 1 : suave(Math.min(1, (t - FIM) / 550));
+    c.times.forEach((q, lado) => {
+      const e = emPe ? Math.min(A * 0.235, L * 0.56) / 3.95 : Math.min(A * 0.36, L * 0.24) / 3.95, vao = emPe ? L / 5.5 : L / 11.6;
+      const py = emPe ? A * (lado ? 0.775 : 0.44) : chao, meio = emPe ? L / 2 : L * (lado ? 0.765 : 0.235);
+      const foge = (1 - entrada) * L * (lado ? 0.7 : -0.7);
+      q.fila.map((j, i) => [j, LUGAR_NA_FILA[i], i]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).forEach(([j, onde, i]) => boneco(j, i === 4 ? 'bracos' : 'parado', meio + onde * vao + foge, py + (2 - Math.abs(onde)) * e * 0.12, e, i + lado * 5));
+    });
+    const bate = parado ? 1 : trecho(t - FIM, 420, 640);
+    if (bate > 0) {
+      const py = emPe ? A * 0.53 : A * 0.50, tam = (emPe ? L * 0.2 : Math.min(L * 0.11, A * 0.2)) * (1 + (1 - bate) * 2.5);
+      x.globalAlpha = bate; letreiro(x, 'X', L / 2, py + tam * 0.35, tam, '#ffd257', L); x.globalAlpha = 1;
+    }
+    if (!parado && t - FIM < 1000 && vale('bateu')) tocar('explosao');
+    const faz = (q) => `${esc(timeDe(q.id).nome)}`;
+    dizerNaAbertura('abertura-time', 'fim', `<b>É a final!</b><small>Melhor de 7: quem vencer 4 leva</small>`);
+    dizerNaAbertura('abertura-quem', 'fim', `<span class="ficha">${c.times.map(faz).join(' x ')}</span>`);
+  } else if (k < 0) {
+    dizerNaAbertura('abertura-time', 'abre', '');
+    const e = suave(Math.min(1, t / 420));
+    x.globalAlpha = e; letreiro(x, 'GRANDE FINAL', L / 2, A * 0.5, Math.min(A * 0.17, L * 0.2) * (1.5 - 0.5 * e), '#ffd257', L * 0.9); x.globalAlpha = 1;
+    if (vale('abriu')) tocar('coracao');
+  } else {
+    dizerNaAbertura('abertura-time', 'time' + k, `${escudo(timeDe(time.id))}<b>${esc(timeDe(time.id).nome)}</b><small>Time de ${esc(lugar(time.id).nome)}</small>`);
+    if (vale('time' + k)) tocar('premio');
+    const atual = n >= 0 ? time.fila[n] : null;
+    // Quem já entrou espera atrás, na fila.
+    const naFila = (i) => [L / 2 + LUGAR_NA_FILA[i] * Math.min(L / 5.4, H * 0.44), chao - A * 0.018, tam1 * (emPe ? 0.56 : 0.66)];
+    for (let i = 0; i < n; i++) {
+      const [fx, fy, fe] = naFila(i), m = i === n - 1 ? suave(Math.min(1, u / 0.24)) : 1;
+      boneco(time.fila[i], 'parado', mistura(L / 2, fx, m), mistura(chao + A * 0.035, fy, m), mistura(tam1, fe, m), i);
+    }
+    if (n > 0) { x.fillStyle = 'rgb(13 8 6 / .34)'; x.fillRect(0, 0, L, chao + A * 0.03); }
+    if (atual) {
+      const lado = k ? 1 : -1, chega = trecho(u, 0.04, 0.34), px = mistura(L / 2 + lado * (L / 2 + H * 0.35), L / 2, 1 - (1 - chega) ** 1.6), py = chao + A * 0.035;
+      x.globalCompositeOperation = 'lighter'; feixe(L / 2, px, H * 0.42, '#fff3d6', 0.55);
+      const luz = x.createRadialGradient(px, py, 0, px, py, H * 0.5);
+      luz.addColorStop(0, 'rgb(255 236 200 / .55)'); luz.addColorStop(1, 'transparent');
+      x.save(); x.translate(0, py * 0.72); x.scale(1, 0.28); x.fillStyle = luz; x.fillRect(px - H, py - H, H * 2, H * 2); x.restore();
+      x.globalCompositeOperation = 'source-over';
+      if (chega < 1 && atual.lado) {
+        sombra(px, py, tam1);
+        desenharOssos(x, atual.lado, correndoEm(Math.abs(px - L / 2) / (tam1 * 2.7) * -1 + 40, 0.2), { x: px, y: py, escala: tam1, dir: -lado });
+      } else {
+        const v = trecho(u, 0.34, 0.44), pose = n === 4 ? 'bracos' : n % 2 ? 'vibra2' : 'vibra', pulo = Math.abs(Math.sin((u - 0.34) * 15)) * H * 0.07 * Math.max(0, 1 - (u - 0.34) * 2.2);
+        if (n === 4) { // o craque do time ganha fogos
+          for (const s of [-1, 1]) for (let i = 0; i < 26; i++) { const q = (agora / 700 + i * 0.137) % 1, g = (i * 0.618) % 1 - 0.5; x.fillStyle = `rgb(255 ${170 + (i % 4) * 25} ${60 + (i % 3) * 50} / ${1 - q})`; x.beginPath(); x.arc(L / 2 + s * H * 0.62 + g * q * H * 0.4, py - (q * 1.5 - q * q * 0.8) * H * 1.1, H * 0.011 * (1.3 - q), 0, 7); x.fill(); }
+        }
+        boneco(atual, misturar(OSSOS.parado, respira(pose, n), suave(v)), L / 2, py, tam1, n, pulo);
+      }
+      if (u > 0.30) {
+        const ouro = atual.nota >= 90;
+        dizerNaAbertura('abertura-quem', `${k}-${n}`, `<span class="nome">${esc(atual.nome)}</span><span class="ficha">${esc(atual.posicao)}${atual.nota ? `<b class="num${ouro ? ' ouro' : ''}">${atual.nota}</b>` : ''}</span>`);
+        if (vale(`som${k}-${n}`)) tocar('entrou', n === 4);
+      }
+    }
+    if (!atual || u <= 0.30) dizerNaAbertura('abertura-quem', `vazio${k}-${n}`, '');
+  }
+  // As luzes se apagam um instante entre um time e outro.
+  const pisca = parado ? 0 : Math.max(1 - Math.abs(t - ABRE_MS) / 200, 1 - Math.abs(t - ABRE_MS - TIME_MS) / 200, 1 - Math.abs(t - FIM) / 200, 0);
+  if (pisca) { x.fillStyle = `rgb(0 0 0 / ${pisca})`; x.fillRect(0, 0, L, A); }
 }
 
 // ---- Lance de craque ----
@@ -3797,6 +4010,8 @@ function prepararCraque(cena) {
     ESPELHAM.has(`${c.lance} ${c.jeito}`) ? montarPecas(c.nome, c.veste, !contra, 'lado', 1) : null, c.festa === 'dormir' ? montarPecas(c.nome, c.veste, false, 'frente', 1, 'dorme') : null]).then(([lado, frente, rival, virado, dorme]) => {
     const t = (performance.now() - cena.inicio) / cena.duracao;
     if (!lado || !frente || t > 0.35 || quadra.cena !== cena) return;
+    for (const q of [lado, frente, virado, dorme]) if (q) q.suor = cansacoDe(heroi);
+    if (rival) rival.suor = cansacoDe(outro);
     Object.assign(c, { lado, frente, rival, virado, dorme, t0: Math.max(0, t), pronto: true });
     tocar('apito');
   });
@@ -3850,6 +4065,7 @@ function prepararFinal(cena) {
     ...amigos.map((b) => montarPecas(b.nome, b.veste, false, 'frente', 0.5, humor))]).then(([lado, rival, serio, frente, ...time]) => {
     const t = (performance.now() - cena.inicio) / cena.duracao;
     if (!lado || !serio || !frente || t > 0.3 || quadra.cena !== cena) return;
+    for (const q of [lado, rival, serio, frente, ...time]) if (q) q.suor = 1;
     Object.assign(c, { lado, serio, frente, rival, time: time.filter(Boolean), t0: Math.max(0, t), pronto: true });
   });
 }
@@ -4303,8 +4519,9 @@ new ResizeObserver(() => {
 function animarQuadra(agora) {
   const fase = estado?.partida?.fase, jogando = fase === 'jogo' || fase === 'intervalo';
   // Fora da tela, só o bastante para o placar andar.
-  if (agora - ultimoQuadro < (jogando && !quadraNaTela ? 240 : ritmo(!$('cinema').hidden))) return requestAnimationFrame(animarQuadra);
-  if (quadra.chave && !PARADO.matches && jogando) moverQuadra(agora, Math.min(60, agora - ultimoQuadro));
+  if (agora - ultimoQuadro < (jogando && !quadraNaTela && !abertura ? 240 : ritmo(!$('cinema').hidden))) return requestAnimationFrame(animarQuadra);
+  if (abertura) pintarAbertura(agora);
+  else if (quadra.chave && !PARADO.matches && jogando) moverQuadra(agora, Math.min(60, agora - ultimoQuadro));
   else if ((fase === 'leilao' || fase === 'vendido') && (!PARADO.matches || agora - (vitrine.pintou || 0) > 250)) { vitrine.pintou = agora; moverVitrine(agora); }
   else if (fase === 'trocas' && (!PARADO.matches || agora - (vitrine.pintou || 0) > 250)) {
     vitrine.pintou = agora;
@@ -4423,6 +4640,7 @@ $('criar').addEventListener('click', (e) => {
 });
 $('entrar').addEventListener('click', entrarNaSala);
 $('por-bot').addEventListener('click', () => mandar({ t: 'porBot' }));
+$('pular-abertura').addEventListener('click', () => mandar({ t: 'pular' }));
 $('comecar').addEventListener('click', () => mandar({ t: 'comecar' }));
 $('denovo').addEventListener('click', () => mandar({ t: 'denovo' }));
 for (const id of ['pronto-online', 'pronto-sala']) $(id).addEventListener('click', () => mandar({ t: 'pronto', sim: !lugar(estado.voce).pronto }));

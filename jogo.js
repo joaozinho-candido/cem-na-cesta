@@ -7,7 +7,7 @@ const { POSICOES, MODOS } = require('./jogadores.js');
 const MOEDAS_INICIAIS = 100;
 const MISTERIOSOS = 3;
 const {
-  Campeonato, TATICAS, ATAQUES, DEFESAS, TEMPO_TATICA_MS, PAUSA_QUARTO_MS, PAUSA_RODADA_MS,
+  Campeonato, TATICAS, ATAQUES, DEFESAS, TEMPO_TATICA_MS, PAUSA_QUARTO_MS, PAUSA_RODADA_MS, APRESENTACAO_MS,
   LANCE_LIVRE_MS, MIRA_MS, COMECO_DO_DESEMPATE, PAUSA_DO_EMPATE_MS,
 } = require('./campeonato.js');
 
@@ -86,6 +86,7 @@ class Partida {
     this.sobras = [];
     this.historico = [];
     this.fase = 'leilao';
+    this.apresentaAte = 0;
     this.indice = -1;
     this.lotes = this.montarLotes();
     this.proximoLote(agora);
@@ -523,7 +524,7 @@ class Partida {
     if (![1, 2, 4].includes(velocidade)) return 'Velocidade inválida.';
     const novo = (prazo) => agora + Math.max(0, prazo - agora) * this.velocidade / velocidade;
     if (this.fase === 'intervalo') this.prazo = novo(this.prazo);
-    if (this.fase === 'jogo') for (const jogo of this.campeonato.jogos) if (!jogo.cobranca) jogo.prazo = novo(jogo.prazo);
+    if (this.fase === 'jogo' && agora >= this.apresentaAte) for (const jogo of this.campeonato.jogos) if (!jogo.cobranca) jogo.prazo = novo(jogo.prazo);
     this.velocidade = velocidade;
     return null;
   }
@@ -556,14 +557,30 @@ class Partida {
     else if (agora < this.prazo) return false;
     if (this.campeonato.proximaRodada()) {
       this.fase = 'jogo';
-      for (const jogo of this.campeonato.jogos) jogo.prazo = agora + PAUSA_QUARTO_MS / this.velocidade;
+      // A final abre com a apresentação dos dois times; a velocidade não mexe nela.
+      const { serie } = this.campeonato;
+      const abertura = serie && !serie.va && !serie.vb ? APRESENTACAO_MS : 0;
+      this.apresentaAte = agora + abertura;
+      for (const t of this.times) t.pulou = false;
+      for (const jogo of this.campeonato.jogos) jogo.prazo = agora + abertura + PAUSA_QUARTO_MS / this.velocidade;
     } else this.terminar();
     return true;
+  }
+
+  pularApresentacao(id, agora) {
+    if (agora < this.apresentaAte) this.time(id).pulou = true;
   }
 
   // Cada jogo anda sozinho; a rodada fecha quando o último acaba.
   avancarJogos(agora) {
     const { jogos } = this.campeonato;
+    if (agora < this.apresentaAte) {
+      // Só acaba antes da hora quando todas as pessoas pedem para pular.
+      if (!this.times.every((t) => t.robo || t.pulou)) return false;
+      this.apresentaAte = agora;
+      for (const jogo of jogos) jogo.prazo = agora + PAUSA_QUARTO_MS / this.velocidade;
+      return true;
+    }
     let mudou = false;
     for (const jogo of jogos) {
       if (jogo.acabou || agora < jogo.prazo) continue;
@@ -704,6 +721,8 @@ class Partida {
       venda: this.venda,
       restaMs: this.fase === 'fim' ? 0 : Math.max(0, this.prazo - agora),
       duracaoMs: this.duracao,
+      apresentaMs: Math.max(0, this.apresentaAte - agora),
+      apresentaDe: APRESENTACAO_MS,
       historico: this.historico,
       classificacao: this.classificacao || null,
       times: this.times.map((t) => ({
@@ -723,6 +742,7 @@ class Partida {
         ...(['jogo', 'intervalo', 'fim'].includes(this.fase)
           ? { tatica: t.tatica, ataque: t.ataque, defesa: t.defesa } : { tatica: null, ataque: null, defesa: null }),
         pronto: t.pronto,
+        pulou: !!t.pulou,
         trocas: this.fase === 'trocas' ? this.trocas.lotes.map((l) => ({
           pode: this.podeTrocar(t, l), maximo: this.maximoTroca(t, l), saidas: l.fechado ? [] : this.podemSair(t, l),
         })) : null,

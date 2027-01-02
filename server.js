@@ -387,6 +387,13 @@ const acoesSala = {
     return erro;
   },
 
+  // Pede para pular a apresentação da final.
+  pular(ws, sala, lugar) {
+    if (!sala.partida) return;
+    sala.partida.pularApresentacao(lugar.id, Date.now());
+    transmitir(sala);
+  },
+
   // Toque na barra do lance livre.
   livre(ws, sala, lugar, msg) {
     const erro = sala.partida?.lanceLivre(lugar.id, msg.n, msg.onde, Date.now());

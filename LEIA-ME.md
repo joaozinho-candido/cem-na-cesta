@@ -114,6 +114,10 @@ alguém de lugar, o jogo faz a mudança sozinho.
   Os dourados têm apresentação e comemoração; com nota 85 ou mais, jogada e comemoração; os outros, só a jogada.
   Por jogo, aparecem até dois de dourados e um dos outros.
 - Na quadra, cada jogada é encenada de um jeito: bandeja, enterrada, ponte aérea, passo para trás, passe, toco, roubo e rebote.
+- Antes do primeiro jogo da final, os dois quintetos são apresentados um a um (`APRESENTACAO_MS`, no `campeonato.js`).
+  Para pular, todas as pessoas da sala precisam tocar em **Pular apresentação**.
+- O escudo no centro da quadra é o do time da casa. O mando troca no returno e a cada jogo da final.
+- No último quarto, os jogadores suam, respiram fundo e apoiam as mãos nos joelhos. É só visual: não muda a força.
 - Para não esquentar o celular, ele desenha 30 quadros por segundo (60 nos lances de craque), e a quadra fora da tela quase para (`ritmo`, no `index.html`).
 - Braços e mãos são modelados em 3D (`bonecos/pecas-*`), a camisa acompanha o ombro e a bola fica na palma da mão.
 - Cada boneco tem a altura e o corpo do jogador de verdade. Quem ninguém compra no leilão ou nas trocas fica triste.

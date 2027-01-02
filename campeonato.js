@@ -70,6 +70,7 @@ const COMECO_DO_DESEMPATE = 0.6; // não há falta para mostrar: a animação co
 const PAUSA_DO_EMPATE_MS = 3200;
 const PAUSA_QUARTO_MS = 1800;
 const PAUSA_RODADA_MS = 6000;
+const APRESENTACAO_MS = 21500; // antes do primeiro jogo da final, os dois quintetos são apresentados
 
 const combinam = (quinteto, id) => comEstilo(quinteto, tatica(id).estilo);
 function comEstilo(quinteto, estilo) {
@@ -525,5 +526,5 @@ class Campeonato {
 
 module.exports = {
   Campeonato, FORMATOS, ESTILOS, TATICAS, ATAQUES, DEFESAS, tatica, combinam, forca,
-  TEMPO_TATICA_MS, LANCE_MS, LANCE_LIVRE_MS, MIRA_MS, COMECO_DO_DESEMPATE, PAUSA_DO_EMPATE_MS, PAUSA_QUARTO_MS, PAUSA_RODADA_MS,
+  TEMPO_TATICA_MS, LANCE_MS, LANCE_LIVRE_MS, MIRA_MS, COMECO_DO_DESEMPATE, PAUSA_DO_EMPATE_MS, PAUSA_QUARTO_MS, PAUSA_RODADA_MS, APRESENTACAO_MS,
 };
